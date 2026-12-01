@@ -353,3 +353,54 @@ def test_iso_handles_long_fractions():
     fo = sys.modules.get("fetch_opportunities") or importlib.import_module("fetch_opportunities")
     assert fo.iso("2026-11-30T09:15:00.0000000") == "2026-11-30T09:15:00Z"
     assert fo.iso("30/11/2026") == "2026-11-30T00:00:00Z"
+
+
+def test_listing_page_cards_with_empty_links(pipeline, monkeypatch):
+    page = ("<html><body>"
+            "<div class='card'><a href='/en/jobs/365868/assistant-professor-in-accounting/'></a><h3>Assistant Professor in Accounting</h3><p>Maastricht University</p></div>"
+            "<div class='card'><a href='/en/jobs/365886/phd-project-does-interest-rate-risk-matter/'></a><p>Details</p></div>"
+            "</body></html>")
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"academictransfer.com/en/jobs/": page}))
+    src = {"name": "AcademicTransfer", "url": "https://www.academictransfer.com/en/jobs/", "key": "page-at", "kind": "page",
+           "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/"}
+    _, items = pipeline.fetch_page(src)
+    assert [i["title"] for i in items] == ["Assistant Professor in Accounting", "Phd project does interest rate risk matter"]
+
+
+def test_malformed_feed_is_still_read(pipeline, monkeypatch):
+    bad = ('<?xml version="1.0"?><rss><channel><item><title>PhD fellowship in Media Studies</title>'
+           '<link>https://employment.ku.dk/phd/?show=123</link><description>Fully funded. Closing date: 15 Jan 2099 \x0b a stray < here</description>'
+           '<pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate></item></channel></rss>')
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"employment.ku.dk": bad}))
+    src = {"name": "KU", "url": "https://employment.ku.dk/rss", "key": "feed-ku", "kind": "rss"}
+    _, items = pipeline.fetch_feed(src)
+    assert len(items) == 1
+    it = items[0]
+    assert it["title"] == "PhD fellowship in Media Studies" and it["url"].startswith("https://employment.ku.dk/phd")
+    assert it["posted_at"].startswith("2026-11-30") and it["deadline"] == "2099-01-15" and "Fully funded" in it["text"]
+
+
+def test_moved_board_reports_the_useful_error(pipeline, monkeypatch):
+    import requests
+    fake = pipeline.make_fake()
+
+    def get(url, **kw):
+        if "boards-api.eu.greenhouse.io" in url:
+            raise requests.ConnectionError("HTTPSConnectionPool(host='boards-api.eu.greenhouse.io', port=443): Max retries exceeded")
+        return fake(url, **kw)
+    monkeypatch.setattr(pipeline.S, "get", get)
+    pipeline.run()
+    _, stats, _ = outputs(pipeline)
+    ghost = [s for s in stats["sources"] if s["name"] == "Ghost Co"][0]
+    assert "404" in ghost["error"]
+
+
+def test_profile_keeps_compliance_and_quant_roles_down():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    comp = {"title": "Compliance, International Investigations Associate", "category": "job", "country": "IE", "badge": "Likely",
+            "text": "Investigate financial crime, AML and sanctions risk across markets."}
+    quant = {"title": "Graduate Quantitative Researcher (2027 Start)", "category": "job", "country": "GB", "badge": "Verified",
+             "text": "Research trading strategies with Python and statistics."}
+    reporter = {"title": "Investigations Reporter", "category": "job", "country": "GB", "badge": "Likely",
+                "text": "Investigative journalism, data analysis and FOI requests for our newsroom."}
+    assert prof.score(comp)[0] < 40 and prof.score(quant)[0] < 40 and prof.score(reporter)[0] >= 70

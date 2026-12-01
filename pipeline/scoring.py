@@ -119,7 +119,13 @@ class Profile:
                     title_hit = title_hit or in_title
         s = 100 * (1 - math.exp(-max(raw, 0) / 18))
         s += self.categories.get(item.get("category", ""), 0)
-        s += self.countries.get(item.get("country", ""), 0) + (self.countries.get("Remote", 0) if item.get("remote") else 0)
+        cc = item.get("country", "")
+        if cc in self.countries:
+            s += self.countries[cc]
+        elif cc and not item.get("remote"):          # a known location outside your preferred countries
+            s += self.countries.get("elsewhere", 0)
+        if item.get("remote"):
+            s += self.countries.get("Remote", 0)
         s += {"Verified": 4, "Likely": 2}.get(item.get("badge"), 0)
         if (item.get("visa_pay") or {}).get("status") == "below":
             s -= 12
