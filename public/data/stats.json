@@ -1,46 +1,813 @@
 {
- "generated_at": "2026-12-01T22:30:28Z",
- "run_seconds": 0,
- "total": 12,
- "new_this_run": 12,
+ "generated_at": "2026-12-01T23:14:18Z",
+ "run_seconds": 153.4,
+ "total": 2515,
+ "new_this_run": 2515,
  "by_category": {
-  "phd": 5,
-  "internship": 1,
-  "job": 6
+  "job": 2392,
+  "phd": 67,
+  "internship": 56
  },
  "by_region": {
-  "UK": 8,
-  "EU": 2,
-  "US": 2
+  "US": 1174,
+  "UK": 423,
+  "EU": 383,
+  "Asia-Pacific": 261,
+  "Canada": 145,
+  "Unknown": 72,
+  "Other": 57
  },
  "by_field": {
-  "Academia & PhDs": 5,
-  "Data & Journalism": 7
+  "Software & AI": 922,
+  "Design & Product": 440,
+  "Data & Journalism": 425,
+  "Finance & Econ": 386,
+  "Policy & Think Tanks": 185,
+  "Academia & PhDs": 86,
+  "Biotech & Healthcare": 71
  },
  "by_badge": {
-  "Verified": 5,
-  "Check Description": 2,
-  "Likely": 5
+  "Likely": 1819,
+  "Verified": 575,
+  "Check Description": 121
  },
  "by_visa_pay": {
-  "n/a": 9,
-  "unknown": 3
+  "n/a": 2043,
+  "unknown": 378,
+  "meets": 74,
+  "depends": 10,
+  "below": 9,
+  "lower-rate": 1
  },
- "strong_matches": 9,
- "remote": 0,
- "with_salary": 3,
- "dropped": {},
+ "strong_matches": 50,
+ "remote": 816,
+ "with_salary": 1459,
+ "dropped": {
+  "over per-source cap": 4467,
+  "advert rules out sponsorship": 660,
+  "self-funded or home students only": 3,
+  "duplicate": 117,
+  "older than 30 days": 2192
+ },
  "sources": [
   {
-   "name": "Preview: hand-checked listings (live sources start on the first GitHub run)",
-   "type": "preview",
+   "name": "UK licensed sponsor register",
+   "type": "register",
    "ok": true,
    "status": "ok",
-   "count": 12,
+   "count": 121015,
    "error": "",
+   "ms": 1348,
+   "url": ""
+  },
+  {
+   "name": "Dutch IND recognised sponsor register",
+   "type": "register",
+   "ok": true,
+   "status": "ok",
+   "count": 13093,
+   "error": "",
+   "ms": 1489,
+   "url": ""
+  },
+  {
+   "name": "Stripe",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 6195,
+   "url": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true"
+  },
+  {
+   "name": "Anthropic",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 7247,
+   "url": "https://boards-api.greenhouse.io/v1/boards/anthropic/jobs?content=true"
+  },
+  {
+   "name": "OpenAI",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 6398,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/openai?includeCompensation=true"
+  },
+  {
+   "name": "Google DeepMind",
+   "type": "greenhouse",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "HTTPSConnectionPool(host='boards-api.eu.greenhouse.io', port=443): Max retries exceeded with url: /v1/boards/deepmind/jobs?content=true (Caused by NameResolutionError(\"HTTPSConnect",
+   "ms": 6217,
+   "url": ""
+  },
+  {
+   "name": "Datadog",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 3640,
+   "url": "https://boards-api.greenhouse.io/v1/boards/datadog/jobs?content=true"
+  },
+  {
+   "name": "Cloudflare",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 4513,
+   "url": "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true"
+  },
+  {
+   "name": "Databricks",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 8887,
+   "url": "https://boards-api.greenhouse.io/v1/boards/databricks/jobs?content=true"
+  },
+  {
+   "name": "MongoDB",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 4089,
+   "url": "https://boards-api.greenhouse.io/v1/boards/mongodb/jobs?content=true"
+  },
+  {
+   "name": "GitLab",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 2610,
+   "url": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true"
+  },
+  {
+   "name": "Twilio",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 115,
+   "error": "",
+   "ms": 1242,
+   "url": "https://boards-api.greenhouse.io/v1/boards/twilio/jobs?content=true"
+  },
+  {
+   "name": "Airbnb",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 1996,
+   "url": "https://boards-api.greenhouse.io/v1/boards/airbnb/jobs?content=true"
+  },
+  {
+   "name": "Dropbox",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 53,
+   "error": "",
+   "ms": 591,
+   "url": "https://boards-api.greenhouse.io/v1/boards/dropbox/jobs?content=true"
+  },
+  {
+   "name": "Reddit",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 149,
+   "error": "",
+   "ms": 1620,
+   "url": "https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true"
+  },
+  {
+   "name": "Discord",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 28,
+   "error": "",
+   "ms": 291,
+   "url": "https://boards-api.greenhouse.io/v1/boards/discord/jobs?content=true"
+  },
+  {
+   "name": "Pinterest",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 2015,
+   "url": "https://boards-api.greenhouse.io/v1/boards/pinterest/jobs?content=true"
+  },
+  {
+   "name": "Lyft",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 149,
+   "error": "",
+   "ms": 1350,
+   "url": "https://boards-api.greenhouse.io/v1/boards/lyft/jobs?content=true"
+  },
+  {
+   "name": "Instacart",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 91,
+   "error": "",
+   "ms": 904,
+   "url": "https://boards-api.greenhouse.io/v1/boards/instacart/jobs?content=true"
+  },
+  {
+   "name": "Duolingo",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 55,
+   "error": "",
+   "ms": 573,
+   "url": "https://boards-api.greenhouse.io/v1/boards/duolingo/jobs?content=true"
+  },
+  {
+   "name": "Asana",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 103,
+   "error": "",
+   "ms": 1210,
+   "url": "https://boards-api.greenhouse.io/v1/boards/asana/jobs?content=true"
+  },
+  {
+   "name": "Spotify",
+   "type": "lever",
+   "ok": true,
+   "status": "ok",
+   "count": 104,
+   "error": "",
+   "ms": 1124,
+   "url": "https://api.lever.co/v0/postings/spotify?mode=json"
+  },
+  {
+   "name": "Palantir",
+   "type": "lever",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 5788,
+   "url": "https://api.lever.co/v0/postings/palantir?mode=json"
+  },
+  {
+   "name": "Mistral AI",
+   "type": "lever",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "HTTP 404: board or page not found (check the slug or URL)",
+   "ms": 523,
+   "url": ""
+  },
+  {
+   "name": "Notion",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 1500,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/notion?includeCompensation=true"
+  },
+  {
+   "name": "Linear",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 31,
+   "error": "",
+   "ms": 223,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/linear?includeCompensation=true"
+  },
+  {
+   "name": "Cohere",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 119,
+   "error": "",
+   "ms": 1320,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/cohere?includeCompensation=true"
+  },
+  {
+   "name": "ElevenLabs",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 107,
+   "error": "",
+   "ms": 775,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/elevenlabs?includeCompensation=true"
+  },
+  {
+   "name": "Perplexity",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 146,
+   "error": "",
+   "ms": 747,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/perplexity?includeCompensation=true"
+  },
+  {
+   "name": "Synthesia",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 22,
+   "error": "",
+   "ms": 159,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/synthesia?includeCompensation=true"
+  },
+  {
+   "name": "Coinbase",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 2173,
+   "url": "https://boards-api.greenhouse.io/v1/boards/coinbase/jobs?content=true"
+  },
+  {
+   "name": "Robinhood",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 1769,
+   "url": "https://boards-api.greenhouse.io/v1/boards/robinhood/jobs?content=true"
+  },
+  {
+   "name": "Monzo",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 61,
+   "error": "",
+   "ms": 685,
+   "url": "https://boards-api.greenhouse.io/v1/boards/monzo/jobs?content=true"
+  },
+  {
+   "name": "Brex",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 2360,
+   "url": "https://boards-api.greenhouse.io/v1/boards/brex/jobs?content=true"
+  },
+  {
+   "name": "Affirm",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 1890,
+   "url": "https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=true"
+  },
+  {
+   "name": "Ramp",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 1299,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/ramp?includeCompensation=true"
+  },
+  {
+   "name": "Plaid",
+   "type": "lever",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "HTTP 404: board or page not found (check the slug or URL)",
+   "ms": 719,
+   "url": ""
+  },
+  {
+   "name": "Financial Times",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 45,
+   "error": "",
+   "ms": 6664,
+   "url": "https://boards-api.greenhouse.io/v1/boards/financialtimes33/jobs?content=true"
+  },
+  {
+   "name": "Axios",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 27,
+   "error": "",
+   "ms": 442,
+   "url": "https://boards-api.greenhouse.io/v1/boards/axios/jobs?content=true"
+  },
+  {
+   "name": "Vox Media",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 22,
+   "error": "",
+   "ms": 603,
+   "url": "https://boards-api.greenhouse.io/v1/boards/voxmedia/jobs?content=true"
+  },
+  {
+   "name": "BuzzFeed",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 3,
+   "error": "",
+   "ms": 509,
+   "url": "https://boards-api.greenhouse.io/v1/boards/buzzfeed/jobs?content=true"
+  },
+  {
+   "name": "The Atlantic",
+   "type": "greenhouse",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "HTTPSConnectionPool(host='boards-api.eu.greenhouse.io', port=443): Max retries exceeded with url: /v1/boards/theatlantic/jobs?content=true (Caused by NameResolutionError(\"HTTPSConn",
+   "ms": 6739,
+   "url": ""
+  },
+  {
+   "name": "Figma",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 137,
+   "error": "",
+   "ms": 1324,
+   "url": "https://boards-api.greenhouse.io/v1/boards/figma/jobs?content=true"
+  },
+  {
+   "name": "Intercom",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 132,
+   "error": "",
+   "ms": 1386,
+   "url": "https://boards-api.greenhouse.io/v1/boards/intercom/jobs?content=true"
+  },
+  {
+   "name": "Canva",
+   "type": "lever",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "HTTP 404: board or page not found (check the slug or URL)",
+   "ms": 168,
+   "url": ""
+  },
+  {
+   "name": "Benchling",
+   "type": "greenhouse",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "HTTPSConnectionPool(host='boards-api.eu.greenhouse.io', port=443): Max retries exceeded with url: /v1/boards/benchling/jobs?content=true (Caused by NameResolutionError(\"HTTPSConnec",
+   "ms": 6223,
+   "url": ""
+  },
+  {
+   "name": "Isomorphic Labs",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 39,
+   "error": "",
+   "ms": 450,
+   "url": "https://boards-api.greenhouse.io/v1/boards/isomorphiclabs/jobs?content=true"
+  },
+  {
+   "name": "Adyen",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 2188,
+   "url": "https://boards-api.greenhouse.io/v1/boards/adyen/jobs?content=true"
+  },
+  {
+   "name": "Faculty",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 98,
+   "error": "",
+   "ms": 678,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/faculty?includeCompensation=true"
+  },
+  {
+   "name": "Epoch AI",
+   "type": "lever",
+   "ok": true,
+   "status": "ok",
+   "count": 6,
+   "error": "",
+   "ms": 163,
+   "url": "https://api.lever.co/v0/postings/epoch-ai?mode=json"
+  },
+  {
+   "name": "Semafor",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 13,
+   "error": "",
+   "ms": 194,
+   "url": "https://boards-api.greenhouse.io/v1/boards/semafor/jobs?content=true"
+  },
+  {
+   "name": "The Economist Group",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 40,
+   "error": "",
+   "ms": 6534,
+   "url": "https://boards-api.greenhouse.io/v1/boards/theeconomistgroup/jobs?content=true"
+  },
+  {
+   "name": "Arbeitnow (visa-sponsored jobs, Europe)",
+   "type": "arbeitnow",
+   "ok": true,
+   "status": "ok",
+   "count": 150,
+   "error": "",
+   "ms": 8942,
+   "url": "https://www.arbeitnow.com/api/job-board-api?visa_sponsorship=true"
+  },
+  {
+   "name": "Adzuna (UK)",
+   "type": "adzuna",
+   "ok": true,
+   "status": "off",
+   "count": 0,
+   "error": "Adzuna now gives new accounts 25 test calls and needs a paid plan for more (checked December 2026). Set enabled to true if you subscribe.",
    "ms": 0,
    "url": ""
+  },
+  {
+   "name": "Adzuna (Netherlands)",
+   "type": "adzuna",
+   "ok": true,
+   "status": "off",
+   "count": 0,
+   "error": "Adzuna now gives new accounts 25 test calls and needs a paid plan for more (checked December 2026). Set enabled to true if you subscribe.",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Reed (UK)",
+   "type": "reed",
+   "ok": true,
+   "status": "disabled",
+   "count": 0,
+   "error": "needs a free key: add the REED_API_KEY secret (see README)",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Arbeitnow UK (visa-sponsored jobs)",
+   "type": "arbeitnow",
+   "ok": true,
+   "status": "ok",
+   "count": 120,
+   "error": "",
+   "ms": 4229,
+   "url": "https://www.arbeitnow.co.uk/api/job-board-api?visa_sponsorship=true"
+  },
+  {
+   "name": "Jooble (UK)",
+   "type": "jooble",
+   "ok": true,
+   "status": "disabled",
+   "count": 0,
+   "error": "needs a free key: request one at jooble.org/api/about, then add the JOOBLE_API_KEY secret (see README)",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Jooble (Netherlands)",
+   "type": "jooble",
+   "ok": true,
+   "status": "off",
+   "count": 0,
+   "error": "Switch on once you've confirmed your Jooble key also works on nl.jooble.org.",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "JSearch (Google for Jobs)",
+   "type": "jsearch",
+   "ok": true,
+   "status": "disabled",
+   "count": 0,
+   "error": "needs a free key: subscribe to JSearch's free plan on RapidAPI, then add the RAPIDAPI_KEY secret (see README)",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "University of Nottingham studentships",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 14,
+   "error": "",
+   "ms": 1768,
+   "url": "https://jobs.nottingham.ac.uk/RSS/rss.aspx?cat=213"
+  },
+  {
+   "name": "Royal College of Art studentships",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 1,
+   "error": "",
+   "ms": 834,
+   "url": "https://jobs.rca.ac.uk/RSS/rss.aspx?cat=359"
+  },
+  {
+   "name": "Harper Adams research studentships",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 1166,
+   "url": "https://jobs.harper-adams.ac.uk/rss/rss.aspx?cat=473"
+  },
+  {
+   "name": "University of Copenhagen PhD positions",
+   "type": "rss",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "not well-formed (invalid token): line 98, column 13",
+   "ms": 1368,
+   "url": "https://employment.ku.dk/phd?get_rss=1"
+  },
+  {
+   "name": "DAAD PhDGermany database",
+   "type": "rss",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "HTTP 403: refused",
+   "ms": 536,
+   "url": "https://api.daad.de/api/feeds/rss/en/phd.xml"
+  },
+  {
+   "name": "University of Leeds, Media and Communication",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 687,
+   "url": "https://jobs.leeds.ac.uk/rss/rss.aspx?cat=289"
+  },
+  {
+   "name": "University of Southampton, Communications",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 760,
+   "url": "https://jobs.soton.ac.uk/rss/rss.aspx?cat=1300"
+  },
+  {
+   "name": "jobs.ac.uk Media & Communications PhDs",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 13,
+   "error": "",
+   "ms": 1517,
+   "url": "https://www.jobs.ac.uk/search/media-and-communications/phd"
+  },
+  {
+   "name": "jobs.ac.uk Journalism",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 24,
+   "error": "",
+   "ms": 1847,
+   "url": "https://www.jobs.ac.uk/categories/journalism"
+  },
+  {
+   "name": "jobs.ac.uk Politics & Government PhDs",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 18,
+   "error": "",
+   "ms": 2947,
+   "url": "https://www.jobs.ac.uk/search/politics-and-government/phd"
+  },
+  {
+   "name": "jobs.ac.uk Computer Sciences PhDs",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 25,
+   "error": "",
+   "ms": 2136,
+   "url": "https://www.jobs.ac.uk/search/computer-sciences/phd"
+  },
+  {
+   "name": "EURAXESS research jobs",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 10,
+   "error": "",
+   "ms": 378,
+   "url": "https://euraxess.ec.europa.eu/jobs/search"
+  },
+  {
+   "name": "AcademicTransfer (Netherlands)",
+   "type": "page",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "page loaded but no listings matched: the layout may have changed",
+   "ms": 973,
+   "url": "https://www.academictransfer.com/en/jobs/"
+  },
+  {
+   "name": "AcademicTransfer: journalism and media",
+   "type": "page",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "page loaded but no listings matched: the layout may have changed",
+   "ms": 1300,
+   "url": "https://www.academictransfer.com/en/jobs/?q=journalism"
+  },
+  {
+   "name": "EURAXESS: journalism and media",
+   "type": "page",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "HTTP 403: refused",
+   "ms": 127,
+   "url": "https://euraxess.ec.europa.eu/jobs/search?keywords=journalism"
   }
  ],
- "history": []
+ "history": [
+  {
+   "at": "2026-12-01T23:14:18Z",
+   "seconds": 153.4,
+   "total": 2515,
+   "new": 2515,
+   "failed_sources": 11
+  }
+ ]
 }
