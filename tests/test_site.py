@@ -1,0 +1,256 @@
+"""End-to-end browser tests. The site is built with data from the real pipeline (run against
+simulated sources), served locally, and driven with Playwright."""
+import csv
+import functools
+import http.server
+import io
+import re
+import shutil
+import threading
+from pathlib import Path
+
+import pytest
+
+pw = pytest.importorskip("playwright.sync_api")
+CHROME = next((p for p in ("/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser") if Path(p).exists()), None)
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    import build_site
+    public = build_site.build(tmp_path_factory.mktemp("site"))
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(public))
+    handler.log_message = lambda *a: None
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}/"
+    httpd.shutdown()
+
+
+def launch(p, **ctx):
+    kw = {"executable_path": CHROME} if CHROME else {}
+    b = p.chromium.launch(**kw)
+    c = b.new_context(accept_downloads=True, **ctx)
+    c.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(body="", content_type="text/css"))
+    c.route("https://fonts.gstatic.com/**", lambda r: r.fulfill(body=""))
+    return b, c
+
+
+@pytest.fixture
+def page(site):
+    with pw.sync_playwright() as p:
+        try:
+            b, c = launch(p, viewport={"width": 1360, "height": 900})
+        except Exception as e:  # no browser installed
+            pytest.skip(f"browser unavailable: {e}")
+        pg = c.new_page()
+        pg.errors = []
+        pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+        pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
+        pg.goto(site)
+        pg.wait_for_selector(".row")
+        yield pg
+        assert pg.errors == [], pg.errors
+        b.close()
+
+
+rows = lambda pg: pg.locator(".row")
+row = lambda pg, title: pg.locator(".row").filter(has=pg.locator("h3", has_text=re.compile(f"^{re.escape(title)}$")))
+texts = lambda pg: [r.text_content() for r in rows(pg).all()]
+N = 24      # listings the pipeline keeps from the simulated sources
+
+
+def test_feed_and_live_indicator(page):
+    assert rows(page).count() == N
+    assert "Updated" in page.inner_text("#liveText") and f"{N} live" in page.inner_text("#liveText")
+    pills = page.inner_text("#pills")
+    assert "Sponsored Jobs" in pills and "Internships" in pills and "Funded PhDs" in pills
+    assert "sources working" in page.inner_text("#footStats")
+
+
+def test_category_pills_and_facets(page):
+    page.click('[data-cat="internship"]')
+    assert rows(page).count() == 1 and "Intern" in rows(page).first.inner_text()
+    page.click('[data-cat="all"]')
+    page.check('input[name="region"][value="UK"]')
+    assert rows(page).count() >= 2
+    data = page.request.get(page.url.split("#")[0] + "data/opportunities.json").json()
+    region = {i["id"]: i["region"] for i in data["items"]}
+    assert all(region[r.get_attribute("data-id")] == "UK" for r in rows(page).all())
+    page.check('input[name="badge"][value="Verified"]')
+    assert all("Verified" in r for r in rows(page).all_inner_texts())
+    page.click("#clearFilters")
+    assert rows(page).count() == N
+
+
+def test_search_salary_and_posted(page):
+    page.fill("#q", "stripe")
+    page.wait_for_timeout(250)
+    assert rows(page).count() == 4 and all("Stripe" in r for r in rows(page).all_inner_texts())
+    page.fill("#q", "")
+    page.wait_for_timeout(250)
+    page.check("#fSalary")
+    assert all(any(c in r for c in "$£€") for r in rows(page).all_inner_texts())
+    page.uncheck("#fSalary")
+    page.check('input[name="posted"][value="1h"]')
+    titles = rows(page).all_inner_texts()
+    assert any("Data Journalist" in t for t in titles) and not any("Backend Engineer" in t for t in titles)
+
+
+def test_keyboard_navigation_and_save(page):
+    page.keyboard.press("j")
+    assert page.locator(".row.sel").count() == 1
+    first = page.locator(".row.sel").get_attribute("data-id")
+    page.keyboard.press("j")
+    page.keyboard.press("k")
+    assert page.locator(".row.sel").get_attribute("data-id") == first
+    page.keyboard.press("s")
+    assert page.inner_text("#trackCount") == "1"
+    page.keyboard.press("Enter")
+    assert page.locator("#drawer").is_visible()
+    page.keyboard.press("Escape")
+    assert page.locator("#drawer").is_hidden()
+
+
+def test_drawer_playbook(page):
+    row(page, "Data Journalist").click()
+    d = page.locator("#drawer")
+    assert "On the UK licensed sponsor register" in d.inner_text()
+    page.wait_for_function("!document.querySelector('#dDesc').textContent.includes('Loading')")
+    assert "Python" in page.inner_text("#dDesc")
+    hrefs = [a.get_attribute("href") for a in d.locator(".finder a").all()]
+    assert any("linkedin.com" in h and "Financial%20Times" in h for h in hrefs)
+    assert "firstname.lastname@ft.com" in d.inner_text()
+    body = page.inner_text("#dSubj") + "\n" + page.inner_text("#dTplBody")
+    assert "Data Journalist" in body and "Financial Times" in body
+    assert page.get_attribute("#dMail", "href").startswith("mailto:?subject=")
+    page.select_option("#dStage", "Applied")
+    page.keyboard.press("Escape")
+    page.goto(page.url.split("#")[0] + "#tracker")
+    page.wait_for_selector('.col[data-stage="Applied"] .tcard')
+    assert page.locator('.col[data-stage="Applied"] .tcard').count() == 1
+
+
+def test_phd_finder_and_highlights(page):
+    page.locator(".row", has_text="Misinformation").click()
+    d = page.locator("#drawer")
+    assert any("scholar.google.com" in (a.get_attribute("href") or "") for a in d.locator(".finder a").all())
+    page.wait_for_function("!document.querySelector('#dDesc').textContent.includes('Loading')")
+    assert page.locator("#dDesc mark").count() >= 1
+
+
+def test_tracker_csv_export(page):
+    for t in ("Backend Engineer", "Research Engineer"):
+        row(page, t).locator(".save").click()
+    page.click('.tabs a[data-view="tracker"]')
+    page.select_option('.tcard:has-text("Backend Engineer") select', "Outreached")
+    page.fill('.tcard:has-text("Backend Engineer") textarea', "Emailed the platform lead")
+    with page.expect_download() as dl:
+        page.click("#exportCsv")
+    text = Path(dl.value.path()).read_text(encoding="utf-8-sig")
+    data = list(csv.reader(io.StringIO(text)))
+    assert data[0][:3] == ["Stage", "Title", "Organization"]
+    line = [r for r in data if r[1] == "Backend Engineer"][0]
+    assert line[0] == "Outreached" and "platform lead" in line[10]
+
+
+def test_command_palette(page):
+    page.keyboard.press("Control+k")
+    assert page.locator("#palette").is_visible()
+    page.fill("#palInput", "policy analyst")
+    page.keyboard.press("Enter")
+    assert "Policy Analyst" in page.inner_text("#dTitle")
+    page.keyboard.press("Escape")
+    page.keyboard.press("Control+k")
+    page.fill("#palInput", "funded phds")
+    page.keyboard.press("Enter")
+    assert all("Funded PhD" in r for r in rows(page).all_inner_texts())
+
+
+def test_who_to_approach(page):
+    page.click('.tabs a[data-view="approach"]')
+    page.wait_for_selector("#fieldNav button")              # the view renders on the hashchange event, after the click returns
+    assert page.locator("#fieldNav button").count() == 7
+    page.fill("#meName", "Sayan Ghosh")
+    page.click('#fieldNav [data-field="Academia & PhDs"]')
+    page.fill('[data-var="Role"]', "PhD in Computational Journalism")
+    page.fill('[data-var="Organization"]', "Cardiff University")
+    t = page.inner_text("#tpls")
+    assert "PhD in Computational Journalism" in t and "Cardiff University" in t and "Sayan Ghosh" in t
+    assert "Principal Investigator" in page.inner_text("#fieldBody")
+
+
+def test_theme_persists(page):
+    page.click("#themeBtn")
+    theme = page.evaluate("document.documentElement.dataset.theme")
+    page.reload()
+    page.wait_for_selector(".row")
+    assert page.evaluate("document.documentElement.dataset.theme") == theme
+
+
+def test_phone_layout(site):
+    with pw.sync_playwright() as p:
+        try:
+            b, c = launch(p, viewport={"width": 375, "height": 812})
+        except Exception as e:
+            pytest.skip(f"browser unavailable: {e}")
+        pg = c.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto(site)
+        pg.wait_for_selector(".row")
+        for v in ("radar", "approach", "tracker"):
+            pg.evaluate(f"location.hash='{v}'")
+            pg.wait_for_timeout(150)
+            assert pg.evaluate("document.documentElement.scrollWidth") <= 376, v
+        pg.evaluate("location.hash='radar'")
+        pg.click("#openFilters")
+        assert pg.locator("#filters.open").is_visible()
+        pg.click("#applyFilters")
+        assert not pg.locator("#filters.open").count()
+        assert errors == []
+        b.close()
+
+
+def test_best_match_sort_and_strong_filter(page):
+    assert page.input_value("#sort") == "best"
+    fits = [int(x.split()[-1]) for x in page.locator(".row .fitn").all_text_contents()]
+    assert len(fits) == N and fits == sorted(fits, reverse=True)
+    page.check("#fStrong")
+    strong = [int(x.split()[-1]) for x in page.locator(".row .fitn").all_text_contents()]
+    assert strong and all(f >= 60 for f in strong) and len(strong) < N
+    page.uncheck("#fStrong")
+    assert rows(page).count() == N
+
+
+def test_visa_pay_filter_and_drawer(page):
+    page.check('input[name="visa"][value="below"]')
+    below = texts(page)
+    assert below and all("Below visa pay" in t for t in below)
+    page.click("#clearFilters")
+    row(page, "Graduate Data Journalist").click()
+    d = page.locator("#drawer").text_content()
+    assert "Visa pay check: UK Skilled Worker visa" in d and page.locator("#drawer .why.likely").count() >= 1
+    assert "new-entrant rate (£33,400)" in d and "£41,700" in d
+    assert "Match for you" in d and "data journalist" in d
+    page.keyboard.press("Escape")
+    row(page, "Payments Data Scientist").click()
+    d = page.locator("#drawer").text_content()
+    assert "Dutch highly skilled migrant scheme" in d and "On the Dutch IND recognised sponsor register" in d
+
+
+def test_source_health_dialog(page):
+    page.click("#footStats")
+    dlg = page.locator("#health")
+    assert dlg.is_visible()
+    t = dlg.text_content()
+    assert "Ghost Co" in t and "Failed" in t and "Dutch IND recognised sponsor register" in t and "Arbeitnow" in t
+    assert "failed" in dlg.locator(".hrow").first.get_attribute("class")          # problems listed first
+    page.keyboard.press("Escape")
+    assert not dlg.is_visible()
+
+
+def test_rss_feeds_served(page, site):
+    for sel in ("#rssAll", "#rssBest"):
+        r = page.request.get(site + page.get_attribute(sel, "href"))
+        assert r.ok and "<rss" in r.text()

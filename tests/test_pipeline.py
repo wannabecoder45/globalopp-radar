@@ -1,0 +1,355 @@
+"""Pipeline tests: classifier rules, location parsing and full runs against simulated sources."""
+import json
+
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+import classifier
+import geo
+import scoring
+
+REPO = Path(__file__).resolve().parent.parent
+RULES = json.loads((REPO / "pipeline" / "sources.json").read_text())["settings"]["visa_rules"]
+
+
+# ------------------------------------------------------------------ classifier
+def item(title, text="", **kw):
+    d = {"title": title, "text": text, "org": kw.pop("org", "Acme"), "remote": False}
+    d.update(kw)
+    return d
+
+
+def test_sponsorship_badges():
+    v = item("Engineer", "We offer visa sponsorship.")
+    assert classifier.classify(v, {})[0] and v["badge"] == "Verified" and v["clauses"]
+    l = item("Engineer")
+    assert classifier.classify(l, {"sponsor_history": True})[0] and l["badge"] == "Likely"
+    c = item("Engineer")
+    assert classifier.classify(c, {})[0] and c["badge"] == "Check Description"
+    for neg in ["Applicants must be authorized to work in the US.", "We are unable to sponsor visas.",
+                "US citizenship required.", "You must already have the right to work in the UK.",
+                "This role does not offer visa sponsorship."]:
+        n = item("Engineer", neg)
+        assert classifier.classify(n, {"sponsor_history": True}) == (False, "advert rules out sponsorship"), neg
+
+
+def test_blue_card_and_h1b_signals():
+    for txt in ["EU Blue Card support provided", "We sponsor H-1B visas", "Skilled Worker visa sponsorship is available",
+                "Relocation assistance included"]:
+        x = item("Engineer", txt)
+        classifier.classify(x, {})
+        assert x["badge"] == "Verified", txt
+
+
+def test_phd_funding_rules():
+    v = item("PhD Studentship in AI", "Fully funded with a stipend.")
+    assert classifier.classify(v, {"category": "phd"})[0] and v["badge"] == "Verified"
+    l = item("PhD Studentship in history", "ESRC studentship.")
+    assert classifier.classify(l, {"category": "phd"})[0] and l["badge"] == "Likely"
+    s = item("PhD candidate", "", )
+    assert classifier.classify(s, {"category": "phd", "salaried": True})[0] and s["badge"] == "Likely"
+    assert classifier.classify(item("PhD in X", "Self-funded applicants only."), {"category": "phd"})[0] is False
+    assert classifier.classify(item("PhD in X", "Fully funded, UK students only."), {"category": "phd"}) == (False, "home students only")
+
+
+def test_categories_and_fields():
+    assert classifier.category_of("Software Engineering Intern, Summer 2027") == "internship"
+    assert classifier.category_of("Summer Analyst Programme") == "internship"
+    assert classifier.category_of("PhD candidate in Media") == "phd"
+    assert classifier.category_of("Data Journalist") == "job"
+    assert classifier.category_of("Postdoc in media", "phd") == "job"
+    assert classifier.category_of("Promovendus journalistiek", "phd") == "phd"
+    assert classifier.field_of("Data Journalist") == "Data & Journalism"
+    assert classifier.field_of("Quantitative Trader") == "Finance & Econ"
+    assert classifier.field_of("Senior Product Designer") == "Design & Product"
+    assert classifier.field_of("Policy Analyst, Elections") == "Policy & Think Tanks"
+    assert classifier.field_of("Clinical Data Manager") == "Biotech & Healthcare"
+    assert classifier.field_of("Machine Learning Engineer") == "Software & AI"
+    assert classifier.is_fellowship("Journalism Fellowship 2027") and not classifier.is_fellowship("Research Fellow in Physics")
+
+
+def test_salary_parsing():
+    assert classifier.salary_of("Pay range $180,000 - $250,000 per year.") == "$180,000 - $250,000 per year"
+    assert classifier.salary_of("Salary £45,000 - £55,000 per annum") == "£45,000 - £55,000 per annum"
+    assert classifier.salary_of("stipend of £21,805 per annum").startswith("£21,805")
+    assert classifier.salary_of("€60k–€80k") == "€60k–€80k"
+    assert classifier.salary_of("Get a $5 credit") == ""
+
+
+# ------------------------------------------------------------------ geo
+def test_locations():
+    assert geo.parse_location("London, UK") == ("GB", "UK", False)
+    assert geo.parse_location("New York, NY")[:2] == ("US", "US")
+    assert geo.parse_location("Toronto, ON")[:2] == ("CA", "Canada")
+    assert geo.parse_location("Remote - US") == ("US", "US", True)
+    assert geo.parse_location("Amsterdam")[:2] == ("NL", "EU")
+    assert geo.parse_location("Bengaluru, India")[:2] == ("IN", "Asia-Pacific")
+    assert geo.parse_location("Stockholm, Sweden")[:2] == ("SE", "EU")
+    assert geo.parse_location("Somewhere", "DK")[:2] == ("DK", "EU")
+    assert geo.parse_location("Fully remote")[2] is True
+    assert geo.flag("GB") == "\U0001F1EC\U0001F1E7" and geo.flag("") == ""
+
+
+# ------------------------------------------------------------------ full runs
+def outputs(p):
+    d = p.DATA
+    return (json.loads((d / "opportunities.json").read_text()), json.loads((d / "stats.json").read_text()),
+            json.loads((d / "outreach_directory.json").read_text()))
+
+
+def test_full_run(pipeline):
+    assert pipeline.run() == 0
+    opp, stats, od = outputs(pipeline)
+    t = {i["title"]: i for i in opp["items"]}
+
+    assert t["Software Engineer, Payments"]["badge"] == "Verified"
+    assert t["Software Engineer, Payments"]["region"] == "UK"
+    assert "gh_src" not in t["Software Engineer, Payments"]["url"]
+    assert t["Data Scientist, Risk"]["badge"] == "Likely" and t["Data Scientist, Risk"]["salary"].startswith("$180,000")
+    assert t["Software Engineering Intern, Summer 2027"]["category"] == "internship"
+    assert t["Software Engineering Intern, Summer 2027"]["country"] == "IE"
+    assert t["Data Journalist"]["badge"] == "Likely"                                   # FT on UK register
+    assert "On the UK licensed sponsor register" in t["Data Journalist"]["signals"]
+    assert t["Data Journalist"]["field"] == "Data & Journalism"
+    assert t["Backend Engineer"]["badge"] == "Verified" and t["Backend Engineer"]["salary"].startswith("€60,000")
+    assert t["Senior UX Designer"]["remote"] and t["Senior UX Designer"]["field"] == "Design & Product"
+    assert t["Research Engineer"]["salary"].startswith("$300K")
+    assert t["Policy Analyst, Elections"]["badge"] == "Verified"
+    assert t["PhD Studentship: Misinformation & AI in news"]["badge"] == "Verified"
+    assert t["PhD Studentship: Misinformation & AI in news"]["deadline"]
+    assert t["EPSRC Doctoral Landscape Award studentship in robotics"]["badge"] == "Likely"
+    assert t["PhD candidate in Media and Democracy"]["org"] == "University of Amsterdam"
+    assert t["PhD candidate in Media and Democracy"]["badge"] == "Verified"            # "Salary scale P" stated
+    assert t["Postdoc in Computational Social Science"]["category"] == "job"          # staff post on a PhD site
+    assert t["Postdoc in Computational Social Science"]["badge"] == "Likely"
+    for gone in ["Account Executive", "Staff Engineer, Old Posting", "Hidden role",
+                 "PhD Studentship: Rural economics", "PhD Studentship: closed project"]:
+        assert gone not in t, gone
+
+    # details shard holds full text for the drawer
+    shard = json.loads((pipeline.DETAILS / "greenhouse-stripe.json").read_text())
+    assert "visa sponsorship" in shard[t["Software Engineer, Payments"]["id"]]["text"]
+    # stats and health
+    assert stats["total"] == len(opp["items"]) and stats["new_this_run"] == len(opp["items"])
+    ghost = [s for s in stats["sources"] if s["name"] == "Ghost Co"][0]
+    assert not ghost["ok"] and "404" in ghost["error"]
+    assert stats["by_badge"]["Verified"] >= 4
+    assert stats["dropped"]["advert rules out sponsorship"] == 2              # one board advert, one Arbeitnow advert
+    # Arbeitnow: employer-flagged sponsorship, cross-checked with the Dutch register
+    a = t["Data Analyst, Payments Insights"]
+    assert a["badge"] == "Verified" and a["country"] == "NL"
+    assert "Employer marked this role as offering visa sponsorship" in a["signals"]
+    assert "On the Dutch IND recognised sponsor register" in a["signals"]
+    assert "Warehouse Operative" not in t
+    # keyless sources report "needs a key", not a failure
+    keyed = [s for s in stats["sources"] if s["type"] in ("adzuna", "reed", "jooble", "jsearch")]
+    assert keyed and all(s["ok"] and s["status"] == "disabled" and "key" in s["error"] for s in keyed)
+    # every listing carries a match score; RSS feeds are valid
+    assert all(isinstance(i["fit"], int) for i in opp["items"])
+    ET.fromstring((pipeline.DATA / "feed.xml").read_text())
+    ET.fromstring((pipeline.DATA / "feed-best-matches.xml").read_text())
+    # outreach directory published and complete
+    assert {f["name"] for f in od["fields"]} == set(classifier.FIELDS)
+
+
+def test_second_run_closes_removed_jobs_and_keeps_failed_boards(pipeline, monkeypatch):
+    pipeline.run()
+    first, _, _ = outputs(pipeline)
+    seen = {i["id"]: i["first_seen_at"] for i in first["items"]}
+    # Stripe removes the payments job; Spotify's board is down this hour
+    gh = json.loads((pipeline.make_fake.__globals__["FIX"] / "gh_stripe.json").read_text())   # noqa
+    gh["jobs"] = [j for j in gh["jobs"] if "Payments" not in j["title"]]
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"boards-api.greenhouse.io/v1/boards/stripe/": json.dumps(gh),
+                                                               "api.lever.co/v0/postings/spotify": None,
+                                                               "api.eu.lever.co/v0/postings/spotify": None}))
+    pipeline.HEALTH.clear()
+    pipeline.run()
+    second, stats, _ = outputs(pipeline)
+    titles = {i["title"] for i in second["items"]}
+    assert "Software Engineer, Payments" not in titles          # closed by employer
+    assert "Backend Engineer" in titles                         # board failed: kept from last run
+    for i in second["items"]:
+        if i["id"] in seen:
+            assert i["first_seen_at"] == seen[i["id"]]
+    assert stats["new_this_run"] == 0 and len(stats["history"]) == 2
+
+
+def test_blocked_network_keeps_previous_data(pipeline, monkeypatch):
+    pipeline.run()
+    first, _, _ = outputs(pipeline)
+    import requests
+
+    def blocked(url, **kw):
+        raise requests.exceptions.ProxyError("Tunnel connection failed: 403")
+    monkeypatch.setattr(pipeline.S, "get", blocked)
+    pipeline.HEALTH.clear()
+    pipeline.run()
+    second, stats, _ = outputs(pipeline)
+    assert len(second["items"]) == len(first["items"])
+    assert all(not s["ok"] for s in stats["sources"] if s["type"] != "register")   # register is cached per day
+    assert any(s["error"] == "network blocked" for s in stats["sources"])
+
+
+def test_org_name_does_not_decide_field():
+    x = {"title": "Financial Times 6-month journalism fellowship", "text": "", "org": "Financial Times", "remote": False}
+    classifier.classify(x, {"field": "Data & Journalism"})
+    assert x["field"] == "Data & Journalism" and x["fellowship"]
+
+
+# ------------------------------------------------------------------ pay, visa thresholds and personal fit
+def test_pay_parsing():
+    p = scoring.parse_pay("£45,000 - £55,000 per annum")
+    assert (p["currency"], p["annual_min"], p["annual_max"], p["period"]) == ("GBP", 45000, 55000, "year")
+    assert scoring.parse_pay("£18.50 per hour")["annual_min"] == 18.5 * 1950
+    assert scoring.parse_pay("€4.500 per maand")["annual_min"] == 54000
+    assert scoring.parse_pay("$150K – $200K")["annual_min"] == 150000
+    assert scoring.parse_pay("£3,000 pcm")["annual_min"] == 36000
+    assert scoring.parse_pay("Competitive") is None
+
+
+def test_visa_pay_rules():
+    job = lambda cc, salary="", **kw: {"category": "job", "country": cc, "salary": salary, **kw}
+    status = lambda it: scoring.visa_pay(it, RULES)["status"]
+    assert status(job("GB", "£45,000 a year")) == "meets"
+    assert status(job("GB", "£35,000 a year")) == "lower-rate"               # new-entrant rate (Student/Graduate switchers)
+    assert status(job("GB", "£30,000–£36,000 a year")) == "depends"
+    assert status(job("GB", "£24,000 a year")) == "below"
+    assert status(job("GB")) == "unknown"
+    assert status(job("GB", "$90,000 a year")) == "unknown"                  # pay in another currency
+    assert status(job("NL", "€6,000 per month")) == "meets"
+    assert status(job("NL", "€3,500 per month")) == "lower-rate"
+    assert status(job("NL", salary_min=60000, salary_max=60000)) == "lower-rate"   # annual figure from an API
+    assert status(job("US", "$200,000")) == "n/a"
+    assert status({"category": "phd", "country": "GB", "salary": "£20,780"}) == "n/a"
+    assert "41,700" in scoring.visa_pay(job("GB", "£35,000 a year"), RULES)["label"]
+    assert status(job("GB", "£2,500 a month bursary", fellowship=True)) == "n/a"   # fellowships use other routes
+
+
+def test_visa_rule_amounts_are_not_salaries():
+    assert classifier.salary_of("The role's occupation code is eligible with a going rate of £41,700.") == ""
+    assert classifier.salary_of("Pay must meet the Skilled Worker threshold of £38,700 to be sponsored.") == ""
+    assert classifier.salary_of("We offer visa sponsorship. Salary: £45,000 per annum").startswith("£45,000")
+
+
+def test_profile_fit():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    dj = {"title": "Data Journalist", "text": "Investigations desk. Python, data visualisation.", "category": "job", "country": "GB", "badge": "Likely"}
+    sales = {"title": "Account Executive", "text": "Sales targets.", "category": "job", "country": "GB", "badge": "Verified"}
+    eng = {"title": "Senior Backend Engineer", "text": "Python APIs, AI platform, data analysis, markets, trade.", "category": "job",
+           "country": "GB", "badge": "Verified"}
+    s_dj, hits = prof.score(dj)
+    assert s_dj >= 70 and "data journalist" in hits
+    assert prof.score(sales)[0] <= 15
+    assert prof.score(eng)[0] <= 55                                            # body-only overlaps never make a strong match
+    assert scoring.Profile({}).score(dj) == (None, [])
+
+
+# ------------------------------------------------------------------ keyed APIs, registers, scheduling
+def test_keyed_apis_registers_and_visa(pipeline, monkeypatch):
+    for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY"):
+        monkeypatch.setenv(k, "test")
+    assert pipeline.run() == 0
+    opp, stats, _ = outputs(pipeline)
+    t = {i["title"]: i for i in opp["items"]}
+    assert sum(1 for i in opp["items"] if i["title"] == "Data Journalist") == 1      # Adzuna copy of the FT advert merged
+    g = t["Graduate Data Reporter"]
+    assert g["badge"] == "Likely" and "On the UK licensed sponsor register" in g["signals"]
+    assert g["visa_pay"]["status"] == "meets" and "utm_source" not in g["url"]
+    assert t["Junior Research Analyst"]["visa_pay"]["status"] == "below"
+    assert t["Policy Researcher"]["visa_pay"]["status"] == "unknown" and not t["Policy Researcher"]["salary"]   # Adzuna's predicted pay ignored
+    nl = t["Payments Data Scientist"]
+    assert nl["country"] == "NL" and nl["badge"] == "Likely" and "On the Dutch IND recognised sponsor register" in nl["signals"]
+    assert nl["visa_pay"]["status"] == "lower-rate"
+    r = t["Graduate Data Journalist"]
+    assert r["visa_pay"]["status"] == "lower-rate" and r["deadline"] and r["fit"] >= 60
+    assert "Editorial Assistant" not in t                                      # Reed advert past its closing date
+    assert {s["status"] for s in stats["sources"] if s["type"] in ("adzuna", "reed")} == {"ok"}
+    assert stats["by_visa_pay"]["meets"] >= 1 and stats["strong_matches"] >= 1
+    best = ET.fromstring((pipeline.DATA / "feed-best-matches.xml").read_text())
+    assert any("Graduate Data Journalist" in (i.findtext("title") or "") for i in best.iter("item"))
+
+
+def test_slow_sources_run_on_schedule(pipeline, monkeypatch):
+    for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY"):
+        monkeypatch.setenv(k, "test")
+    pipeline.run()
+    for a in pipeline.CFG["apis"]:
+        a["every_hours"] = 6
+    monkeypatch.setattr(pipeline, "NOW", pipeline.NOW.replace(hour=13))
+    assert not pipeline.due({"every_hours": 6}) and pipeline.due({"every_hours": 1})
+    calls, fake = [], pipeline.make_fake()
+    monkeypatch.setattr(pipeline.S, "get", lambda url, **kw: calls.append(url) or fake(url, **kw))
+    pipeline.HEALTH.clear()
+    pipeline.run()
+    second, stats, _ = outputs(pipeline)
+    assert not any(h in u for u in calls for h in ("adzuna", "reed.co.uk", "arbeitnow"))     # quota-limited APIs not called
+    assert "Graduate Data Journalist" in {i["title"] for i in second["items"]}                # but their listings are kept
+    assert {s["status"] for s in stats["sources"] if s["type"] in ("adzuna", "reed", "arbeitnow")} == {"scheduled"}
+    monkeypatch.setenv("GOR_RUN_ALL", "1")
+    assert pipeline.due({"every_hours": 6})
+
+
+def test_profile_change_rescores_carried_listings(pipeline, monkeypatch):
+    pipeline.run()
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"api.lever.co/v0/postings/spotify": None,
+                                                               "api.eu.lever.co/v0/postings/spotify": None}))
+    monkeypatch.setattr(pipeline, "PROFILE", pipeline.scoring.Profile({"interests": ["Backend"], "weights": {"interests": 4}}))
+    pipeline.HEALTH.clear()
+    pipeline.run()
+    second, _, _ = outputs(pipeline)
+    carried = next(i for i in second["items"] if i["title"] == "Backend Engineer")             # Spotify board down: carried over
+    assert carried["fit_terms"] == ["Backend"]
+
+
+def test_dutch_register_text_layout(pipeline, monkeypatch):
+    rows = "".join(f"<div><span>Bedrijf {i} B.V.</span><span>{20000000 + i}</span></div>" for i in range(60))
+    page = f"<html><body><div>Organisation</div><div>KVK number</div><div><span>Adyen N.V.</span><span>34259528</span></div>{rows}</body></html>"
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"ind.nl/en/public-register-recognised-sponsors/public-register-work": page}))
+    names = pipeline.load_nl()
+    assert "adyen" in names and len(names) == 61
+    assert pipeline.on_register("Adyen N.V.", names) and not pipeline.on_register("Adyen Bank of Nowhere", names)
+
+
+def test_switched_off_source_is_skipped(pipeline, monkeypatch):
+    for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY"):
+        monkeypatch.setenv(k, "test")
+    for a in pipeline.CFG["apis"]:
+        if a["type"] == "adzuna":
+            a["enabled"] = False
+    calls, fake = [], pipeline.make_fake()
+    monkeypatch.setattr(pipeline.S, "get", lambda url, **kw: calls.append(url) or fake(url, **kw))
+    pipeline.run()
+    _, stats, _ = outputs(pipeline)
+    assert not any("adzuna" in u for u in calls)
+    assert {s["status"] for s in stats["sources"] if s["type"] == "adzuna"} == {"off"}
+    real = json.loads((REPO / "pipeline" / "sources.json").read_text())
+    assert all(a.get("enabled") is False for a in real["apis"] if a["type"] == "adzuna")    # paid now, so off by default
+
+
+def test_arbeitnow_uk_jooble_jsearch_and_keys_never_leak(pipeline, monkeypatch):
+    monkeypatch.setenv("JOOBLE_API_KEY", "jooble-secret-1234")
+    monkeypatch.setenv("RAPIDAPI_KEY", "rapid-secret-5678")
+    assert pipeline.run() == 0
+    opp, stats, _ = outputs(pipeline)
+    t = {i["title"]: i for i in opp["items"]}
+    m = t["Graduate Data Analyst"]                                              # Arbeitnow UK
+    assert m["country"] == "GB" and m["badge"] == "Verified" and m["source_key"] == "api-arbeitnow-gb"
+    j = t["Data Journalist & Analyst"]                                          # Jooble: entities decoded
+    assert j["org"] == "Northern News Ltd" and j["country"] == "GB" and j["posted_at"]
+    assert j["visa_pay"]["status"] == "lower-rate"                              # £34,000 meets the new-entrant rate only
+    r = t["Data Reporter"]                                                      # JSearch
+    assert r["badge"] == "Verified" and r["salary"].startswith("£42,000") and r["visa_pay"]["status"] == "meets"
+    assert {s["status"] for s in stats["sources"] if s["type"] in ("jooble", "jsearch")} == {"ok"}
+    # the keys appear nowhere in the published data
+    for f in pipeline.DATA.rglob("*"):
+        if f.is_file():
+            body = f.read_text()
+            assert "jooble-secret-1234" not in body and "rapid-secret-5678" not in body, f.name
+    assert pipeline.scrub("refused: https://uk.jooble.org/api/jooble-secret-1234") == "refused: https://uk.jooble.org/api/***"
+
+
+def test_iso_handles_long_fractions():
+    import importlib, sys
+    fo = sys.modules.get("fetch_opportunities") or importlib.import_module("fetch_opportunities")
+    assert fo.iso("2026-11-30T09:15:00.0000000") == "2026-11-30T09:15:00Z"
+    assert fo.iso("30/11/2026") == "2026-11-30T00:00:00Z"

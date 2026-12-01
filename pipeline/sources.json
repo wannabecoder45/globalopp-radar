@@ -1,0 +1,696 @@
+{
+ "_readme": "Edit this file to add or remove sources. ats: companies' public job boards (find the slug in the careers page address, e.g. job-boards.greenhouse.io/stripe -> stripe). sponsor_history: true only for employers with a public record of sponsoring work visas. apis: job-search APIs; Reed, Jooble and JSearch need free keys stored as GitHub secrets; Adzuna is switched off because it now needs a paid plan (see README); every_hours limits calls to stay inside free quotas. feeds: RSS/Atom. pages: public listing pages, read politely (robots.txt respected). settings.visa_rules: update when thresholds change.",
+ "user_agent": "GlobalOppRadar/1.0 (personal opportunity tracker; respects robots.txt)",
+ "settings": {
+  "max_per_board": 150,
+  "max_total": 6000,
+  "prune_days": 30,
+  "request_delay_s": 0.6,
+  "max_detail_chars": 5000,
+  "drop_negative": true,
+  "uk_register": true,
+  "visa_rules": {
+   "_as_of": "UK rates from 22 July 2025; Dutch rates for 2026. Check each spring: gov.uk/skilled-worker-visa and ind.nl (required amounts income).",
+   "GB": {
+    "name": "UK Skilled Worker visa",
+    "currency": "GBP",
+    "tiers": [
+     {
+      "amount": 41700,
+      "name": "general Skilled Worker threshold"
+     },
+     {
+      "amount": 33400,
+      "name": "new-entrant rate",
+      "note": "The new-entrant rate is for people switching from a Student or Graduate visa, or under 26 (other conditions apply)."
+     }
+    ],
+    "unknown_label": "Pay not stated. Ask whether it reaches £33,400 (new-entrant rate) or £41,700 (general threshold)."
+   },
+   "NL": {
+    "name": "Dutch highly skilled migrant scheme",
+    "currency": "EUR",
+    "per": "month",
+    "tiers": [
+     {
+      "amount": 5942,
+      "name": "rate for ages 30 and over"
+     },
+     {
+      "amount": 4357,
+      "name": "rate for under-30s"
+     },
+     {
+      "amount": 3122,
+      "name": "reduced rate for recent graduates",
+      "note": "The reduced rate applies for up to three years after graduating from a Dutch university or a qualifying foreign one."
+     }
+    ],
+    "unknown_label": "Pay not stated. The gross monthly salary must reach €3,122 (recent graduates), €4,357 (under 30) or €5,942 (30 and over)."
+   }
+  },
+  "register_nl": true,
+  "site_url": ""
+ },
+ "ats": [
+  {
+   "org": "Stripe",
+   "ats": "greenhouse",
+   "slug": "stripe",
+   "field": "Software & AI",
+   "domain": "stripe.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Anthropic",
+   "ats": "greenhouse",
+   "slug": "anthropic",
+   "field": "Software & AI",
+   "domain": "anthropic.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "OpenAI",
+   "ats": "ashby",
+   "slug": "openai",
+   "field": "Software & AI",
+   "domain": "openai.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Google DeepMind",
+   "ats": "greenhouse",
+   "slug": "deepmind",
+   "field": "Software & AI",
+   "domain": "deepmind.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Datadog",
+   "ats": "greenhouse",
+   "slug": "datadog",
+   "field": "Software & AI",
+   "domain": "datadoghq.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Cloudflare",
+   "ats": "greenhouse",
+   "slug": "cloudflare",
+   "field": "Software & AI",
+   "domain": "cloudflare.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Databricks",
+   "ats": "greenhouse",
+   "slug": "databricks",
+   "field": "Software & AI",
+   "domain": "databricks.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "MongoDB",
+   "ats": "greenhouse",
+   "slug": "mongodb",
+   "field": "Software & AI",
+   "domain": "mongodb.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "GitLab",
+   "ats": "greenhouse",
+   "slug": "gitlab",
+   "field": "Software & AI",
+   "domain": "gitlab.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Twilio",
+   "ats": "greenhouse",
+   "slug": "twilio",
+   "field": "Software & AI",
+   "domain": "twilio.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Airbnb",
+   "ats": "greenhouse",
+   "slug": "airbnb",
+   "field": "Software & AI",
+   "domain": "airbnb.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Dropbox",
+   "ats": "greenhouse",
+   "slug": "dropbox",
+   "field": "Software & AI",
+   "domain": "dropbox.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Reddit",
+   "ats": "greenhouse",
+   "slug": "reddit",
+   "field": "Software & AI",
+   "domain": "reddit.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Discord",
+   "ats": "greenhouse",
+   "slug": "discord",
+   "field": "Software & AI",
+   "domain": "discord.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Pinterest",
+   "ats": "greenhouse",
+   "slug": "pinterest",
+   "field": "Software & AI",
+   "domain": "pinterest.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Lyft",
+   "ats": "greenhouse",
+   "slug": "lyft",
+   "field": "Software & AI",
+   "domain": "lyft.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Instacart",
+   "ats": "greenhouse",
+   "slug": "instacart",
+   "field": "Software & AI",
+   "domain": "instacart.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Duolingo",
+   "ats": "greenhouse",
+   "slug": "duolingo",
+   "field": "Software & AI",
+   "domain": "duolingo.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Asana",
+   "ats": "greenhouse",
+   "slug": "asana",
+   "field": "Software & AI",
+   "domain": "asana.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Spotify",
+   "ats": "lever",
+   "slug": "spotify",
+   "field": "Software & AI",
+   "domain": "spotify.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Palantir",
+   "ats": "lever",
+   "slug": "palantir",
+   "field": "Software & AI",
+   "domain": "palantir.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Mistral AI",
+   "ats": "lever",
+   "slug": "mistral",
+   "field": "Software & AI",
+   "domain": "mistral.ai",
+   "sponsor_history": true
+  },
+  {
+   "org": "Notion",
+   "ats": "ashby",
+   "slug": "notion",
+   "field": "Software & AI",
+   "domain": "makenotion.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Linear",
+   "ats": "ashby",
+   "slug": "linear",
+   "field": "Software & AI",
+   "domain": "linear.app",
+   "sponsor_history": false
+  },
+  {
+   "org": "Cohere",
+   "ats": "ashby",
+   "slug": "cohere",
+   "field": "Software & AI",
+   "domain": "cohere.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "ElevenLabs",
+   "ats": "ashby",
+   "slug": "elevenlabs",
+   "field": "Software & AI",
+   "domain": "elevenlabs.io",
+   "sponsor_history": true
+  },
+  {
+   "org": "Perplexity",
+   "ats": "ashby",
+   "slug": "perplexity",
+   "field": "Software & AI",
+   "domain": "perplexity.ai",
+   "sponsor_history": true
+  },
+  {
+   "org": "Synthesia",
+   "ats": "ashby",
+   "slug": "synthesia",
+   "field": "Software & AI",
+   "domain": "synthesia.io",
+   "sponsor_history": true
+  },
+  {
+   "org": "Coinbase",
+   "ats": "greenhouse",
+   "slug": "coinbase",
+   "field": "Finance & Econ",
+   "domain": "coinbase.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Robinhood",
+   "ats": "greenhouse",
+   "slug": "robinhood",
+   "field": "Finance & Econ",
+   "domain": "robinhood.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Monzo",
+   "ats": "greenhouse",
+   "slug": "monzo",
+   "field": "Finance & Econ",
+   "domain": "monzo.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Brex",
+   "ats": "greenhouse",
+   "slug": "brex",
+   "field": "Finance & Econ",
+   "domain": "brex.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Affirm",
+   "ats": "greenhouse",
+   "slug": "affirm",
+   "field": "Finance & Econ",
+   "domain": "affirm.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Ramp",
+   "ats": "ashby",
+   "slug": "ramp",
+   "field": "Finance & Econ",
+   "domain": "ramp.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Plaid",
+   "ats": "lever",
+   "slug": "plaid",
+   "field": "Finance & Econ",
+   "domain": "plaid.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Financial Times",
+   "ats": "greenhouse",
+   "slug": "financialtimes33",
+   "eu": true,
+   "field": "Data & Journalism",
+   "domain": "ft.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "Axios",
+   "ats": "greenhouse",
+   "slug": "axios",
+   "field": "Data & Journalism",
+   "domain": "axios.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "Vox Media",
+   "ats": "greenhouse",
+   "slug": "voxmedia",
+   "field": "Data & Journalism",
+   "domain": "voxmedia.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "BuzzFeed",
+   "ats": "greenhouse",
+   "slug": "buzzfeed",
+   "field": "Data & Journalism",
+   "domain": "buzzfeed.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "The Atlantic",
+   "ats": "greenhouse",
+   "slug": "theatlantic",
+   "field": "Data & Journalism",
+   "domain": "theatlantic.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "Figma",
+   "ats": "greenhouse",
+   "slug": "figma",
+   "field": "Design & Product",
+   "domain": "figma.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Intercom",
+   "ats": "greenhouse",
+   "slug": "intercom",
+   "field": "Design & Product",
+   "domain": "intercom.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Canva",
+   "ats": "lever",
+   "slug": "canva",
+   "field": "Design & Product",
+   "domain": "canva.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Benchling",
+   "ats": "greenhouse",
+   "slug": "benchling",
+   "field": "Biotech & Healthcare",
+   "domain": "benchling.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Isomorphic Labs",
+   "ats": "greenhouse",
+   "slug": "isomorphiclabs",
+   "field": "Biotech & Healthcare",
+   "domain": "isomorphiclabs.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Adyen",
+   "ats": "greenhouse",
+   "slug": "adyen",
+   "field": "Finance & Econ",
+   "domain": "adyen.com",
+   "sponsor_history": true
+  },
+  {
+   "org": "Faculty",
+   "ats": "ashby",
+   "slug": "faculty",
+   "field": "Software & AI",
+   "domain": "faculty.ai",
+   "sponsor_history": false
+  },
+  {
+   "org": "Epoch AI",
+   "ats": "lever",
+   "slug": "epoch-ai",
+   "field": "Policy & Think Tanks",
+   "domain": "epoch.ai",
+   "sponsor_history": false
+  },
+  {
+   "org": "Semafor",
+   "ats": "greenhouse",
+   "slug": "semafor",
+   "field": "Data & Journalism",
+   "domain": "semafor.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "The Economist Group",
+   "ats": "greenhouse",
+   "slug": "theeconomistgroup",
+   "eu": true,
+   "field": "Data & Journalism",
+   "domain": "economistgroup.com",
+   "sponsor_history": false
+  }
+ ],
+ "feeds": [
+  {
+   "name": "University of Nottingham studentships",
+   "url": "https://jobs.nottingham.ac.uk/RSS/rss.aspx?cat=213",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "GB",
+   "org": "University of Nottingham"
+  },
+  {
+   "name": "Royal College of Art studentships",
+   "url": "https://jobs.rca.ac.uk/RSS/rss.aspx?cat=359",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "GB",
+   "org": "Royal College of Art"
+  },
+  {
+   "name": "Harper Adams research studentships",
+   "url": "https://jobs.harper-adams.ac.uk/rss/rss.aspx?cat=473",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "GB",
+   "org": "Harper Adams University"
+  },
+  {
+   "name": "University of Copenhagen PhD positions",
+   "url": "https://employment.ku.dk/phd?get_rss=1",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "DK",
+   "org": "University of Copenhagen",
+   "salaried": true
+  },
+  {
+   "name": "DAAD PhDGermany database",
+   "url": "https://api.daad.de/api/feeds/rss/en/phd.xml",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "DE"
+  },
+  {
+   "name": "University of Leeds, Media and Communication",
+   "url": "https://jobs.leeds.ac.uk/rss/rss.aspx?cat=289",
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "GB",
+   "org": "University of Leeds"
+  },
+  {
+   "name": "University of Southampton, Communications",
+   "url": "https://jobs.soton.ac.uk/rss/rss.aspx?cat=1300",
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "GB",
+   "org": "University of Southampton"
+  }
+ ],
+ "pages": [
+  {
+   "name": "jobs.ac.uk Media & Communications PhDs",
+   "url": "https://www.jobs.ac.uk/search/media-and-communications/phd",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "GB"
+  },
+  {
+   "name": "jobs.ac.uk Journalism",
+   "url": "https://www.jobs.ac.uk/categories/journalism",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "GB"
+  },
+  {
+   "name": "jobs.ac.uk Politics & Government PhDs",
+   "url": "https://www.jobs.ac.uk/search/politics-and-government/phd",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "GB"
+  },
+  {
+   "name": "jobs.ac.uk Computer Sciences PhDs",
+   "url": "https://www.jobs.ac.uk/search/computer-sciences/phd",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "GB"
+  },
+  {
+   "name": "EURAXESS research jobs",
+   "url": "https://euraxess.ec.europa.eu/jobs/search",
+   "link_regex": "euraxess\\.ec\\.europa\\.eu/jobs/\\d+",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": ""
+  },
+  {
+   "name": "AcademicTransfer (Netherlands)",
+   "url": "https://www.academictransfer.com/en/jobs/",
+   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "NL",
+   "salaried": true
+  },
+  {
+   "name": "AcademicTransfer: journalism and media",
+   "url": "https://www.academictransfer.com/en/jobs/?q=journalism",
+   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "NL",
+   "salaried": true
+  },
+  {
+   "name": "EURAXESS: journalism and media",
+   "url": "https://euraxess.ec.europa.eu/jobs/search?keywords=journalism",
+   "link_regex": "euraxess\\.ec\\.europa\\.eu/jobs/\\d+",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": ""
+  }
+ ],
+ "apis": [
+  {
+   "name": "Arbeitnow (visa-sponsored jobs, Europe)",
+   "type": "arbeitnow",
+   "pages": 4,
+   "every_hours": 1,
+   "_note": "Free, no key. Only jobs the employer marks as offering visa sponsorship. Credit: arbeitnow.com"
+  },
+  {
+   "name": "Adzuna (UK)",
+   "type": "adzuna",
+   "country": "gb",
+   "every_hours": 12,
+   "terms": [
+    "data journalist",
+    "journalist",
+    "editor",
+    "data analyst",
+    "research analyst",
+    "policy analyst",
+    "graduate scheme",
+    "visa sponsorship"
+   ],
+   "enabled": false,
+   "off_reason": "Adzuna now gives new accounts 25 test calls and needs a paid plan for more (checked December 2026). Set enabled to true if you subscribe."
+  },
+  {
+   "name": "Adzuna (Netherlands)",
+   "type": "adzuna",
+   "country": "nl",
+   "every_hours": 12,
+   "terms": [
+    "journalist",
+    "data analyst",
+    "researcher",
+    "policy",
+    "visa sponsorship"
+   ],
+   "enabled": false,
+   "off_reason": "Adzuna now gives new accounts 25 test calls and needs a paid plan for more (checked December 2026). Set enabled to true if you subscribe."
+  },
+  {
+   "name": "Reed (UK)",
+   "type": "reed",
+   "every_hours": 6,
+   "terms": [
+    "data journalist",
+    "journalist",
+    "editor",
+    "data analyst",
+    "research analyst",
+    "policy",
+    "internship",
+    "visa sponsorship"
+   ]
+  },
+  {
+   "name": "Arbeitnow UK (visa-sponsored jobs)",
+   "type": "arbeitnow",
+   "base": "https://www.arbeitnow.co.uk/api/job-board-api",
+   "country": "gb",
+   "pages": 4,
+   "every_hours": 1,
+   "_note": "Free, no key. UK roles the employer marks as visa-sponsored. Credit: arbeitnow.co.uk"
+  },
+  {
+   "name": "Jooble (UK)",
+   "type": "jooble",
+   "host": "uk.jooble.org",
+   "country": "gb",
+   "every_hours": 24,
+   "terms": [
+    "data journalist",
+    "journalist visa sponsorship",
+    "data analyst visa sponsorship",
+    "research analyst",
+    "policy analyst",
+    "graduate data"
+   ],
+   "_note": "Free key on request at jooble.org/api/about. Usage limits aren't published, so it runs once a day."
+  },
+  {
+   "name": "Jooble (Netherlands)",
+   "type": "jooble",
+   "host": "nl.jooble.org",
+   "country": "nl",
+   "every_hours": 24,
+   "enabled": false,
+   "off_reason": "Switch on once you've confirmed your Jooble key also works on nl.jooble.org.",
+   "terms": [
+    "data journalist",
+    "journalist English",
+    "data analyst English",
+    "researcher English"
+   ]
+  },
+  {
+   "name": "JSearch (Google for Jobs)",
+   "type": "jsearch",
+   "country": "gb",
+   "every_hours": 24,
+   "queries": [
+    "data journalist visa sponsorship in United Kingdom",
+    "journalist visa sponsorship in United Kingdom",
+    "data analyst visa sponsorship in United Kingdom",
+    "research analyst visa sponsorship in United Kingdom",
+    "policy researcher visa sponsorship in United Kingdom"
+   ],
+   "_note": "Free plan on RapidAPI: about 200 requests a month. 5 searches once a day is about 155."
+  }
+ ]
+}
