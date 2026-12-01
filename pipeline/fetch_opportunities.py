@@ -241,7 +241,7 @@ def money(cur, lo, hi=None, per=""):
 def fetch_greenhouse(src):
     hosts = ["https://boards-api.eu.greenhouse.io", "https://boards-api.greenhouse.io"] if src.get("eu") else \
             ["https://boards-api.greenhouse.io", "https://boards-api.eu.greenhouse.io"]
-    last = None
+    first = None
     for h in hosts:
         url = f"{h}/v1/boards/{src['slug']}/jobs?content=true"
         try:
@@ -252,8 +252,8 @@ def fetch_greenhouse(src):
         except requests.exceptions.ProxyError:
             raise
         except Exception as e:
-            last = e
-    raise last
+            first = first or e
+    raise first
 
 
 def fetch_lever(src):
@@ -446,7 +446,10 @@ def fetch_feed(src):
     # escape stray ampersands outside CDATA sections (inside CDATA they're literal text)
     parts = re.split(r"(<!\[CDATA\[.*?\]\]>)", raw, flags=re.S)
     raw = "".join(pt if pt.startswith("<![CDATA[") else re.sub(r"&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", pt) for pt in parts)
-    root = ET.fromstring(raw.encode("utf-8", "ignore"))
+    try:
+        root = ET.fromstring(raw.encode("utf-8", "ignore"))
+    except ET.ParseError:
+        return src["url"], loose_feed(src, raw)
     ns = {"a": "http://www.w3.org/2005/Atom", "c": "http://purl.org/rss/1.0/modules/content/"}
     out = []
     for e in root.findall(".//item") or root.findall(".//a:entry", ns):
@@ -464,6 +467,29 @@ def fetch_feed(src):
     return src["url"], out
 
 
+def loose_feed(src, raw):
+    """Malformed RSS/Atom (stray characters, broken entities): read items with a forgiving HTML parser."""
+    raw = re.sub(r"<link>(.*?)</link>", r"<feedlink>\1</feedlink>", raw, flags=re.S | re.I)   # <link> is a void tag in HTML
+    soup = BeautifulSoup(raw, "html.parser")
+    out = []
+    for e in soup.find_all(["item", "entry"]):
+        g = lambda *tags: next((t.get_text(" ", strip=True) for t in (e.find(x) for x in tags) if t and t.get_text(strip=True)), "")
+        link = g("feedlink", "guid")
+        if not link:
+            le = e.find("link", href=True)
+            link = le["href"] if le else ""
+        link = link if link.startswith("http") else ""
+        text = text_of(html.unescape(g("content:encoded", "description", "summary", "content")))
+        it = new_item(src, html.unescape(g("title")), link, text=text, posted=g("pubdate", "published", "updated", "dc:date"), location=src.get("location", ""))
+        m = re.search(r"closing date:?\s*(\d{1,2} \w{3,9} \d{4})", text, re.I)
+        if m:
+            it["deadline"] = iso(m.group(1))[:10]
+        out.append(it)
+    if not out:
+        raise RuntimeError("feed is not valid RSS/Atom and no items could be read")
+    return out
+
+
 def fetch_page(src):
     url = src["url"]
     if not robots_ok(url):
@@ -473,11 +499,20 @@ def fetch_page(src):
     out, seen = [], set()
     for a in soup.find_all("a", href=True):
         href = urljoin(url, a["href"]).split("#")[0]
-        title = one_line(a.get_text(" "), 200)
-        if not rx.search(href) or len(title) < 15 or href in seen:
+        if not rx.search(href) or href in seen:
+            continue
+        card = a.find_parent(["li", "article", "tr", "div"])
+        title = one_line(a.get_text(" ") or a.get("aria-label") or a.get("title") or "", 200)
+        if len(title) < 15 and card:                      # overlay links: the title sits in the card's heading
+            h = card.find(["h1", "h2", "h3", "h4", "h5"])
+            title = one_line(h.get_text(" "), 200) if h else title
+        if len(title) < 15:                                # last resort: the readable slug in the address
+            slug = urlparse(href).path.rstrip("/").split("/")[-1]
+            if re.search(r"[a-z]{3,}-[a-z]{2,}", slug):
+                title = slug.replace("-", " ").strip().capitalize()
+        if len(title) < 15:
             continue
         seen.add(href)
-        card = a.find_parent(["li", "article", "tr", "div"])
         ctx = text_of(str(card))[:1200] if card else ""
         org = ""
         m = re.search(r"\n\s*([^\n]*(?:Universit|College|Institute|School|Centre|Center)[^\n]{0,80})", ctx)

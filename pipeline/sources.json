@@ -78,14 +78,6 @@
    "sponsor_history": true
   },
   {
-   "org": "Google DeepMind",
-   "ats": "greenhouse",
-   "slug": "deepmind",
-   "field": "Software & AI",
-   "domain": "deepmind.com",
-   "sponsor_history": true
-  },
-  {
    "org": "Datadog",
    "ats": "greenhouse",
    "slug": "datadog",
@@ -222,14 +214,6 @@
    "sponsor_history": true
   },
   {
-   "org": "Mistral AI",
-   "ats": "lever",
-   "slug": "mistral",
-   "field": "Software & AI",
-   "domain": "mistral.ai",
-   "sponsor_history": true
-  },
-  {
    "org": "Notion",
    "ats": "ashby",
    "slug": "notion",
@@ -327,7 +311,7 @@
   },
   {
    "org": "Plaid",
-   "ats": "lever",
+   "ats": "ashby",
    "slug": "plaid",
    "field": "Finance & Econ",
    "domain": "plaid.com",
@@ -367,14 +351,6 @@
    "sponsor_history": false
   },
   {
-   "org": "The Atlantic",
-   "ats": "greenhouse",
-   "slug": "theatlantic",
-   "field": "Data & Journalism",
-   "domain": "theatlantic.com",
-   "sponsor_history": false
-  },
-  {
    "org": "Figma",
    "ats": "greenhouse",
    "slug": "figma",
@@ -391,16 +367,8 @@
    "sponsor_history": true
   },
   {
-   "org": "Canva",
-   "ats": "lever",
-   "slug": "canva",
-   "field": "Design & Product",
-   "domain": "canva.com",
-   "sponsor_history": true
-  },
-  {
    "org": "Benchling",
-   "ats": "greenhouse",
+   "ats": "ashby",
    "slug": "benchling",
    "field": "Biotech & Healthcare",
    "domain": "benchling.com",
@@ -454,6 +422,30 @@
    "field": "Data & Journalism",
    "domain": "economistgroup.com",
    "sponsor_history": false
+  },
+  {
+   "org": "Business Insider",
+   "ats": "greenhouse",
+   "slug": "insider",
+   "field": "Data & Journalism",
+   "domain": "businessinsider.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "ProPublica",
+   "ats": "greenhouse",
+   "slug": "propublica",
+   "field": "Data & Journalism",
+   "domain": "propublica.org",
+   "sponsor_history": false
+  },
+  {
+   "org": "Nesta",
+   "ats": "greenhouse",
+   "slug": "nesta",
+   "field": "Policy & Think Tanks",
+   "domain": "nesta.org.uk",
+   "sponsor_history": false
   }
  ],
  "feeds": [
@@ -495,7 +487,9 @@
    "url": "https://api.daad.de/api/feeds/rss/en/phd.xml",
    "category": "phd",
    "field": "Academia & PhDs",
-   "country": "DE"
+   "country": "DE",
+   "enabled": false,
+   "off_reason": "DAAD refuses automated requests (HTTP 403)."
   },
   {
    "name": "University of Leeds, Media and Communication",
@@ -565,21 +559,14 @@
    "salaried": true
   },
   {
-   "name": "AcademicTransfer: journalism and media",
-   "url": "https://www.academictransfer.com/en/jobs/?q=journalism",
-   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
-   "category": "phd",
-   "field": "Academia & PhDs",
-   "country": "NL",
-   "salaried": true
-  },
-  {
    "name": "EURAXESS: journalism and media",
    "url": "https://euraxess.ec.europa.eu/jobs/search?keywords=journalism",
    "link_regex": "euraxess\\.ec\\.europa\\.eu/jobs/\\d+",
    "category": "phd",
    "field": "Academia & PhDs",
-   "country": ""
+   "country": "",
+   "enabled": false,
+   "off_reason": "EURAXESS refuses this search page to automated requests (HTTP 403); the general EURAXESS source still runs."
   }
  ],
  "apis": [
