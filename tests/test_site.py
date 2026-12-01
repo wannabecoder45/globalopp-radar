@@ -127,6 +127,7 @@ def test_drawer_playbook(page):
     page.select_option("#dStage", "Applied")
     page.keyboard.press("Escape")
     page.goto(page.url.split("#")[0] + "#tracker")
+    page.wait_for_selector('.col[data-stage="Applied"] .tcard')
     assert page.locator('.col[data-stage="Applied"] .tcard').count() == 1
 
 
@@ -168,6 +169,7 @@ def test_command_palette(page):
 
 def test_who_to_approach(page):
     page.click('.tabs a[data-view="approach"]')
+    page.wait_for_selector("#fieldNav button")              # the view renders on the hashchange event, after the click returns
     assert page.locator("#fieldNav button").count() == 7
     page.fill("#meName", "Sayan Ghosh")
     page.click('#fieldNav [data-field="Academia & PhDs"]')
