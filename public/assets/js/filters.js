@@ -1,7 +1,7 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
 import { store, emit, BADGE_ORDER } from "./util.js";
 
-const DEFAULTS = { cat: "all", regions: [], fields: [], badges: [], visa: [], posted: "any", salary: false, strong: false, q: "", sort: "best" };
+const DEFAULTS = { cat: "all", regions: [], fields: [], badges: [], visa: [], posted: "any", salary: false, strong: false, review: false, q: "", sort: "best" };
 export const F = { ...DEFAULTS, ...store.get("filters", {}) };
 for (const k of ["regions", "fields", "badges", "visa"]) if (!Array.isArray(F[k])) F[k] = [];
 export const POSTED = { any: ["Any time", Infinity], "1h": ["Last hour", 3600e3], "24h": ["Last 24 hours", 864e5], "7d": ["Last 7 days", 6048e5] };
@@ -16,6 +16,7 @@ const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
 function terms(q) { return q.toLowerCase().split(/\s+/).filter(Boolean); }
 
 export function matches(it, skip = "", now = Date.now()) {
+  if (it.target_status === "review" && !F.review) return false;
   if (skip !== "cat" && F.cat !== "all" && it.category !== F.cat) return false;
   if (skip !== "regions" && F.regions.length) {
     const ok = F.regions.some((r) => (r === "Remote" ? it.remote : it.region === r));
@@ -38,7 +39,7 @@ export function apply(items) {
   const now = Date.now();
   const out = items.filter((it) => matches(it, "", now));
   const by = {
-    best: (a, b) => (b.fit ?? -1) - (a.fit ?? -1) || (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || when(b) - when(a),
+    best: (a, b) => (b.priority ?? 0) - (a.priority ?? 0) || (b.fit ?? -1) - (a.fit ?? -1) || (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || when(b) - when(a),
     new: (a, b) => when(b) - when(a),
     conf: (a, b) => (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || when(b) - when(a),
     pay: (a, b) => (b.salary ? 1 : 0) - (a.salary ? 1 : 0) || when(b) - when(a),

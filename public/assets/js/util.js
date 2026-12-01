@@ -7,9 +7,9 @@ export const emit = (name, detail) => document.dispatchEvent(new CustomEvent(nam
 export const on = (name, fn) => document.addEventListener(name, (e) => fn(e.detail));
 
 export const CAT = {
-  job: { label: "Sponsored job", plural: "Sponsored Jobs", color: "var(--c-job)" },
+  job: { label: "Job", plural: "Jobs", color: "var(--c-job)" },
   internship: { label: "Internship", plural: "Internships", color: "var(--c-internship)" },
-  phd: { label: "Funded PhD", plural: "Funded PhDs", color: "var(--c-phd)" },
+  phd: { label: "PhD", plural: "PhDs", color: "var(--c-phd)" },
 };
 export const BADGE = { "Verified": "verified", "Likely": "likely", "Check Description": "check" };
 export const BADGE_ORDER = { "Verified": 0, "Likely": 1, "Check Description": 2 };

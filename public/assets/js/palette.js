@@ -30,8 +30,8 @@ function commands() {
   return [
     { l: "Go to Opportunity Radar", s: "View", go: go("radar") }, { l: "Go to Who to Approach", s: "View", go: go("approach") },
     { l: "Go to My Tracker", s: "View", go: go("tracker") },
-    { l: "Show internships", s: "Filter", go: cat("internship") }, { l: "Show sponsored jobs", s: "Filter", go: cat("job") },
-    { l: "Show funded PhDs", s: "Filter", go: cat("phd") },
+    { l: "Show internships", s: "Filter", go: cat("internship") }, { l: "Show jobs", s: "Filter", go: cat("job") },
+    { l: "Show PhDs", s: "Filter", go: cat("phd") },
     { l: "Show verified sponsorship or funding only", s: "Filter", go: () => { location.hash = "radar"; setFilter({ badges: ["Verified"] }); } },
     { l: "Show source health (which feeds worked)", s: "View", go: () => emit("health") },
     { l: "Show strong matches for me", s: "Filter", go: () => { location.hash = "radar"; setFilter({ strong: true, sort: "best" }); document.querySelector("#sort").value = "best"; } },

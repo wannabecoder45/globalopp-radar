@@ -38,6 +38,7 @@ sys.path.insert(0, str(HERE))
 import classifier  # noqa: E402
 import geo  # noqa: E402
 import scoring  # noqa: E402
+import targeting  # noqa: E402
 
 ROOT = Path(os.getenv("GOR_ROOT", HERE.parent))
 SOURCES_FILE = Path(os.getenv("GOR_SOURCES", HERE / "sources.json"))
@@ -276,7 +277,7 @@ def fetch_lever(src):
                 locs = c.get("allLocations") or [c.get("location", "")]
                 loc = " / ".join(l for l in locs if l) + (" (Remote)" if (j.get("workplaceType") or "").lower() == "remote" else "")
                 out.append(new_item(src, j.get("text"), j.get("hostedUrl"), location=loc, text=body.strip(), posted=j.get("createdAt"),
-                                    salary=sal, team=c.get("team") or c.get("department") or ""))
+                                    salary=sal, team=c.get("team") or c.get("department") or "", job_types=c.get("commitment") or ""))
             return url, out
         except requests.exceptions.ProxyError:
             raise
@@ -300,7 +301,7 @@ def fetch_ashby(src):
             loc += " (Remote)"
         out.append(new_item(src, j.get("title"), j.get("jobUrl"), location=loc, text=j.get("descriptionPlain") or text_of(j.get("descriptionHtml", "")),
                             posted=j.get("publishedAt"), salary=(j.get("compensation") or {}).get("compensationTierSummary") or "",
-                            team=j.get("department") or j.get("team") or ""))
+                            team=j.get("department") or j.get("team") or "", job_types=j.get("employmentType") or ""))
     return url, out
 
 
@@ -524,7 +525,34 @@ def fetch_page(src):
     return url, out
 
 
-FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+def fetch_smartrecruiters(src):
+    base = "https://api.smartrecruiters.com/v1/companies/" + src["slug"] + "/postings"
+    out = []
+    for offset in (0, 100, 200):
+        rows = polite_get(base, params={"limit": 100, "offset": offset}).json().get("content", [])
+        for row in rows:
+            title = row.get("name") or ""
+            if not (targeting.ROLE.search(title) or (targeting.PRIORITY.search(src["org"]) and re.search(r"intern|trainee|editor|producer", title, re.I))):
+                continue
+            loc = row.get("location") or {}
+            cc = str(loc.get("country") or "").upper()
+            if cc == "UK": cc = "GB"
+            if cc not in {"GB", "NL", "DE", "BE", "IE", "FR", "US", "CA", "DK", "SE", "NO", "CH", "AU"}:
+                continue
+            if len(out) >= 40: return base, out
+            detail = polite_get(base + "/" + str(row["id"])).json()
+            sections = (detail.get("jobAd") or {}).get("sections") or {}
+            desc = "\n\n".join(text_of(v.get("text", "")) for v in sections.values() if isinstance(v, dict))
+            job_type = detail.get("typeOfEmployment") or row.get("typeOfEmployment") or {}
+            if isinstance(job_type, dict): job_type = job_type.get("label") or ""
+            url = detail.get("postingUrl") or "https://jobs.smartrecruiters.com/" + src["slug"] + "/" + str(row["id"])
+            location = ", ".join(str(loc[k]) for k in ("city", "region", "country") if loc.get(k))
+            out.append(new_item(src, title, url, location=location, text=desc, posted=row.get("releasedDate"), job_types=job_type, default_country=cc))
+        if len(rows) < 100: break
+    return base, out
+
+
+FETCHERS = {"smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "rss": fetch_feed, "page": fetch_page}
 
@@ -618,12 +646,18 @@ def normalise(item, src, registers):
     item["on_register"] = bool(reg and on_register(item["org"], reg))
     item["register_label"] = {"GB": "On the UK licensed sponsor register", "NL": "On the Dutch IND recognised sponsor register"}.get(cc, "")
     keep, why = classifier.classify(item, src)
-    if not keep:
+    if not keep and not (SET.get("personal_targeting") and why == "advert rules out sponsorship"):
         return False, why
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
     item["fit"], item["fit_terms"] = PROFILE.score(item)
     item["id"] = make_id(item["url"] or "", item["title"], item["org"])
     item["summary"] = one_line(item["text"], 240)
+    if SET.get("personal_targeting"):
+        keep, why = targeting.assess(item, NOW.date())
+        if not keep: return False, why
+        item["last_verified_at"] = NOW_ISO
+        if item.get("category") != "phd" and item.get("target_status") == "ready":
+            item["visa_pay"] = {"status": "n/a", "label": "Student work: Skilled Worker pay threshold does not apply", "rule": ""}
     return True, ""
 
 
@@ -718,6 +752,8 @@ def run():
         # board/API listings missing from a successful fetch were closed by the employer: dropped
 
     rescore_carried(items)
+    if SET.get("personal_targeting"):
+        items = [i for i in items if i.get("target_status") in ("ready", "review")]
 
     cutoff = (NOW - dt.timedelta(days=SET.get("prune_days", 30))).isoformat(timespec="seconds").replace("+00:00", "Z")
     today = NOW.strftime("%Y-%m-%d")
@@ -753,11 +789,22 @@ def rescore_carried(items):
         text = (shards[key].get(it["id"]) or {}).get("text") or it.get("summary", "")
         it["visa_pay"] = scoring.visa_pay(it, SET.get("visa_rules", {}))
         it["fit"], it["fit_terms"] = PROFILE.score(dict(it, text=text))
+        if SET.get("personal_targeting"):
+            probe = dict(it, text=text)
+            keep, _ = targeting.assess(probe, NOW.date())
+            if keep:
+                probe.pop("text", None)
+                it.update(probe)
+                it["target_status"] = "review"
+                it["target_label"] = "Source not reverified"
+                it["target_reason"] = "Retained from an earlier scan. Verify the original advert is still open and its conditions are unchanged. " + it["target_reason"]
+            else:
+                it["target_status"] = "excluded"
 
 
 PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "field", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
-                 "source_key", "summary", "domain", "team")
+                 "source_key", "summary", "domain", "team", "job_types", "target_status", "target_label", "target_reason", "sponsorship_status", "funding_status", "priority", "start_date", "work_hours", "last_verified_at")
 
 
 def write_outputs(items, new_count, dropped):
@@ -813,7 +860,9 @@ def write_outputs(items, new_count, dropped):
         "by_category": count(lambda i: i.get("category")), "by_region": count(lambda i: i.get("region")),
         "by_field": count(lambda i: i.get("field")), "by_badge": count(lambda i: i.get("badge")),
         "by_visa_pay": count(lambda i: (i.get("visa_pay") or {}).get("status")),
-        "strong_matches": sum(1 for i in items if (i.get("fit") or 0) >= 60),
+        "strong_matches": sum(1 for i in items if (i.get("fit") or 0) >= 60 and (not SET.get("personal_targeting") or i.get("target_status") == "ready")),
+        "ready": sum(1 for i in items if i.get("target_status") == "ready"),
+        "review": sum(1 for i in items if i.get("target_status") == "review"),
         "remote": sum(1 for it in items if it.get("remote")), "with_salary": sum(1 for it in items if it.get("salary")),
         "dropped": dropped, "sources": HEALTH, "history": ([run] + prev_stats.get("history", []))[:48],
     }
@@ -828,7 +877,7 @@ def write_outputs(items, new_count, dropped):
 
     newest = sorted(items, key=lambda i: i.get("first_seen_at") or "", reverse=True)
     write_rss(DATA / "feed.xml", "GlobalOpp Radar: newest listings", newest[:150])
-    write_rss(DATA / "feed-best-matches.xml", "GlobalOpp Radar: strong matches for you", [i for i in newest if (i.get("fit") or 0) >= 60][:100])
+    write_rss(DATA / "feed-best-matches.xml", "GlobalOpp Radar: strong matches for you", [i for i in newest if (i.get("fit") or 0) >= 60 and (not SET.get("personal_targeting") or i.get("target_status") == "ready")][:100])
     print(f"\n{len(items)} listings ({new_count} new) in {run['seconds']}s; "
           f"{sum(1 for h in HEALTH if h['ok'])}/{len(HEALTH)} sources ok; dropped {dropped}")
 
