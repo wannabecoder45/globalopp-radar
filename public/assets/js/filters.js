@@ -2,7 +2,7 @@
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
 import { store, emit, BADGE_ORDER, daysLeft } from "./util.js";
 
-const DEFAULTS = { cat: "all", who: "intl", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
+const DEFAULTS = { cat: "all", wfh: false, who: "intl", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
 
 // Who can apply.
@@ -91,7 +91,7 @@ export function toggleIn(key, value) {
   set.has(value) ? set.delete(value) : set.add(value);
   setFilter({ [key]: [...set] });
 }
-export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + (F.posted !== "any") + (F.closing !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0);
+export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + (F.wfh ? 1 : 0) + (F.posted !== "any") + (F.closing !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0);
 
 // ---------------------------------------------------------------- matching
 const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
@@ -99,6 +99,7 @@ const terms = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
 
 export function matches(it, skip = "", now = Date.now(), f = F) {
   if (skip !== "cat" && f.cat !== "all" && it.category !== f.cat) return false;
+  if (skip !== "cat" && f.wfh && !remoteOk(it)) return false;          // the Remote / WFH internships tab
   if (skip !== "who" && !WHO[f.who].test(it)) return false;
   if (skip !== "loc" && f.loc.length && !locs(it).some((l) => f.loc.includes(l))) return false;
   if (skip !== "roles" && f.roles.length && !f.roles.includes(roleOf(it))) return false;
@@ -146,7 +147,8 @@ export function facetCounts(items, facet, keyFn) {
 export function activeChips() {
   const chips = [];
   const label = { job: "Jobs", internship: "Internships", fellowship: "Fellowships", phd: "Funded PhDs" };
-  if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all" } });
+  if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all", wfh: false } });
+  if (F.wfh) chips.push({ text: "Remote / WFH", patch: { wfh: false } });
   for (const v of F.loc) chips.push({ text: v, patch: { loc: F.loc.filter((x) => x !== v) } });
   for (const v of F.roles) chips.push({ text: v, patch: { roles: F.roles.filter((x) => x !== v) } });
   for (const v of F.visa) chips.push({ text: `Visa pay: ${VISA[v] || v}`, patch: { visa: F.visa.filter((x) => x !== v) } });

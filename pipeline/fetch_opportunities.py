@@ -175,7 +175,7 @@ def one_line(t, n):
 
 GENERIC_PATHS = {"", "jobs", "job", "careers", "career", "vacancies", "vacancy", "postgraduate", "research", "phd", "phds", "study",
                  "opportunities", "work-with-us", "join-us", "en", "en-gb", "home", "index.html", "index.php", "apply", "about", "funding"}
-ID_PARAM = re.compile(r"(^|&)(gh_jid|jobid|job_id|jobId|id|ref|jk|vacancy|vacancyid|req|reqid|requisition|jid|pid)=", re.I)
+ID_PARAM = re.compile(r"(^|&)(gh_jid|jobid|job_id|jobId|id|ref|jk|vacancy|vacancyid|req|reqid|requisition|jid|pid|show|positionid|vacancyId)=", re.I)
 
 
 def deep_link(url):
@@ -810,6 +810,8 @@ def fetch_programmes(src):
                       text=(e.get("why", "") + "\n" + text)[:6000], default_country=e.get("country", ""),
                       category_hint=e.get("category", "fellowship"), deadline=st["deadline"])
         it["evidence"] = st.get("evidence", "")
+        if e.get("category") == "phd":
+            it["general_scholarship"] = True          # a scholarship round open to many fields: no topic test
         out.append(it)
     if entries and failed == len(entries):
         raise RuntimeError("no programme page could be read")

@@ -645,3 +645,16 @@ def test_remote_anywhere_walled_links_and_programmes(pipeline):
           "text": "Through our international journalism internships you will learn... apply to our award-winning internship program today."}
     classifier.classify(it, {})
     assert it["spam"]
+
+
+def test_phd_breadth_and_scholarship_rounds():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    mk = lambda title, cc, **kw: dict({"title": title, "org": "X", "category": "phd", "country": cc, "badge": "Verified", "text": ""}, **kw)
+    for title, cc in [("PhD position in Media and Communication Studies", "SE"), ("ESRC studentship in Political Science", "GB"),
+                      ("PhD Research Fellow in Sociolinguistics", "NO"), ("Doctoral scholarship: AI regulation and consumer law", "AU")]:
+        it = mk(title, cc)
+        assert prof.relevant(it)[0], title
+    assert not prof.relevant(mk("PhD studentship in Organic Chemistry", "GB"))[0]
+    general = mk("University of Auckland Doctoral Scholarships", "NZ", general_scholarship=True)
+    assert prof.relevant(general)[0]                       # a scholarship round open to all fields
+    assert classifier.category_of("Stipendiat i medievitenskap", "job") == "phd"

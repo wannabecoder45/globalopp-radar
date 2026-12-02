@@ -304,8 +304,9 @@ def test_remote_internships_and_work_hours(page):
     page.click('[data-cat="remote-intern"]')
     assert texts(page) and all("Intern" in t for t in texts(page))
     assert "Remote Research Intern" in page.inner_text("#list") and "≤20h: fits visa" in page.inner_text("#list")
+    assert "wfh=1" in page.url
     page.click('[data-cat="internship"]')
-    assert not page.locator('#chips .chip', has_text="Remote").count()
+    assert not page.locator('#chips .chip', has_text="Remote").count() and "wfh" not in page.url
     r = row(page, "Editorial Intern")
     assert "Full-time" in r.inner_text() and "Student or Graduate visa route" in r.inner_text()
     page.check('input[name="hours"][value="fits"]')

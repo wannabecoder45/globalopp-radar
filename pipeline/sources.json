@@ -544,7 +544,9 @@
    "field": "Academia & PhDs",
    "country": "DK",
    "org": "University of Copenhagen",
-   "salaried": true
+   "salaried": true,
+   "enabled": false,
+   "off_reason": "the feed stopped being valid RSS; the PhD vacancy page is read instead"
   },
   {
    "name": "DAAD PhDGermany database",
@@ -969,6 +971,76 @@
    "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
    "category": "phd",
    "every_hours": 6
+  },
+  {
+   "name": "University of Oslo vacancies",
+   "url": "https://www.uio.no/english/about/vacancies/",
+   "link_regex": "jobbnorge\\.no/(en/)?(available-jobs|ledige-stillinger)/job/\\d+",
+   "org": "University of Oslo",
+   "country": "NO",
+   "category": "job",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "University of Bergen vacancies",
+   "url": "https://www.uib.no/en/vacancies",
+   "link_regex": "jobbnorge\\.no/(en/)?(available-jobs|ledige-stillinger)/job/\\d+",
+   "org": "University of Bergen",
+   "country": "NO",
+   "category": "job",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "NTNU vacancies",
+   "url": "https://www.ntnu.edu/vacancies",
+   "link_regex": "jobbnorge\\.no/(en/)?(available-jobs|ledige-stillinger)/job/\\d+",
+   "org": "NTNU",
+   "country": "NO",
+   "category": "job",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "University of Copenhagen PhD vacancies",
+   "url": "https://employment.ku.dk/phd/",
+   "link_regex": "employment\\.ku\\.dk/phd/\\?show=\\d+",
+   "org": "University of Copenhagen",
+   "country": "DK",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "DTU vacancies",
+   "url": "https://www.dtu.dk/english/about/job-and-career/vacant-positions",
+   "link_regex": "dtu\\.dk/.*vacant-positions/job\\?id=\\d+",
+   "org": "Technical University of Denmark",
+   "country": "DK",
+   "category": "job",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "University of Helsinki jobs",
+   "url": "https://jobs.helsinki.fi/",
+   "link_regex": "jobs\\.helsinki\\.fi/job/[A-Za-z0-9-]+",
+   "org": "University of Helsinki",
+   "country": "FI",
+   "category": "job",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Aalto University open positions",
+   "url": "https://www.aalto.fi/en/open-positions",
+   "link_regex": "aalto\\.fi/en/open-positions/[a-z0-9-]+",
+   "org": "Aalto University",
+   "country": "FI",
+   "category": "job",
+   "salaried": true,
+   "every_hours": 12
   }
  ],
  "apis": [
