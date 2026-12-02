@@ -1398,7 +1398,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: reporter",
@@ -1409,7 +1411,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: researcher",
@@ -1420,7 +1424,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: research assistant",
@@ -1431,7 +1437,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: communications officer",
@@ -1442,7 +1450,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: press officer",
@@ -1453,7 +1463,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: policy officer",
@@ -1464,7 +1476,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: data analyst",
@@ -1475,7 +1489,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: editorial assistant",
@@ -1486,7 +1502,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: content editor",
@@ -1497,7 +1515,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: internship",
@@ -1508,7 +1528,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Guardian Jobs: graduate",
@@ -1519,7 +1541,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs."
+   "_note": "Guardian Jobs search results: media, charity, policy and public-sector jobs.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "Hold the Front Page: journalism jobs",
@@ -1531,11 +1555,13 @@
    "detail_limit": 30,
    "every_hours": 3,
    "hour_offset": 1,
-   "_note": "Regional and national UK journalism jobs, many for trainee and junior reporters."
+   "_note": "Regional and national UK journalism jobs, many for trainee and junior reporters.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (bot protection)"
   },
   {
    "name": "journalism.co.uk: latest editorial and media jobs",
-   "url": "https://www.journalism.co.uk/s64",
+   "url": "https://www.journalism.co.uk/media-reporter-jobs/s64/",
    "link_regex": "journalism\\.co\\.uk/[a-z0-9-]+-jl-\\d+/?$",
    "category": "job",
    "country": "GB",
@@ -1663,6 +1689,146 @@
    "every_hours": 6,
    "hour_offset": 5,
    "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: research assistant digital",
+   "url": "https://www.jobs.ac.uk/search/?keywords=research+assistant+digital",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 3,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: research assistant data",
+   "url": "https://www.jobs.ac.uk/search/?keywords=research+assistant+data",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 4,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: research assistant communication",
+   "url": "https://www.jobs.ac.uk/search/?keywords=research+assistant+communication",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 5,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: research assistant AI",
+   "url": "https://www.jobs.ac.uk/search/?keywords=research+assistant+AI",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 0,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: research assistant policy",
+   "url": "https://www.jobs.ac.uk/search/?keywords=research+assistant+policy",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 1,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: communications assistant",
+   "url": "https://www.jobs.ac.uk/search/?keywords=communications+assistant",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 2,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: content officer",
+   "url": "https://www.jobs.ac.uk/search/?keywords=content+officer",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 3,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: web editor",
+   "url": "https://www.jobs.ac.uk/search/?keywords=web+editor",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 4,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: engagement officer",
+   "url": "https://www.jobs.ac.uk/search/?keywords=engagement+officer",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 5,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: knowledge exchange",
+   "url": "https://www.jobs.ac.uk/search/?keywords=knowledge+exchange",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 0,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: data officer",
+   "url": "https://www.jobs.ac.uk/search/?keywords=data+officer",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 1,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: information officer",
+   "url": "https://www.jobs.ac.uk/search/?keywords=information+officer",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 2,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: project officer",
+   "url": "https://www.jobs.ac.uk/search/?keywords=project+officer",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 3,
+   "may_be_empty": true
+  },
+  {
+   "name": "jobs.ac.uk jobs: events and communications",
+   "url": "https://www.jobs.ac.uk/search/?keywords=events+and+communications",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "job",
+   "country": "GB",
+   "every_hours": 6,
+   "hour_offset": 4,
+   "may_be_empty": true
   }
  ],
  "apis": [
@@ -1770,10 +1936,35 @@
     "junior reporter",
     "junior researcher",
     "Bengali",
-    "politics researcher"
+    "politics researcher",
+    "content writer",
+    "copy editor",
+    "news editor",
+    "web editor",
+    "digital editor",
+    "social media executive",
+    "social media officer",
+    "PR executive",
+    "PR assistant",
+    "public affairs",
+    "campaigns officer",
+    "policy analyst",
+    "policy adviser",
+    "parliamentary assistant",
+    "caseworker",
+    "insight executive",
+    "research analyst",
+    "junior analyst",
+    "information officer",
+    "communications coordinator",
+    "internal communications",
+    "media monitoring",
+    "media analyst",
+    "editorial",
+    "digital content"
    ],
    "max_items": 500,
-   "_note": "Free key. 60 searches every 6 hours; only listings that fit your profile are kept.",
+   "_note": "Free key. 85 searches (two pages when the first is full) every 6 hours; only listings that fit your profile are kept.",
    "detail_limit": 150,
    "hour_offset": 1,
    "pages": 2

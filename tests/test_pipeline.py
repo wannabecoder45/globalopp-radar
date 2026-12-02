@@ -892,3 +892,15 @@ def test_reed_reads_a_second_page_only_when_the_first_is_full(pipeline, monkeypa
     src = {"name": "Reed", "key": "api-reed-x", "terms": ["journalist", "editor"], "pages": 2, "detail_limit": 0}
     pipeline.fetch_reed(src)
     assert seen.count("journalist") == 2 and seen.count("editor") == 1
+
+
+def test_third_round_fixes(pipeline, monkeypatch):
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    j = lambda title, text="", cat="job": {"title": title, "org": "X", "category": cat, "country": "GB", "text": text}
+    assert not prof.level_and_field(j("Research Assistant", "Join our cancer biology lab studying protein folding."))[0]
+    assert prof.level_and_field(j("Research Assistant", "Support a project on local news and democracy."))[0]
+    assert not prof.level_and_field(j("London Data Science PhD Intern - Summer 2027", cat="internship"))[0]
+    assert not prof.level_and_field(j("Research Assistant in Archaeological Science"))[0]
+    phd = {"title": "PhD Studentships with the South West Biosciences Doctoral Training Partnership", "category": "phd", "country": "GB",
+           "text": "", "badge": "Verified"}
+    assert not prof.relevant(phd)[0]

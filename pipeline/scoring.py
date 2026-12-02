@@ -112,6 +112,9 @@ def _stems(terms):
     return re.compile("|".join(r"(?<![A-Za-z])" + re.escape(t) for t in terms), re.I) if terms else None
 
 
+GENERIC_RESEARCH_RX = re.compile(r"^\s*(senior\s+|junior\s+|graduate\s+)?research(er|\s+assistant|\s+officer|\s+technician)?s?\s*(\(.*\))?\s*$", re.I)
+
+
 class Profile:
     def __init__(self, data):
         self.data = data or {}
@@ -186,7 +189,12 @@ class Profile:
             return True, ""
         if cat == "job" and self.too_senior_rx and self.too_senior_rx.search(title):
             return False, "too senior (management or academic staff post)"
+        if cat == "internship" and re.search(r"\bph\.?d\b", title, re.I):
+            return False, "for current PhD students only"
         newsroom = bool(self.newsroom_rx and self.newsroom_rx.search(title))
+        generic = bool(GENERIC_RESEARCH_RX.match(title))      # 'Research Assistant' alone: the advert says which lab
+        if generic and not newsroom and self.lab_rx and self.lab_rx.search((item.get("text") or item.get("summary") or "")[:500]):
+            return False, "lab or science job outside your field"
         if not newsroom and self.wrong_field_rx and self.wrong_field_rx.search(title):
             return False, "a different profession (law, sales, engineering, design, finance)"
         if not newsroom and self.lab_rx and (self.lab_rx.search(title) or self.lab_rx.search(item.get("org") or "")):

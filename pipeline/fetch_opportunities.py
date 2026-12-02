@@ -1713,6 +1713,7 @@ def rescore_carried(items, dropped):
     """Listings carried over from earlier runs get today's profile score, gate and visa check, using their stored description."""
     shards, kept = {}, []
     cats = {s["key"]: s.get("category", "job") for s in build_sources()}
+    must = {s["key"]: s["title_must"] for s in build_sources() if s.get("title_must")}
     for it in items:
         if "text" in it:           # fetched this run: already scored in normalise()
             kept.append(it)
@@ -1724,6 +1725,9 @@ def rescore_carried(items, dropped):
                 shards[key] = json.loads(f.read_text()) if f.exists() else {}
             except ValueError:
                 shards[key] = {}
+        if key in must and not re.search(must[key], it.get("title", ""), re.I):
+            dropped["not a vacancy (news, event or call for papers)"] = dropped.get("not a vacancy (news, event or call for papers)", 0) + 1
+            continue
         text = (shards[key].get(it["id"]) or {}).get("text") or it.get("summary", "")
         if key.startswith(("feed-", "page-")) and key in cats and it.get("category") in ("phd", "job"):
             it["category"] = classifier.category_of(it["title"], cats[key])      # today's rules (a staff job is not a PhD)
