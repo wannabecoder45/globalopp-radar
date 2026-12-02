@@ -23,9 +23,11 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.robotparser
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 from xml.sax.saxutils import escape as xml_escape
@@ -69,23 +71,44 @@ class NotConfigured(Exception):
 SLOW_HOSTS = {"myworkdayjobs.com": 2.5, "avature.net": 1.5}    # career platforms that rate-limit quickly (seen: Workday 429)
 
 
+_host_locks, _locks_guard = {}, threading.Lock()
+STOP = threading.Event()        # set when the run's time is up: fetchers still going stop at their next request
+
+
+class TimeUp(BaseException):
+    """Raised inside a fetcher still running when the time budget is spent (a BaseException, so a fetcher's own
+    'except Exception' can't swallow it and keep looping)."""
+
+
+def _host_lock(host):
+    with _locks_guard:
+        return _host_locks.setdefault(host, threading.Lock())
+
+
 def polite(method, url, tries=3, **kw):
-    """GET/POST with a per-host delay and exponential backoff on 429/5xx. Platforms in SLOW_HOSTS share one, slower
-    pace across all their employer sites, because they rate-limit by caller rather than by site."""
+    """GET/POST with a per-host delay and exponential backoff on 429/5xx. Sources are fetched in parallel, but each host
+    gets one request at a time, spaced by the delay. Platforms in SLOW_HOSTS share one, slower pace across all their
+    employer sites, because they rate-limit by caller rather than by site."""
     host = urlparse(url).netloc
     delay = SET.get("request_delay_s", 0.6)
     for dom, d in SLOW_HOSTS.items():
         if host.endswith(dom):
             host, delay = dom, d
-    wait = delay - (time.time() - _last_hit.get(host, 0))
-    if wait > 0:
-        time.sleep(wait)
     last = None
     send = S.post if method == "POST" else S.get
+    lock = _host_lock(host)
     for attempt in range(tries):
+        if STOP.is_set() and threading.current_thread().name.startswith("fetch"):
+            raise TimeUp("the run's time limit was reached")      # only source fetchers stop; the watchlist still runs
         try:
-            r = send(url, timeout=30, **kw)
-            _last_hit[host] = time.time()
+            with lock:
+                wait = delay - (time.time() - _last_hit.get(host, 0))
+                if wait > 0:
+                    time.sleep(wait)
+                try:
+                    r = send(url, timeout=30, **kw)
+                finally:
+                    _last_hit[host] = time.time()
             if r.status_code == 429 or r.status_code >= 500:
                 retry = r.headers.get("Retry-After", "")
                 time.sleep(min(int(retry), 60) if retry.isdigit() else 2 ** attempt * 5)
@@ -701,12 +724,41 @@ def fetch_feed(src):
             m = re.match(r"^(.*\S)\s*\(([^()]+)\)\s*$", title)
             if m:
                 title, where = m.group(1), ", ".join(m.group(2).split(", ")[:2])
-        it = new_item(src, title, link, text=text, posted=g("pubDate") or g("published") or g("updated"), location=where)
+        org, where = feed_org_place(src, text, where)
+        title = with_org(src, title, org)
+        it = new_item(src, title, link, org=org, text=text, posted=g("pubDate") or g("published") or g("updated"), location=where)
         dl = deadline_in(text)
         if dl:
             it["deadline"] = dl
         out.append(it)
     return src["url"], out
+
+
+FEED_ORG_RX = re.compile(r"(?:^|\n|\|)\s*(?:Employer|Recruiter|Company|Organisation|Organization|Advertiser)\s*:\s*([^\n|;]{2,90})", re.I)
+FEED_PLACE_RX = re.compile(r"(?:^|\n|\|)\s*Location\s*:\s*([^\n|;]{2,80})", re.I)
+
+
+def feed_org_place(src, text, where):
+    """Employer and place from 'Employer: X' / 'Location: Y' lines (job-board feeds), or the university named in the text."""
+    org = src.get("org", "")
+    if not org:
+        m = FEED_ORG_RX.search(text or "")
+        if m:
+            org = m.group(1).strip(" .,")
+        elif src.get("org_from_text"):
+            m = ORG_RX.search(text or "")
+            org = m.group(1) if m else ""
+    if not where:
+        m = FEED_PLACE_RX.search(text or "")
+        where = m.group(1).strip(" .,") if m else ""
+    return one_line(org, 100), where
+
+
+def with_org(src, title, org):
+    """'PhD position' says nothing on its own: with title_add_org, short titles get the organisation."""
+    if src.get("title_add_org") and org and len(title or "") < 30 and org.lower() not in (title or "").lower():
+        return f"{title}, {org}"
+    return title
 
 
 def loose_feed(src, raw):
@@ -722,7 +774,9 @@ def loose_feed(src, raw):
             link = le["href"] if le else ""
         link = link if link.startswith("http") else ""
         text = text_of(html.unescape(g("content:encoded", "description", "summary", "content")))
-        it = new_item(src, html.unescape(g("title")), link, text=text, posted=g("pubdate", "published", "updated", "dc:date"), location=src.get("location", ""))
+        org, where = feed_org_place(src, text, src.get("location", ""))
+        it = new_item(src, with_org(src, html.unescape(g("title")), org), link, org=org, text=text,
+                      posted=g("pubdate", "published", "updated", "dc:date"), location=where)
         dl = deadline_in(text)
         if dl:
             it["deadline"] = dl
@@ -755,7 +809,7 @@ def fetch_page(src):
         title = re.sub(r"\s*\((www\.)?[a-z0-9-]+\.(no|se|dk|fi|com|org)[^)]*\)\s*$", "", title, flags=re.I)   # '(jobbnorge.no)'
         if src.get("bilingual_titles"):
             title = english_half(title)
-        if len(title) < 15:
+        if len(title) < src.get("min_title", 15):
             continue
         seen.add(href)
         ctx = text_of(str(card))[:1200] if card else ""
@@ -773,7 +827,8 @@ def fetch_page(src):
         m = re.search(r"\n\s*([^\n]*(?:Universit|College|Institute|School|Centre|Center)[^\n]{0,80})", ctx)
         if m:
             org = one_line(m.group(1), 100)
-        it = new_item(src, title, href, org=org or src.get("org", ""), text=ctx, location=src.get("location", ""))
+        org = org or src.get("org", "")
+        it = new_item(src, with_org(src, title, org), href, org=org, text=ctx, location=src.get("location", ""))
         if dl:
             it["deadline"] = dl
         out.append(it)
@@ -997,9 +1052,10 @@ def fetch_remote(src):
     Working Nomads. Only internships, traineeships and fellowships that someone in the UK may take are kept."""
     p = src["provider"]
     out, url = [], src.get("url", "")
+    roles = re.compile(src["roles_regex"], re.I) if src.get("roles_regex") else None
 
     def add(title, link, org, where, text, posted, intern_type=False, salary=""):
-        if not (intern_type or INTERNISH_RX.search(title or "")):
+        if not (intern_type or INTERNISH_RX.search(title or "") or (roles and roles.search(title or ""))):
             return
         if not remote_geo_ok(where):
             return
@@ -1007,9 +1063,10 @@ def fetch_remote(src):
                             text=text, posted=posted, salary=salary, category_hint="internship" if intern_type and not INTERNISH_RX.search(title or "") else None))
 
     if p == "remotive":
-        for q in src.get("searches", ["intern"]):
-            url = "https://remotive.com/api/remote-jobs"
-            for j in polite_get(url, params={"search": q, "limit": 200}).json().get("jobs", []):
+        url = "https://remotive.com/api/remote-jobs"
+        queries = [{"search": q} for q in src.get("searches", ["intern"])] + [{"category": c} for c in src.get("categories", [])]
+        for q in queries:
+            for j in polite_get(url, params=dict(q, limit=200)).json().get("jobs", []):
                 add(j.get("title"), j.get("url"), j.get("company_name", ""), j.get("candidate_required_location", ""), text_of(j.get("description", "")),
                     j.get("publication_date"), intern_type=(j.get("job_type") or "").lower() == "internship", salary=j.get("salary") or "")
     elif p == "remoteok":
@@ -1241,10 +1298,28 @@ def load_previous():
         return {}
 
 
+def on_hour(src):
+    """Is this one of the source's hours? hour_offset spreads slow sources over different hours."""
+    every = int(src.get("every_hours", 1) or 1)
+    return every <= 1 or (NOW.hour - int(src.get("hour_offset", 0) or 0)) % every == 0
+
+
 def due(src):
     """Sources with every_hours > 1 run only on matching hours, to stay inside free API quotas."""
-    every = int(src.get("every_hours", 1) or 1)
-    return every <= 1 or os.getenv("GOR_RUN_ALL") == "1" or NOW.hour % every == 0
+    return os.getenv("GOR_RUN_ALL") == "1" or on_hour(src)
+
+
+SLOW_FIRST = {"workday": 3, "avature": 3, "reed": 2, "jsearch": 1, "programmes": 1, "wp_json": 1}
+
+
+def timed_fetch(src):
+    """One source's fetch, run in a worker thread. Errors come back as values so run() reports them in source order."""
+    t = time.time()
+    try:
+        url, items = FETCHERS[src["kind"]](src)
+        return url, items, int((time.time() - t) * 1000), None
+    except BaseException as e:      # noqa: B902 (TimeUp included)
+        return src.get("url", ""), [], int((time.time() - t) * 1000), e
 
 
 REMOTE_TEXT_RX = re.compile(r"\b(fully remote|remote[- ]first|100% remote|work(ing)? (fully )?remotely|this is a remote (role|position|internship)|"
@@ -1318,31 +1393,65 @@ def run():
     except (OSError, ValueError, AttributeError):
         last_ran = {}
     started, budget_s = time.time(), SET.get("fetch_budget_s", 1260)
+    deadline = started + budget_s
+    sources = build_sources()
 
-    for src in build_sources():
+    # 1. decide what runs this hour, then fetch those sources in parallel (slow career sites start first)
+    plan = {}
+    for src in sources:
         if src.get("enabled") is False:
-            health(src["name"], src["kind"], True, 0, src.get("off_reason", "switched off in sources.json"), status="off")
+            plan[src["key"]] = "off"
             continue
         never_ran = not any(p.get("source_key") == src["key"] for p in previous.values())
         ran_before = bool(last_ran.get(src["name"]))
-        n = sum(1 for p in previous.values() if p.get("source_key") == src["key"])
-        if (not due(src) and ran_before) or (src.get("strict_schedule") and not never_ran and NOW.hour % int(src.get("every_hours", 1) or 1) != 0):
-            carry_keys.add(src["key"])
-            health(src["name"], src["kind"], True, n, f"runs every {src['every_hours']}h; kept {n} from the last run", status="scheduled",
-                   ran_at=last_ran.get(src["name"], ""))
+        if (not due(src) and ran_before) or (src.get("strict_schedule") and not never_ran and not on_hour(src)):
+            plan[src["key"]] = "scheduled"
             continue
-        if time.time() - started > budget_s:     # the run must finish and publish inside the job's time limit
-            carry_keys.add(src["key"])
-            health(src["name"], src["kind"], True, n, f"put off to the next run to keep this one inside its time limit; kept {n}",
-                   status="scheduled", ran_at="")
-            continue
-        if blocked:
-            health(src["name"], src["kind"], False, 0, "skipped: network blocked", url=src.get("url", ""))
-            carry_keys.add(src["key"])
-            continue
-        t = time.time()
-        try:
-            url, items = FETCHERS[src["kind"]](src)
+        plan[src["key"]] = "run"
+    STOP.clear()
+    pool = ThreadPoolExecutor(max_workers=int(SET.get("fetch_workers", 24)), thread_name_prefix="fetch")
+    futures = {}
+    for src in sorted((s for s in sources if plan[s["key"]] == "run"), key=lambda s: -SLOW_FIRST.get(s["kind"], 0)):
+        futures[src["key"]] = pool.submit(timed_fetch, src)
+
+    # 2. read the results in the configured order, so the output doesn't depend on which source finished first
+    try:
+        for src in sources:
+            n = sum(1 for p in previous.values() if p.get("source_key") == src["key"])
+            state = plan[src["key"]]
+            if state == "off":
+                health(src["name"], src["kind"], True, 0, src.get("off_reason", "switched off in sources.json"), status="off")
+                continue
+            if state == "scheduled":
+                carry_keys.add(src["key"])
+                health(src["name"], src["kind"], True, n, f"runs every {src['every_hours']}h; kept {n} from the last run", status="scheduled",
+                       ran_at=last_ran.get(src["name"], ""))
+                continue
+            if blocked:
+                health(src["name"], src["kind"], False, 0, "skipped: network blocked", url=src.get("url", ""))
+                carry_keys.add(src["key"])
+                continue
+            try:
+                url, items, ms, err = futures[src["key"]].result(timeout=max(0.0, deadline - time.time()))
+            except FuturesTimeout:
+                err, url, items, ms = TimeUp(), "", [], 0
+            if isinstance(err, TimeUp):          # the run must finish and publish inside the job's time limit
+                carry_keys.add(src["key"])
+                health(src["name"], src["kind"], True, n, f"put off to the next run to keep this one inside its time limit; kept {n}",
+                       status="scheduled", ran_at="")
+                continue
+            if isinstance(err, NotConfigured):   # optional source without a key
+                health(src["name"], src["kind"], True, 0, str(err), status="disabled")
+                continue
+            if isinstance(err, requests.exceptions.ProxyError):
+                health(src["name"], src["kind"], False, 0, err, ms=ms, url=src.get("url", ""))
+                carry_keys.add(src["key"])
+                blocked = True
+                continue
+            if err is not None:
+                health(src["name"], src["kind"], False, 0, err, ms=ms, url=src.get("url", ""))
+                carry_keys.add(src["key"])
+                continue
             kept_here = 0
             items.sort(key=lambda x: x.get("posted_at") or "", reverse=True)
             for it in items:
@@ -1357,16 +1466,10 @@ def run():
                     continue
                 fresh.append(it)
                 kept_here += 1
-            health(src["name"], src["kind"], True, kept_here, src.pop("_diag", ""), ms=int((time.time() - t) * 1000), url=url)
-        except NotConfigured as e:     # optional source without a key
-            health(src["name"], src["kind"], True, 0, str(e), status="disabled")
-        except requests.exceptions.ProxyError as e:
-            health(src["name"], src["kind"], False, 0, e, ms=int((time.time() - t) * 1000), url=src.get("url", ""))
-            carry_keys.add(src["key"])
-            blocked = True
-        except Exception as e:
-            health(src["name"], src["kind"], False, 0, e, ms=int((time.time() - t) * 1000), url=src.get("url", ""))
-            carry_keys.add(src["key"])
+            health(src["name"], src["kind"], True, kept_here, src.pop("_diag", ""), ms=ms, url=url)
+    finally:
+        STOP.set()                               # anything still fetching stops at its next request
+        pool.shutdown(wait=False, cancel_futures=True)
 
     # de-duplicate: same canonical URL, or same title + organisation + city
     seen_url, seen_sig, items = set(), set(), []

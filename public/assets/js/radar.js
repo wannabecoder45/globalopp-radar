@@ -13,10 +13,12 @@ export function initRadar() {
   lastSeenCutoff = Date.parse(localStorage.getItem("gor.lastVisit") || "") || 0;
   $("#sort").innerHTML = Object.entries(SORTS).map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
   $("#q").value = F.q;
+  if (matchMedia("(max-width: 720px)").matches) $("#q").placeholder = "Search roles or employers";
   $("#sort").value = F.sort;
   $("#q").addEventListener("input", (e) => { clearTimeout(initRadar._t); initRadar._t = setTimeout(() => setFilter({ q: e.target.value.trim() }), 120); });
   $("#sort").addEventListener("change", (e) => setFilter({ sort: e.target.value }));
   $("#clearFilters").addEventListener("click", clearAll);
+  $("#clearFilters2")?.addEventListener("click", clearAll);
   $("#openFilters").addEventListener("click", () => toggleSheet(true));
   $("#closeFilters").addEventListener("click", () => toggleSheet(false));
   $("#applyFilters").addEventListener("click", () => toggleSheet(false));
@@ -138,7 +140,7 @@ function rowHTML(it) {
   const time = it.posted_at || it.first_seen_at;
   const place = `${it.country ? flag(it.country) + " " : it.remote ? "🌐 " : ""}${esc(it.location || it.country || (it.remote ? "Remote" : "Location not stated"))}${it.remote && !/remote/i.test(it.location || "") ? " · Remote" : ""}`;
   return `<article class="row" role="listitem" data-id="${esc(it.id)}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
-    <div class="av" aria-hidden="true">${esc(initials(it.org))}</div>
+    <div class="av av-${esc(it.category)}" aria-hidden="true">${esc(initials(it.org))}</div>
     <div class="main"><h3>${esc(it.title)}</h3>
       <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}</div></div>
     <div class="right">
@@ -164,7 +166,8 @@ function renderPills() {
   const pills = [["all", "All", total], ["job", CAT.job.plural, c.job], ["internship", CAT.internship.plural, c.internship],
     ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship], ["phd", CAT.phd.plural, c.phd]];
   const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : F.cat === k && !(k === "internship" && F.wfh));
-  $("#pills").innerHTML = pills.map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${l}<small>${n(x)}</small></button>`).join("");
+  const dot = (k) => (CAT[k] ? `<i class="dot" style="background:${CAT[k].color}"></i>` : "");
+  $("#pills").innerHTML = pills.map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
 }
 
 function renderWho() {

@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
 <title>GlobalOpp Radar</title>
 <meta name="description" content="Journalism and data jobs, internships, fellowships and funded PhDs picked for one profile, updated every hour, with a playbook for who to approach.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23f25f1c' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23f25f1c'/%3E%3C/svg%3E">
@@ -42,14 +44,14 @@
     <span>GlobalOpp Radar</span>
   </a>
   <nav class="tabs" aria-label="Views">
-    <a href="#radar" data-view="radar"><span class="hide-s">Opportunity </span>Radar</a>
-    <a href="#upcoming" data-view="upcoming">Coming up</a>
-    <a href="#approach" data-view="approach"><span class="hide-s">Who to </span>Approach</a>
-    <a href="#tracker" data-view="tracker"><span class="hide-s">My </span>Tracker <span class="count" id="trackCount"></span></a>
+    <a href="#radar" data-view="radar"><span class="tl"><span class="long">Opportunity </span>Radar</span></a>
+    <a href="#upcoming" data-view="upcoming"><span class="tl">Coming up</span></a>
+    <a href="#approach" data-view="approach"><span class="tl"><span class="long">Who to </span>Approach</span></a>
+    <a href="#tracker" data-view="tracker"><span class="tl"><span class="long">My </span>Tracker</span><span class="count" id="trackCount"></span></a>
   </nav>
   <div class="top-right">
     <span class="live" id="live" title="When the data was last refreshed"><i class="pulse" aria-hidden="true"></i><span id="liveText">Loading…</span></span>
-    <button class="iconbtn cmdk" id="cmdkBtn" aria-label="Open command palette"><svg><use href="#i-search"/></svg><span class="hide-s">Search</span><kbd class="hide-s">⌘K</kbd></button>
+    <button class="iconbtn cmdk" id="cmdkBtn" aria-label="Open command palette"><svg><use href="#i-search"/></svg><span class="cmdk-l">Search</span><kbd class="cmdk-l">⌘K</kbd></button>
     <button class="iconbtn" id="themeBtn" aria-label="Switch colour theme"><svg><use href="#i-moon"/></svg></button>
   </div>
 </header>
@@ -67,19 +69,20 @@
         <fieldset><legend>Deadline</legend><div id="fClosing" class="radios"></div></fieldset>
         <fieldset><legend>Posted within</legend><div id="fPosted" class="radios"></div></fieldset>
         <fieldset><legend>More</legend><label class="switch"><input type="checkbox" id="fStrong"><span>Strong matches for me (60+)</span></label><label class="switch"><input type="checkbox" id="fSalary"><span>Salary or stipend listed</span></label></fieldset>
-        <div class="filters-foot only-m"><button class="btn pri" id="applyFilters">Show results</button></div>
+        <div class="filters-foot only-m"><button class="btn ghost" type="button" id="clearFilters2">Clear</button><button class="btn pri" id="applyFilters">Show results</button></div>
       </aside>
       <div class="feed">
         <div class="feed-head">
           <div class="pills" id="pills" role="tablist" aria-label="Category"></div>
           <div class="who" id="who" role="radiogroup" aria-label="Who can apply"></div>
           <div class="searchrow">
-            <label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search roles, organisations, places" aria-label="Search listings" autocomplete="off"><kbd>/</kbd></label>
-            <select id="sort" class="select" aria-label="Sort"></select>
-            <button class="btn only-m" id="openFilters"><svg><use href="#i-filter"/></svg>Filters <span id="filterCount" class="count"></span></button>
+            <label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search roles, organisations, places" aria-label="Search listings" autocomplete="off" enterkeyhint="search"><kbd>/</kbd></label>
+            <button class="btn only-m filterbtn" id="openFilters" aria-label="Filters"><svg><use href="#i-filter"/></svg><span class="fb-l">Filters</span><span id="filterCount" class="count"></span></button>
           </div>
           <div class="chips" id="chips" aria-label="Active filters"></div>
-          <div class="resultline"><span id="resultCount" aria-live="polite"></span><span id="whoHint" class="whohint"></span><button class="link" id="shortcutsBtn"><svg><use href="#i-keyboard"/></svg>J / K to move, Enter to open, S to save</button></div>
+          <div class="resultline"><span id="resultCount" aria-live="polite"></span><span id="whoHint" class="whohint"></span>
+            <label class="sortby"><span>Sort</span><select id="sort" class="select" aria-label="Sort"></select></label>
+            <button class="link" id="shortcutsBtn"><svg><use href="#i-keyboard"/></svg>J / K to move, Enter to open, S to save</button></div>
         </div>
         <div id="list" class="list" role="list"></div>
         <div id="sentinel" class="sentinel" aria-hidden="true"></div>
@@ -129,7 +132,7 @@
 <footer class="foot">
   <button type="button" class="linkish" id="footStats" aria-haspopup="dialog" title="See which sources worked on the last run"></button>
   <span>Subscribe: <a href="data/feed.xml" id="rssAll">new listings (RSS)</a> · <a href="data/feed-best-matches.xml" id="rssBest">strong matches (RSS)</a></span>
-  <span>Listings from employer job boards and career sites (including Reuters, Bloomberg and Dow Jones), university feeds, <a href="https://www.arbeitnow.com/" rel="noopener">Arbeitnow</a>, Reed, Jooble, JSearch and the remote boards <a href="https://remotive.com/" rel="noopener">Remotive</a>, <a href="https://remoteok.com/" rel="noopener">Remote OK</a>, <a href="https://jobicy.com/" rel="noopener">Jobicy</a> and <a href="https://www.workingnomads.com/" rel="noopener">Working Nomads</a>, checked against the UK and Dutch sponsor registers. Badges and pay checks are signals, not guarantees: confirm with the employer.</span>
+  <span>Listings from newsroom job boards and career sites (BBC, Reuters, Bloomberg, Dow Jones, the FT and more), Guardian Jobs, Journo Resources, W4MP, jobs.ac.uk, FindAPhD, ECREA, EURAXESS and university feeds, <a href="https://www.arbeitnow.com/" rel="noopener">Arbeitnow</a>, Reed, Jooble, JSearch and the remote boards <a href="https://remotive.com/" rel="noopener">Remotive</a>, <a href="https://remoteok.com/" rel="noopener">Remote OK</a>, <a href="https://jobicy.com/" rel="noopener">Jobicy</a> and <a href="https://www.workingnomads.com/" rel="noopener">Working Nomads</a>, checked against the UK and Dutch sponsor registers. Badges and pay checks are signals, not guarantees: confirm with the employer.</span>
 </footer>
 
 <div class="scrim" id="scrim" hidden></div>

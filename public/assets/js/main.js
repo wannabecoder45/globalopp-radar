@@ -37,7 +37,7 @@ function route() {
 function live() {
   if (!state.generatedAt) return;
   const mins = (Date.now() - Date.parse(state.generatedAt)) / 60000;
-  $("#liveText").textContent = `Updated ${ago(state.generatedAt)} · ${state.items.length.toLocaleString("en-GB")} live`;
+  $("#liveText").innerHTML = `<span class="lv-a">Updated </span>${ago(state.generatedAt)}<span class="lv-b"> · ${state.items.length.toLocaleString("en-GB")} live</span>`;
   $("#live").classList.toggle("stale", mins > 150);
   $("#live").title = mins > 150 ? "The hourly update hasn't run for a while. Check the Actions tab on GitHub." : `Data generated ${new Date(state.generatedAt).toLocaleString("en-GB")}`;
   const s = state.stats;

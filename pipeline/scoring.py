@@ -10,6 +10,8 @@ Thresholds change, usually every spring: update settings.visa_rules when they do
 import math
 import re
 
+from geo import region_of
+
 # ------------------------------------------------------------------ pay parsing
 CUR = {"£": "GBP", "€": "EUR", "$": "USD", "gbp": "GBP", "eur": "EUR", "usd": "USD", "cad": "CAD", "aud": "AUD", "sgd": "SGD"}
 PERIOD_FACTOR = {"hour": 1950, "day": 260, "week": 52, "month": 12, "year": 1}
@@ -93,6 +95,23 @@ def _rx(word):
     return re.compile(r"(?<![A-Za-z])" + re.escape(word) + r"(?![A-Za-z])", flags)
 
 
+def _words(terms):
+    """One pattern for whole words or phrases ('lead' matches 'Lead Analyst', not 'leadership'). Short capitals such as
+    'UX', 'HR' or 'ML' match only in capitals, so 'html' or 'uxbridge' never trip them."""
+    parts = []
+    for t in (t.strip() for t in terms or []):
+        if t:
+            pat = _rx(t).pattern
+            parts.append(f"(?-i:{pat})" if t.isupper() and len(t) <= 4 else pat)
+    return re.compile("|".join(parts), re.I) if parts else None
+
+
+def _stems(terms):
+    """Word beginnings: 'biolog' matches 'biology' and 'biological', 'law' matches 'law' and 'laws' (not 'outlaw')."""
+    terms = [t.strip() for t in terms or [] if t.strip()]
+    return re.compile("|".join(r"(?<![A-Za-z])" + re.escape(t) for t in terms), re.I) if terms else None
+
+
 class Profile:
     def __init__(self, data):
         self.data = data or {}
@@ -117,6 +136,61 @@ class Profile:
         langs = self.data.get("languages", {})
         self.speaks = {l.lower() for l in langs.get("speaks", [])}
         self.lang_ok = self.speaks | {l.lower() for l in langs.get("also_ok", [])}
+        # PhDs: general funding rounds (ESRC, AHRC, DTPs) pass the topic test, and a field you don't want (law, economics,
+        # film...) rules a PhD out unless its title also names one of your own topics ('Media law' stays, 'Commercial law' goes)
+        self.phd_round_rx = _words(self.data.get("phd_rounds", []))
+        self.phd_soft_avoid_rx = _stems(self.data.get("phd_avoid_unless_topic", []))
+        # what you can realistically get: where you can work or study, and roles at your level in your profession
+        r = self.data.get("reach") or {}
+        self.reach = r
+        self.job_countries = set(r.get("job_countries", []))
+        self.phd_countries = set(r.get("phd_countries", []))
+        self.phd_regions = set(r.get("phd_regions", []))
+        self.remote_open_rx = re.compile(r["remote_open"], re.I) if r.get("remote_open") else None
+        self.too_senior_rx = _words(r.get("too_senior", []))
+        self.wrong_field_rx = _words(r.get("other_professions", []))
+        self.lab_rx = _stems(r.get("lab_and_science", []))
+        self.newsroom_rx = _words(r.get("newsroom_titles", []))
+        self.senior_rx = _words(r.get("senior_words", []))
+        self.entry_rx = _words(r.get("entry_words", []))
+
+    def reachable(self, item):
+        """(keep, reason): a job or internship must be somewhere you can work (or remote work open to someone in the UK,
+        or a role that needs a language you speak, such as BBC Bengali); a PhD must be in a country on your list;
+        fellowships can be anywhere."""
+        if not self.reach:
+            return True, ""
+        cat, cc = item.get("category"), item.get("country") or ""
+        region = item.get("region") or region_of(cc)
+        if cat == "fellowship":
+            return True, ""
+        if cat == "phd":
+            if not cc or cc in self.phd_countries or region in self.phd_regions:
+                return True, ""
+            return False, "PhD in a country outside your list"
+        own_lang = any(l.lower() in self.speaks and l.lower() != "english" for l in item.get("langs") or [])
+        if own_lang or cc in self.job_countries or (not cc and not item.get("remote")):
+            return True, ""
+        if item.get("remote") and (not cc or cc in self.job_countries
+                                   or (self.remote_open_rx and self.remote_open_rx.search(item.get("location") or ""))):
+            return True, ""
+        return False, "based in a country where you can't work"
+
+    def level_and_field(self, item):
+        """(keep, reason): drops management and academic-staff posts, other professions (law, sales, engineering,
+        design, finance) and lab science jobs. A newsroom word in the title (reporter, journalist, producer...) wins,
+        so 'Legal Affairs Correspondent' stays while 'Legal Editor' goes."""
+        cat, title = item.get("category"), item.get("title", "")
+        if cat not in ("job", "internship") or not self.reach:
+            return True, ""
+        if cat == "job" and self.too_senior_rx and self.too_senior_rx.search(title):
+            return False, "too senior (management or academic staff post)"
+        newsroom = bool(self.newsroom_rx and self.newsroom_rx.search(title))
+        if not newsroom and self.wrong_field_rx and self.wrong_field_rx.search(title):
+            return False, "a different profession (law, sales, engineering, design, finance)"
+        if not newsroom and self.lab_rx and self.lab_rx.search(title):
+            return False, "lab or science job outside your field"
+        return True, ""
 
     def relevant(self, item, score=None, title_hit=None):
         """The gate: (keep, reason). Only applies when the profile has a 'gate' section."""
@@ -133,14 +207,23 @@ class Profile:
             missing = [l for l in item.get("langs") or [] if l.lower() not in self.lang_ok]
             if missing:
                 return False, "needs a language you don't speak"
+        for check in (self.reachable, self.level_and_field):
+            keep, why = check(item)
+            if not keep:
+                return False, why
         if score is None or title_hit is None:
             score, _, title_hit = self.match(item)
         head = item.get("title", "") + " " + (item.get("text") or item.get("summary") or "")[:600]
         if item.get("category") == "phd":
             if not item.get("general_scholarship"):
-                if self.phd_rx and not self.phd_rx.search(head[:len(item.get("title", "")) + 600]):
+                title = item.get("title", "")
+                core_in_title = bool(self.phd_rx and self.phd_rx.search(title))
+                is_round = bool(self.phd_round_rx and self.phd_round_rx.search(title))
+                if self.phd_rx and not is_round and not self.phd_rx.search(head[:len(title) + 600]):
                     return False, "PhD topic outside your fields"
-                if self.phd_avoid_rx and self.phd_avoid_rx.search(item.get("title", "")):
+                if self.phd_avoid_rx and self.phd_avoid_rx.search(title):
+                    return False, "PhD topic outside your fields"
+                if self.phd_soft_avoid_rx and not core_in_title and self.phd_soft_avoid_rx.search(title):
                     return False, "PhD topic outside your fields"
             if score is not None and score < self.gate.get("phd_min_score", self.gate.get("min_score", 0)):
                 return False, "weak match for your profile"
@@ -213,6 +296,10 @@ class Profile:
             hits = own + hits
         if (item.get("visa_pay") or {}).get("status") == "below":
             s -= 12
+        if self.senior_rx and item.get("category") == "job" and self.senior_rx.search(title):
+            s -= self.reach.get("senior_penalty", 0)          # 'Senior Reporter': possible, but a stretch for now
+        if self.entry_rx and self.entry_rx.search(title):
+            s += self.reach.get("entry_bonus", 0)             # junior, assistant, trainee, graduate roles first
         if not title_hit:          # a strong match needs something relevant in the title itself
             s = min(s, 55)
         if raw <= 0:

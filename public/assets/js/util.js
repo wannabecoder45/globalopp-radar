@@ -39,10 +39,14 @@ export const BADGE_HELP = {
 BADGE_LABEL.fellowship = BADGE_LABEL.phd;
 const kind = (it) => (it.category === "phd" || it.category === "fellowship" ? it.category : "job");
 const ROUTE = "Student or Graduate visa route";
-export const badgeLabel = (it) => (it.visa_route && it.badge === "Check Description" ? ROUTE : BADGE_LABEL[kind(it)][it.badge] || it.badge);
+// the only check is the sponsor register: the employer can sponsor, but this advert says nothing about it
+const registerOnly = (it) => kind(it) === "job" && it.badge === "Likely" && (it.signals || []).length === 1 && /sponsor register/i.test(it.signals[0]);
+export const badgeLabel = (it) => (it.visa_route && it.badge === "Check Description" ? ROUTE
+  : registerOnly(it) ? "Licensed sponsor, ask first" : BADGE_LABEL[kind(it)][it.badge] || it.badge);
 export const badgeClass = (it) => (it.visa_route && it.badge === "Check Description" ? "route" : BADGE[it.badge] || "check");
 export const badgeHelp = (it) => (it.visa_route && it.badge === "Check Description"
   ? "The employer won't sponsor a visa or asks for existing right to work. A Student visa (up to 20 hours a week in term time, full-time in official vacations and after your course ends) or a Graduate visa gives you that right in the UK."
+  : registerOnly(it) ? "The employer holds a sponsor licence (it is on the official register), but this advert says nothing about sponsoring this role. Treat it as a lead and ask before you apply."
   : BADGE_HELP[kind(it)][it.badge] || "");
 export const REGIONS = ["UK", "EU", "US", "Canada", "Asia-Pacific", "Remote", "Other"];
 export const FIELDS = ["Software & AI", "Data & Journalism", "Finance & Econ", "Policy & Think Tanks", "Biotech & Healthcare", "Academia & PhDs", "Design & Product"];
@@ -73,7 +77,12 @@ export function flag(cc) {
   if (!cc || cc.length !== 2) return "";
   return String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 }
-export const initials = (org) => (org || "?").replace(/^(the|university of)\s+/i, "").split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+export const initials = (org) => {
+  const words = (org || "").replace(/^(the|university of)\s+/i, "").replace(/\(.*?\)|\(.*$/g, " ").split(/[\s/,-]+/).filter((w) => /\p{L}/u.test(w));
+  if (!words.length) return "?";
+  if (/^\p{Lu}{2,4}$/u.test(words[0])) return words[0].slice(0, 3);          // CNN, BBC, NTNU
+  return words.slice(0, 2).map((w) => w.match(/\p{L}/u)[0]).join("").toUpperCase();
+};
 
 export function toast(msg) {
   const t = $("#toast");

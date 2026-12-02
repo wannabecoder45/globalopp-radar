@@ -461,13 +461,18 @@ def test_relevance_gate_with_real_profile(pipeline, monkeypatch):
     pipeline.run()
     opp, stats, _ = outputs(pipeline)
     titles = {i["title"] for i in opp["items"]}
-    for kept in ("Data Journalist", "Policy Analyst, Elections", "Reporter", "Parliamentary Researcher", "Journalism Intern",
-                 "Snr Journalist Team Manager, BBC Verify"):
+    for kept in ("Data Journalist", "Reporter", "Parliamentary Researcher", "Journalism Intern", "Editorial Assistant"):
         assert kept in titles, kept
     for gone in ("Backend Engineer", "Senior UX Designer", "Software Engineer, Payments", "Research Engineer", "Account Executive",
-                 "Software Engineering Intern, Summer 2027"):
+                 "Software Engineering Intern, Summer 2027",
+                 "Policy Analyst, Elections",                   # Washington, DC: not somewhere you can work
+                 "Snr Journalist Team Manager, BBC Verify"):    # a management post
         assert gone not in titles, gone
-    assert stats["dropped"].get("job title doesn't match your profile", 0) >= 5
+    d = stats["dropped"]
+    assert d.get("based in a country where you can't work", 0) >= 3
+    assert d.get("too senior (management or academic staff post)", 0) >= 1
+    assert sum(d.get(k, 0) for k in ("a different profession (law, sales, engineering, design, finance)", "job title doesn't match your profile",
+                                     "based in a country where you can't work")) >= 8
 
 
 def test_phd_gate_keeps_only_your_fields():
@@ -711,3 +716,134 @@ def test_deadline_in_any_advert(pipeline):
     assert pipeline.deadline_in("The deadline for applications is Friday 11th December 2026 at 1700GMT") == "2026-12-11"
     assert pipeline.deadline_in("Closes: 12th January 2027") == "2027-01-12"
     assert pipeline.deadline_in("You will thrive in a deadline-driven newsroom and meet tight deadlines.") == ""
+
+
+# ------------------------------------------------------------------ what you can realistically get (December 2026)
+def test_reach_level_and_field_rules():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    def keep(title, cc="GB", cat="job", **kw):
+        it = dict({"title": title, "category": cat, "country": cc, "text": "", "badge": "Likely"}, **kw)
+        s, _, th = prof.match(it)
+        return prof.relevant(it, s, th)[0]
+    # where you can work: the UK, the Netherlands, remote work open to UK residents, or a role in a language you speak
+    assert keep("Data Journalist") and keep("Junior Data Analyst", "NL")
+    assert not keep("Reporter", "HK") and not keep("Editorial Intern", "US", "internship")
+    assert keep("Content Writer", "", remote=True, location="Remote (Worldwide)")
+    assert not keep("Content Writer", "US", remote=True, location="Remote, USA")
+    assert keep("Broadcast Journalist, BBC Bangla", "IN", langs=["Bengali"])
+    # level: management and academic staff posts go; 'senior' is allowed but ranked lower
+    for t in ("Head of Newsletters", "Lead Data Journalist", "Managing Editor", "Snr Journalist Team Manager, BBC Verify",
+              "Postdoctoral Researcher in Media", "Lecturer in Journalism", "Director of Communications"):
+        assert not keep(t), t
+    senior, plain = (prof.match({"title": t, "category": "job", "country": "GB", "text": ""})[0] for t in ("Senior Reporter", "Reporter"))
+    assert keep("Senior Reporter") and senior < plain
+    # other professions and lab jobs go, unless the title is a newsroom one
+    for t in ("Legal Editor", "Senior AI Engineer", "UX Researcher", "Research Assistant (Biochemistry)", "Account Executive",
+              "Video Editor", "Paid Media Manager", "HR Coordinator"):
+        assert not keep(t), t
+    assert not keep("Machine Learning Research Intern", cat="internship")
+    assert keep("Legal Affairs Correspondent") and keep("Research Assistant, Media and Democracy")
+    assert keep("Data Analyst – visa sponsorship available")       # 'sponsorship' is not a profession
+    assert prof.level_and_field({"title": "HTML Email Producer", "category": "job"})[0]
+
+
+def test_phd_fields_you_asked_for():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    phd = lambda title, cc="GB": {"title": title, "category": "phd", "country": cc, "badge": "Verified", "text": "Fully funded studentship."}
+    for t in ("PhD in Commercial Law", "PhD in Economics", "PhD in Film Studies", "Rhetoric and Persuasion PhD", "PhD in Linguistics",
+              "ESRC studentship in Criminology", "AHRC Doctoral Landscape Award: Film history", "PhD studentship"):
+        assert not prof.relevant(phd(t))[0], t
+    for t in ("PhD Studentship: Media Law and Platform Regulation", "ESRC NWSSDTP studentships 2027", "PhD in Political Theory",
+              "Film, Television and Media Studies at UEA", "PhD in History of Journalism", "Computational analysis of political communication and democracy"):
+        assert prof.relevant(phd(t))[0], t
+    assert not prof.relevant(phd("PhD Fellowship in Journalism", "HK"))[0]          # outside the countries on your list
+    assert prof.relevant(phd("PhD position in Media and Communication Studies", "SE"))[0]
+    assert not prof.relevant(phd("Formulation of Injectable Nanosuspensions Using Wet Media Milling"))[0]
+
+
+def test_parallel_fetch_keeps_order_and_time_limit(pipeline, monkeypatch):
+    import threading
+    release = threading.Event()
+    real = dict(pipeline.FETCHERS)
+
+    def slow_w4mp(src):              # still running when the time is up
+        release.wait(5)
+        return real["w4mp"](src)
+    monkeypatch.setitem(pipeline.FETCHERS, "w4mp", slow_w4mp)
+    monkeypatch.setitem(pipeline.SET, "fetch_budget_s", 1.0)
+    try:
+        assert pipeline.run() == 0
+    finally:
+        release.set()
+    opp, stats, _ = outputs(pipeline)
+    names = [s["name"] for s in stats["sources"] if s["type"] != "register"]
+    assert names == [s["name"] for s in pipeline.build_sources()]            # health in the configured order
+    w = next(s for s in stats["sources"] if s["type"] == "w4mp")
+    assert w["status"] == "scheduled" and "put off" in w["error"]
+    assert "Reporter" in {i["title"] for i in opp["items"]}                  # the other sources still published
+    pipeline.STOP.clear()
+
+
+def test_polite_spacing_per_host_with_threads(pipeline, monkeypatch):
+    import threading
+    calls, lock = [], threading.Lock()
+
+    def fake(url, timeout=None, **kw):
+        with lock:
+            calls.append(url)
+        return pipeline.make_fake()(url)
+    monkeypatch.setattr(pipeline.S, "get", fake)
+    ts = [threading.Thread(target=pipeline.polite_get, args=(f"https://w4mpjobs.org/SearchJobs.aspx?n={i}",), name=f"fetch_{i}") for i in range(6)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert len(calls) == 6 and pipeline._host_lock("w4mpjobs.org") is pipeline._host_lock("w4mpjobs.org")
+
+
+def test_feed_employer_lines_and_short_titles(pipeline, monkeypatch):
+    rss = ("<rss><channel>"
+           "<item><title>Communications Officer</title><link>https://jobs.example.org/job/123/communications-officer</link>"
+           "<description>Employer: Full Fact | Location: London | Salary: £32,000</description></item>"
+           "<item><title>PhD position</title><link>https://ecrea.example.eu/page-18206/1001</link>"
+           "<description>University of Salzburg. Funded PhD position in communication studies. Deadline: 30 January 2027.</description></item>"
+           "</channel></rss>")
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"jobs.example.org/rss": rss}))
+    jobs = pipeline.fetch_feed({"name": "t", "key": "feed-t", "url": "https://jobs.example.org/rss", "org_from_text": True, "title_add_org": True})[1]
+    a, b = jobs
+    assert a["org"] == "Full Fact" and a["location"] == "London" and a["title"] == "Communications Officer, Full Fact"
+    assert b["org"] == "University of Salzburg" and b["title"] == "PhD position, University of Salzburg"
+
+
+def test_remote_boards_keep_writing_and_research_roles(pipeline, monkeypatch):
+    board = json.dumps({"jobs": [
+        {"title": "Junior Editor", "url": "https://remotive.com/remote-jobs/writing/junior-editor-1", "company_name": "Newsy",
+         "candidate_required_location": "Worldwide", "description": "Edit news copy.", "publication_date": "2026-12-01T10:00:00"},
+        {"title": "Account Executive", "url": "https://remotive.com/remote-jobs/sales/ae-2", "company_name": "SaaS",
+         "candidate_required_location": "Worldwide", "description": "Sales.", "publication_date": "2026-12-01T10:00:00"}]})
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"remotive.com/api/remote-jobs": board}))
+    src = {"name": "Remotive", "key": "api-remote-remotive", "provider": "remotive", "searches": ["editor"], "categories": ["writing"],
+           "roles_regex": r"\beditor\b|writer|research"}
+    titles = [i["title"] for i in pipeline.fetch_remote(src)[1]]
+    assert "Junior Editor" in titles and "Account Executive" not in titles
+
+
+def test_hour_offsets_spread_slow_sources(pipeline, monkeypatch):
+    monkeypatch.delenv("GOR_RUN_ALL", raising=False)
+    hour = pipeline.NOW.hour
+    assert pipeline.due({"every_hours": 6, "hour_offset": hour % 6})
+    assert not pipeline.due({"every_hours": 6, "hour_offset": (hour + 1) % 6})
+    monkeypatch.setenv("GOR_RUN_ALL", "1")
+    assert pipeline.due({"every_hours": 6, "hour_offset": (hour + 1) % 6})
+
+
+def test_real_sources_file_is_sound():
+    cfg = json.loads((REPO / "pipeline" / "sources.json").read_text())
+    import fetch_opportunities as fo
+    names = [s.get("name") or s["org"] for k in ("ats", "apis", "sites", "feeds", "pages") for s in cfg.get(k, [])]
+    assert len(names) == len(set(names)), "two sources share a name"
+    for s in cfg.get("pages", []):
+        if s.get("link_regex"):
+            __import__("re").compile(s["link_regex"])
+        assert s.get("parser", "page") in fo.FETCHERS
+    slugs = {s["slug"] for s in cfg["ats"]}
+    assert not slugs & {"stripe", "robinhood", "coinbase", "datadog"}         # US fintech and dev-tool boards are gone
+    assert sum(1 for s in cfg["pages"] if s.get("category") == "phd") >= 40

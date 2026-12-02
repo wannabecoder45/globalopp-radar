@@ -263,7 +263,9 @@ def test_honest_labels(page):
     assert "Jobs" in page.inner_text("#pills") and "Sponsored" not in page.inner_text("#pills")
     row(page, "Snr Journalist Team Manager, BBC Verify").click()
     d = page.locator("#drawer").text_content()
-    assert "One sponsorship signal" in d and "Only one check passed" in d and "On the UK licensed sponsor register" in d
+    # the only check is the sponsor register: the label says so instead of implying the advert offers sponsorship
+    assert "Licensed sponsor, ask first" in d and "says nothing about sponsoring this role" in d and "On the UK licensed sponsor register" in d
+    assert "One sponsorship signal" not in d
 
 
 def test_who_can_apply(page):

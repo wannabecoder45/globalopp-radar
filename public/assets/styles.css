@@ -362,3 +362,102 @@ fieldset[hidden]{display:none}
 body.sheet-open{overflow:hidden}
 .vchip.likely{color:var(--likely);background:var(--likely-soft)}
 .upsum{font-size:15px;margin:0 0 6px}
+
+/* ---------------------------------------------------------------- v3 (Dec 2026): narrow-screen fixes and polish
+   1. nothing in a flex row shrinks below its own text (the top bar overlapped between 721px and 1250px)
+   2. only the search row stays on screen when you scroll (the whole header used to take 260px on phones)
+   3. the filter sheet is a column with its buttons pinned to the bottom (they used to float mid-sheet)
+   4. safe areas for phones with a home bar; horizontal rows fade at the edge instead of wrapping */
+html{scroll-padding-top:136px}
+.brand,.tabs a,.top-right,.iconbtn,.btn,.pill,.chip,.b,.vchip,.who button,.fieldnav button,kbd,.count,.dl,.fitn,.sub time,.save{flex-shrink:0}
+.tabs{flex:0 1 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.tabs::-webkit-scrollbar,.pills::-webkit-scrollbar,.who::-webkit-scrollbar,.fieldnav::-webkit-scrollbar{display:none}
+.tl{white-space:nowrap}
+.live{min-width:0;flex-shrink:1}
+#liveText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.top-right{flex:0 1 auto;min-width:0}
+
+.feed-head{display:contents}
+.searchrow{position:sticky;top:56px;z-index:12;background:var(--bg);padding:8px 0;margin-top:-8px}
+.searchrow::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
+.search{height:42px;border-radius:10px;box-shadow:0 1px 2px rgb(16 17 20 / .05)}
+.resultline{align-items:center;margin:10px 0 12px}
+.sortby{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--faint);font-size:12.5px;font-weight:500}
+.sortby .select{height:32px;font-size:13.5px;padding:0 6px;border-color:var(--line);background:var(--panel)}
+.whohint{flex:1 1 200px}
+
+/* look: category colour on avatars and pills, a softer list, a clearer match score */
+.av-job{color:var(--c-job);background:color-mix(in srgb,var(--c-job) 10%,var(--panel));border-color:color-mix(in srgb,var(--c-job) 22%,var(--line))}
+.av-internship{color:var(--c-internship);background:color-mix(in srgb,var(--c-internship) 10%,var(--panel));border-color:color-mix(in srgb,var(--c-internship) 22%,var(--line))}
+.av-phd{color:var(--c-phd);background:color-mix(in srgb,var(--c-phd) 10%,var(--panel));border-color:color-mix(in srgb,var(--c-phd) 22%,var(--line))}
+.av-fellowship{color:var(--c-fellowship);background:color-mix(in srgb,var(--c-fellowship) 10%,var(--panel));border-color:color-mix(in srgb,var(--c-fellowship) 22%,var(--line))}
+.av{font-size:13px;letter-spacing:.02em}
+.pill .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.pill{transition:border-color .12s,background .12s}
+.pill:hover{border-color:var(--line2)}
+.list{box-shadow:0 1px 2px rgb(16 17 20 / .04)}
+.row{transition:background .12s;padding:12px 16px}
+.row h3{font-size:15.5px}
+.row:hover h3{color:var(--accent-ink)}
+.fitn{padding:1px 8px;border-radius:999px;background:var(--panel2);font-size:12px}
+.fitn.hi{background:var(--accent-soft);color:var(--accent-ink)}
+.filters{height:calc(100dvh - 56px)}
+.d-body{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+
+@media (max-width:1279px){
+  .tabs .long,.cmdk-l{display:none}
+  .pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:28px;margin-right:calc(-1 * max(16px,2vw));
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+}
+@media (max-width:980px){
+  .top{gap:12px}
+  .brand span{display:none}
+}
+@media (min-width:721px) and (max-width:980px){.lv-a{display:none}}
+@media (max-width:400px){.lv-a{display:none}}
+
+@media (max-width:1023px){
+  .filters{position:fixed;left:0;right:0;bottom:0;top:auto;height:min(86vh,760px);height:min(86dvh,760px);z-index:45;display:flex;flex-direction:column;
+    overflow-y:auto;overscroll-behavior:contain;padding:0 18px;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;
+    box-shadow:var(--shadow);transform:translateY(105%);transition:transform .22s cubic-bezier(.2,.7,.2,1)}
+  .filters.open{transform:none}
+  .filters>*{flex-shrink:0}
+  .filters-head{position:sticky;top:0;z-index:2;background:var(--panel);margin:0 -18px;padding:20px 18px 10px;border-bottom:1px solid var(--line)}
+  .filters-head::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--line2)}
+  .filters-head h2{font-size:16px;color:var(--ink)}
+  .filters-head .link{margin-left:auto}
+  .filters-foot.only-m{display:flex!important;gap:8px;position:sticky;bottom:0;z-index:2;margin:auto -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+    background:var(--panel);border-top:1px solid var(--line)}
+  .filters-foot .btn{width:auto;flex:1}
+  .filters-foot .btn.ghost{flex:0 0 auto}
+  .opt{min-height:40px}
+  .fieldnav{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
+}
+
+@media (max-width:720px){
+  html{scroll-padding-top:124px}
+  .tabs{height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);overflow:visible}
+  .tabs a{font-size:13px;gap:5px}
+  body{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+  .top{padding:0 max(14px,env(safe-area-inset-left))}
+  .feed{padding:12px 14px 40px}
+  .searchrow{flex-wrap:nowrap;gap:8px}
+  .search{flex:1 1 auto}
+  .search kbd{display:none}
+  .filterbtn{padding:0 12px}
+  .resultline .sortby{order:1}
+  .resultline .whohint{order:2;flex-basis:100%}
+  .sortby>span{display:none}
+  .pills,.who{margin-right:-14px;padding-right:28px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+  .list{background:none;border:0;border-radius:0;box-shadow:none;gap:10px;overflow:visible}
+  .row{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;padding:12px 14px;gap:8px}
+  .row:last-child{border-bottom:1px solid var(--line)}
+  .row h3{font-size:15.5px}
+  .empty{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+}
+@media (max-width:360px){
+  .filterbtn .fb-l{display:none}
+  .pill{padding:6px 11px}
+}
+@media (max-width:1279px){#shortcutsBtn{display:none}}
