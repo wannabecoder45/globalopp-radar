@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -62,14 +64,36 @@ jobs:
         run: |
           git config user.name "globalopp-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data
+          # Keep the complete generated snapshot; retry against the latest main.
+          # Never rebase generated JSON files or overwrite a newer crawl.
+          git add -A public/data
           if git diff --staged --quiet; then
             echo "No changes this hour"
-          else
-            git commit -m "data: hourly sync $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git pull --rebase --autostash origin main
-            git push
+            exit 0
           fi
+          git commit -m "data: hourly sync $(date -u +'%Y-%m-%d %H:%M UTC')"
+          generated=$(git rev-parse HEAD)
+          stamp=$(python -c 'import json; print(json.load(open("public/data/stats.json")).get("generated_at",""))')
+          for attempt in 1 2 3; do
+            git fetch origin main
+            remote_stamp=$(git show origin/main:public/data/stats.json 2>/dev/null | python -c 'import sys,json; print(json.load(sys.stdin).get("generated_at",""))' 2>/dev/null || true)
+            git reset --hard origin/main
+            if [[ -n "$remote_stamp" && "$remote_stamp" > "$stamp" ]]; then
+              echo "A newer data snapshot is already on main; preserving it."
+              exit 0
+            fi
+            git restore --source="$generated" --staged --worktree -- public/data
+            if git diff --staged --quiet; then
+              echo "The current snapshot is already published."
+              exit 0
+            fi
+            git commit -m "data: hourly sync $(date -u +'%Y-%m-%d %H:%M UTC')"
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Main advanced during publication; retrying without overwriting source code."
+            sleep 3
+          done
+          echo "Failed to publish after three attempts"
+          exit 1
 
       - name: Package site for GitHub Pages
         if: vars.DEPLOY_TO_GITHUB_PAGES != 'false'
