@@ -1596,6 +1596,7 @@ def watch():
 def rescore_carried(items, dropped):
     """Listings carried over from earlier runs get today's profile score, gate and visa check, using their stored description."""
     shards, kept = {}, []
+    cats = {s["key"]: s.get("category", "job") for s in build_sources()}
     for it in items:
         if "text" in it:           # fetched this run: already scored in normalise()
             kept.append(it)
@@ -1608,6 +1609,8 @@ def rescore_carried(items, dropped):
             except ValueError:
                 shards[key] = {}
         text = (shards[key].get(it["id"]) or {}).get("text") or it.get("summary", "")
+        if key.startswith(("feed-", "page-")) and key in cats and it.get("category") in ("phd", "job"):
+            it["category"] = classifier.category_of(it["title"], cats[key])      # today's rules (a staff job is not a PhD)
         if not classifier.enrich(it, text):
             dropped["advert rules out sponsorship"] = dropped.get("advert rules out sponsorship", 0) + 1
             continue
