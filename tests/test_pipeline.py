@@ -605,3 +605,15 @@ def test_remote_internship_boards(pipeline):
     assert not any(i["title"] == "Editorial Intern" and "USA" in i["location"] for i in items.values())   # US-only roles dropped
     assert pipeline.remote_geo_ok("Worldwide") and pipeline.remote_geo_ok("") and pipeline.remote_geo_ok("Americas, Europe")
     assert not pipeline.remote_geo_ok("USA Only") and not pipeline.remote_geo_ok("LATAM")
+
+
+def test_company_career_sites(pipeline):
+    pipeline.run()
+    items = {i["title"]: i for i in json.loads((pipeline.DATA / "opportunities.json").read_text())["items"]}
+    r = items["Reuters News Internship Program 2027 - Finance & Markets, London"]
+    assert r["category"] == "internship" and r["country"] == "GB" and r["org"] == "Reuters (Thomson Reuters)"
+    assert r["hours"]["status"] == "full" and r["url"].startswith("https://thomsonreuters.wd5.myworkdayjobs.com/External_Career_Site/job/")
+    assert r["posted_at"] and items["Desk Editor, AI News Production"]["country"] == "IN"
+    b = items["2027 Summer News Internship"]
+    assert b["org"] == "Bloomberg" and b["also"] == 1 and {v["location"] for v in b["variants"]} == {"London, United Kingdom", "New York, New York, United States of America"}
+    assert pipeline.wd_posted("Posted 3 Days Ago") < pipeline.wd_posted("Posted Today")
