@@ -22,6 +22,8 @@ DISCOVERY_SECONDS = 180
 PROBE_SECONDS = 220
 PROBE_WORKERS = 12
 QUERY_VERSION = 2
+NEWSROOM_DIRECTORY = 'https://www.indiemedia.directory/'
+NEWSROOM_TARGET = 1400
 COUNTRY_SET = {c for c, _ in COUNTRIES}
 CAREER_RX = re.compile(r"\b(?:careers?|job vacancies|vacancies|jobs|work (?:with|for|at) us|employment|stellenangebote|karriere|vacatures|ledige stillinger|offres d'emploi|recrutement)\b", re.I)
 MATCH_RX = re.compile(r"\b(?:journalis\w*|newsroom|news media|political communication|misinformation|disinformation|algorithmic (?:accountability|governance|transparency)|platform (?:governance|accountability|transparency)|(?:AI|artificial intelligence) (?:transparency|governance|accountability|policy)|computational social science|digital (?:media|democracy)|media studies|data visuali[sz]ation|fact.checking|OSINT|policy analyst|research assistant|editorial|doctoral|phd|studentship|doktorand\w*|promovend\w*)\b", re.I)
@@ -153,6 +155,66 @@ def parse_structured(soup, url, site, country, organisation):
                         "default_country": country})
     return out
 
+
+def media_directory_rows(soup):
+    """Import only external domain links from active newsroom cards, never navigation."""
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        host = domain(href)
+        if not host or related(href, NEWSROOM_DIRECTORY):
+            continue
+        label = a.get_text(" ", strip=True).strip("↗ ").lower().removeprefix("www.").rstrip("/")
+        if label != host:
+            continue
+        card = None
+        for p in a.parents:
+            if getattr(p, "name", None) in ("main", "body", "html"):
+                break
+            txt = p.get_text("\n", strip=True)
+            if len(txt) > 2500:
+                break
+            if re.search(r"(?m)^Active(?:\s+Local)?\s*$", txt) and not re.search(r"(?m)^Inactive\s*$", txt):
+                heading = p.find(["h2", "h3", "h4"])
+                other = next((k for k in p.find_all("a", href=True) if k != a and related(urljoin(NEWSROOM_DIRECTORY,k["href"]), NEWSROOM_DIRECTORY) and k.get_text(strip=True)), None)
+                if heading or other:
+                    card = p
+                    break
+        if card is None:
+            continue
+        name = (heading or other).get_text(" ", strip=True)[:120]
+        if not name or len(name) < 2:
+            continue
+        desc = card.get_text(" ", strip=True)
+        cc = "GB" if re.search(r"\b(?:United Kingdom|England|Wales|Scotland|Northern Ireland|UK)\b", desc, re.I) or host.endswith((".co.uk", ".org.uk", ".uk")) else "NL" if host.endswith(".nl") else "DE" if host.endswith(".de") else "BE" if host.endswith(".be") else ""
+        if not cc and re.search(r"\b(?:United States|U\.S\.|Canada)\b", desc, re.I):
+            cc = "CA" if "Canada" in desc else "US"
+        priority = int(cc in {"GB","NL","DE","BE"}) * 4 + int(bool(re.search(r"\b(?:investigat\w*|data journalism|financial|economics|technology|policy|accountability|fact.check\w*)\b", desc, re.I)))
+        yield {"id": "newsroom:" + host, "name": name, "website": href, "country": cc, "kind": "newsroom",
+               "directory": NEWSROOM_DIRECTORY, "priority": priority, "status": "discovered", "careers_url": "",
+               "checked_at": "", "attempts": 0, "posting_count": 0}
+
+def discover_newsrooms(records, old, session, health, now_iso):
+    if old.get("media_directory_checked", "")[:10] == now_iso[:10]:
+        return old.get("media_directory_checked", "")
+    count = 0
+    try:
+        soup, _ = crawl_html(session, NEWSROOM_DIRECTORY, NEWSROOM_DIRECTORY, {})
+        if soup is None:
+            raise ValueError("directory redirected")
+        rows = sorted(media_directory_rows(soup), key=lambda r: -r["priority"])
+        for row in rows[:NEWSROOM_TARGET]:
+            host = domain(row["website"])
+            if host not in records:
+                records[host] = row
+                count += 1
+        if not rows:
+            raise ValueError("no active newsroom cards matched; check directory format")
+        health("Indie Media Directory", "directory", True, count, url=NEWSROOM_DIRECTORY)
+        return now_iso
+    except Exception as exc:
+        health("Indie Media Directory", "directory", False, 0, exc, url=NEWSROOM_DIRECTORY)
+        return old.get("media_directory_checked", "")
+
 def discover(data, get, session, health, now, now_iso):
     """Find real institution websites with ROR; progressively probe a bounded queue.
     Distinct websites, completed checks, and successful posting sources are reported separately."""
@@ -164,10 +226,11 @@ def discover(data, get, session, health, now, now_iso):
     queries = [(cc, page) for page in range(1, max(n for _, n in COUNTRIES) + 1) for cc, n in COUNTRIES if page <= n]
     base = "https://api.ror.org/v2/organizations"
     added = 0
+    academic_count = sum(x.get('kind') != 'newsroom' for x in records.values())
     discovery_started = time.monotonic()
     try:
-        for _ in range(PAGE_BUDGET if len(records) < 1000 else 12):
-            if len(records) >= TARGET or cursor >= len(queries) or time.monotonic() - discovery_started > DISCOVERY_SECONDS:
+        for _ in range(PAGE_BUDGET if academic_count < 1000 else 12):
+            if academic_count + added >= TARGET or cursor >= len(queries) or time.monotonic() - discovery_started > DISCOVERY_SECONDS:
                 break
             cc, page = queries[cursor]
             res = get(base, tries=1, params={"query": "university", "filter": "types:education,locations.geonames_details.country_code:" + cc, "page": page}).json()
@@ -180,13 +243,14 @@ def discover(data, get, session, health, now, now_iso):
         health("ROR institution discovery", "directory", True, added, url=base)
     except Exception as e:
         health("ROR institution discovery", "directory", False, 0, e, url=base)
+    media_checked = discover_newsrooms(records, old, session, health, now_iso)
     # Prioritise unfinished career discovery, then unchecked sites; refresh established sources regularly.
     cutoff = (now - dt.timedelta(days=7)).isoformat()[:10]
     due = [x for x in records.values() if not x.get("checked_at") or x.get("checked_at", "")[:10] < cutoff
            or x.get("status") in ("career found", "redirect pending")
            or (x.get("status") == "posting source" and x.get("checked_at", "")[:10] < now_iso[:10])]
     due.sort(key=lambda x: (0 if x.get("status") in ("career found", "redirect pending") else 1 if not x.get("checked_at") else 2,
-                            x.get("checked_at", ""), x.get("attempts", 0)))
+                            -x.get("priority", 0), x.get("checked_at", ""), x.get("attempts", 0)))
     started = time.monotonic()
     def probe(item):
         if time.monotonic() - started > PROBE_SECONDS:
@@ -253,12 +317,20 @@ def discover(data, get, session, health, now, now_iso):
     # One independent session per domain; no parallel requests to the same institution.
     postings = []
     probes = 0
+    # Reserve half the capacity for academic websites and half for newsroom websites.
+    academics = [x for x in due if x.get('kind') != 'newsroom']
+    newsrooms = [x for x in due if x.get('kind') == 'newsroom']
+    selected = academics[:PROBE_BUDGET//2] + newsrooms[:PROBE_BUDGET//2]
+    selected += (academics[PROBE_BUDGET//2:] + newsrooms[PROBE_BUDGET//2:])[:PROBE_BUDGET-len(selected)]
     with ThreadPoolExecutor(max_workers=PROBE_WORKERS) as pool:
-        for checked, jobs in pool.map(probe, due[:PROBE_BUDGET]):
+        for checked, jobs in pool.map(probe, selected):
             probes += checked
             postings.extend(jobs)
     summary = {"generated_at": now_iso, "target": TARGET, "query_version": QUERY_VERSION, "cursor": cursor, "query_pages": len(queries),
                "institutions": list(records.values()), "discovered": len(records),
+               "academic_discovered": sum(x.get("kind") != "newsroom" for x in records.values()),
+               "newsroom_discovered": sum(x.get("kind") == "newsroom" for x in records.values()),
+               "media_directory_checked": media_checked,
                "checked": sum(bool(x.get("checked_at")) for x in records.values()),
                "career_pages": sum(bool(x.get("careers_url")) for x in records.values()),
                "posting_sources": sum(x.get("status") == "posting source" for x in records.values()),
