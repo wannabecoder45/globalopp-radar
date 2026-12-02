@@ -847,3 +847,48 @@ def test_real_sources_file_is_sound():
     slugs = {s["slug"] for s in cfg["ats"]}
     assert not slugs & {"stripe", "robinhood", "coinbase", "datadog"}         # US fintech and dev-tool boards are gone
     assert sum(1 for s in cfg["pages"] if s.get("category") == "phd") >= 40
+
+
+def test_second_round_of_realism_fixes(pipeline, monkeypatch):
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    job = lambda title, org="X": {"title": title, "org": org, "category": "job", "country": "GB", "text": ""}
+    assert not prof.level_and_field(job("Research Associate in Online Harms"))[0]           # UK research associates need a PhD
+    assert not prof.level_and_field(job("Research Assistant", "Institute of Dentistry"))[0]  # the employer's name gives the field away
+    assert prof.level_and_field(job("Research Assistant", "Department of Politics"))[0]
+    assert not prof.level_and_field(dict(job("Data Scientist Intern", "Hudson River Trading"), category="internship"))[0]
+    assert not prof.relevant(job("Freelance Writer", "IAPWE"))[0]
+    assert classifier.category_of("Post Doctoral Research Development Fellow in Social Science", "phd") == "job"
+    assert classifier.category_of("PhD Studentship in Political Communication", "phd") == "phd"
+    # feeds that mix vacancies with conference calls keep only titles that look like positions
+    rss = ("<rss><channel><item><title>Journalism Studies Symposium: Shifting boundaries</title><link>https://ecrea.example.eu/page-18206/1</link>"
+           "<description>Conference in Vienna.</description></item><item><title>PhD position</title><link>https://ecrea.example.eu/page-18206/2</link>"
+           "<description>University of Salzburg. Funded.</description></item></channel></rss>")
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"ecrea.example.eu/RSS": rss}))
+    src = {"name": "ECREA", "key": "feed-ecrea", "url": "https://ecrea.example.eu/RSS", "org_from_text": True, "title_add_org": True,
+           "title_must": r"ph\.?d|doctor|position|vacanc"}
+    assert [i["title"] for i in pipeline.fetch_feed(src)[1]] == ["PhD position, University of Salzburg"]
+    # a keyword search with no results today is fine; a broken listing page is not
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"jobs.example.ac.uk/search": "<html><body>No results</body></html>"}))
+    page = {"name": "s", "key": "page-s", "url": "https://jobs.example.ac.uk/search?q=x", "link_regex": r"/job/\d+"}
+    assert pipeline.fetch_page(dict(page, may_be_empty=True))[1] == []
+    try:
+        pipeline.fetch_page(page)
+        assert False, "should report a layout change"
+    except RuntimeError:
+        pass
+
+
+def test_reed_reads_a_second_page_only_when_the_first_is_full(pipeline, monkeypatch):
+    seen = []
+    def fake(url, timeout=None, params=None, **kw):
+        seen.append((params or {}).get("keywords"))
+        full = (params or {}).get("keywords") == "journalist" and not (params or {}).get("resultsToSkip")
+        n = 100 if full else 3
+        rows = [{"jobId": i + (params or {}).get("resultsToSkip", 0), "jobTitle": "Reporter", "employerName": "Acme", "locationName": "London",
+                 "jobUrl": f"https://www.reed.co.uk/jobs/reporter/{i + (params or {}).get('resultsToSkip', 0)}", "date": "01/12/2026"} for i in range(n)]
+        return pipeline.make_fake({"www.reed.co.uk/api/1.0/search": json.dumps({"results": rows})})(url)
+    monkeypatch.setenv("REED_API_KEY", "k")
+    monkeypatch.setattr(pipeline.S, "get", fake)
+    src = {"name": "Reed", "key": "api-reed-x", "terms": ["journalist", "editor"], "pages": 2, "detail_limit": 0}
+    pipeline.fetch_reed(src)
+    assert seen.count("journalist") == 2 and seen.count("editor") == 1

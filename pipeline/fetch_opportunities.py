@@ -413,21 +413,30 @@ def fetch_reed(src):
     if not key:
         raise NotConfigured("needs a free key: add the REED_API_KEY secret (see README)")
     out, errors = [], 0
-    for term in src["terms"]:
+    calls = [(t, p) for t in src["terms"] for p in range(int(src.get("pages", 1)))]
+    short, ok_calls = set(), 0             # terms whose first page wasn't full get no second page
+    for term, page in calls:
+        if term in short:
+            continue
         try:
-            r = polite_get("https://www.reed.co.uk/api/1.0/search", params={"keywords": term, "resultsToTake": 100}, auth=(key, ""))
+            r = polite_get("https://www.reed.co.uk/api/1.0/search", params={"keywords": term, "resultsToTake": 100, "resultsToSkip": page * 100},
+                           auth=(key, ""))
         except requests.exceptions.ProxyError:
             raise
         except Exception:
             errors += 1
             continue
-        for j in r.json().get("results", []):
+        results = r.json().get("results", [])
+        ok_calls += 1
+        if len(results) < 100:
+            short.add(term)
+        for j in results:
             lo, hi = j.get("minimumSalary"), j.get("maximumSalary")
             out.append(new_item(src, j.get("jobTitle"), j.get("jobUrl"), org=j.get("employerName", ""), location=j.get("locationName", ""),
                                 text=text_of(j.get("jobDescription", "")), posted=iso(j.get("date")),
                                 salary=money("GBP", lo, hi, "a year") if lo else "", salary_min=lo, salary_max=hi,
                                 deadline=(iso(j.get("expirationDate")) or "")[:10], default_country="GB", job_id=j.get("jobId")))
-    if errors == len(src["terms"]):
+    if errors and not ok_calls:
         raise RuntimeError("every Reed request failed (check the key)")
     # Search results carry only the first ~450 characters of the advert, where sponsorship lines are rarely found:
     # fetch the full advert for roles whose title fits the profile (reusing last run's copy when there is one).
@@ -645,7 +654,7 @@ def fetch_w4mp(src):
         if closes:
             it["deadline"] = iso(closes.group(1))[:10]
         out.append(it)
-    if not out:
+    if not out and not src.get("may_be_empty"):
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
     return url, out
 
@@ -724,6 +733,8 @@ def fetch_feed(src):
             m = re.match(r"^(.*\S)\s*\(([^()]+)\)\s*$", title)
             if m:
                 title, where = m.group(1), ", ".join(m.group(2).split(", ")[:2])
+        if src.get("title_must") and not re.search(src["title_must"], title or "", re.I):
+            continue                       # feeds that mix vacancies with news, events and calls for papers
         org, where = feed_org_place(src, text, where)
         title = with_org(src, title, org)
         it = new_item(src, title, link, org=org, text=text, posted=g("pubDate") or g("published") or g("updated"), location=where)
@@ -811,6 +822,8 @@ def fetch_page(src):
             title = english_half(title)
         if len(title) < src.get("min_title", 15):
             continue
+        if src.get("title_must") and not re.search(src["title_must"], title, re.I):
+            continue
         seen.add(href)
         ctx = text_of(str(card))[:1200] if card else ""
         dl = deadline_in(ctx)
@@ -832,7 +845,7 @@ def fetch_page(src):
         if dl:
             it["deadline"] = dl
         out.append(it)
-    if not out:
+    if not out and not src.get("may_be_empty"):
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
     return url, out
 

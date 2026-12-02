@@ -153,6 +153,7 @@ class Profile:
         self.newsroom_rx = _words(r.get("newsroom_titles", []))
         self.senior_rx = _words(r.get("senior_words", []))
         self.entry_rx = _words(r.get("entry_words", []))
+        self.skip_orgs = [o.lower() for o in r.get("skip_orgs", []) if o.strip()]
 
     def reachable(self, item):
         """(keep, reason): a job or internship must be somewhere you can work (or remote work open to someone in the UK,
@@ -188,8 +189,11 @@ class Profile:
         newsroom = bool(self.newsroom_rx and self.newsroom_rx.search(title))
         if not newsroom and self.wrong_field_rx and self.wrong_field_rx.search(title):
             return False, "a different profession (law, sales, engineering, design, finance)"
-        if not newsroom and self.lab_rx and self.lab_rx.search(title):
+        if not newsroom and self.lab_rx and (self.lab_rx.search(title) or self.lab_rx.search(item.get("org") or "")):
             return False, "lab or science job outside your field"
+        org = (item.get("org") or "").lower()
+        if org and any(o in org for o in self.skip_orgs):
+            return False, "employer outside your field (trading firms and similar)"
         return True, ""
 
     def relevant(self, item, score=None, title_hit=None):

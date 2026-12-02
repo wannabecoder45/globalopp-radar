@@ -196,7 +196,7 @@ INTL_RX = re.compile(r"international (students?|applicants?|candidates?) (are |i
                      r"(help|assist|support) (you )?with (the |your )?visa (application|process)", re.I)
 ELIG_RX = re.compile(r"(open to|eligible|eligibility|applicants from|journalists from|citizens of|nationals of|based in)[^.]{0,80}"
                      r"\b(india|indian|south asia|global south|developing (countries|nations)|low[- ] and middle[- ]income|lmics?|commonwealth)", re.I)
-POSTDOC_RX = re.compile(r"post-?doctoral|postdoktor|post-?doc", re.I)
+POSTDOC_RX = re.compile(r"post[- ]?doctoral|postdoktor|post[- ]?doc\b", re.I)
 PHD_RX = re.compile(r"\bph\.?d\b|doctoral|doctorate|studentship|promovend|doktorand|research student|stipendiat|"
                     r"ph\.?d\.?-(stipend|studerende)|v[äa]it[öo]skirjatutkija|tohtorikoulutettava", re.I)
 FELLOW_RX = re.compile(r"\bfellow(s|ship|ships)?\b|\bresidenc(y|ies)\b", re.I)
