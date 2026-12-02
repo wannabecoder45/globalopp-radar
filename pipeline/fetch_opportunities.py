@@ -40,6 +40,7 @@ import geo  # noqa: E402
 import scoring  # noqa: E402
 import targeting  # noqa: E402
 import expansion  # noqa: E402
+import bulk_boards  # noqa: E402
 
 ROOT = Path(os.getenv("GOR_ROOT", HERE.parent))
 SOURCES_FILE = Path(os.getenv("GOR_SOURCES", HERE / "sources.json"))
@@ -249,13 +250,14 @@ def fetch_greenhouse(src):
     for h in hosts:
         url = f"{h}/v1/boards/{src['slug']}/jobs?content=true"
         try:
-            jobs = polite_get(url, tries=2).json().get("jobs", [])
+            jobs = polite_get(url, tries=1 if src.get("key","").startswith("bulk-") else 2).json().get("jobs", [])
             return url, [new_item(src, j.get("title"), j.get("absolute_url"), location=(j.get("location") or {}).get("name", ""),
                                   text=text_of(j.get("content", "")), posted=j.get("first_published") or j.get("updated_at"),
                                   team=", ".join(d.get("name", "") for d in (j.get("departments") or [])[:2])) for j in jobs]
         except requests.exceptions.ProxyError:
             raise
         except Exception as e:
+            if "429" in str(e): raise
             first = first or e
     raise first
 
@@ -265,7 +267,7 @@ def fetch_lever(src):
     for h in ("https://api.lever.co", "https://api.eu.lever.co"):
         url = f"{h}/v0/postings/{src['slug']}?mode=json"
         try:
-            data = polite_get(url, tries=2).json()
+            data = polite_get(url, tries=1 if src.get("key","").startswith("bulk-") else 2).json()
             out = []
             for j in data:
                 c = j.get("categories") or {}
@@ -285,13 +287,14 @@ def fetch_lever(src):
         except requests.exceptions.ProxyError:
             raise
         except Exception as e:
+            if "429" in str(e): raise
             last = e
     raise last
 
 
 def fetch_ashby(src):
     url = f"https://api.ashbyhq.com/posting-api/job-board/{src['slug']}?includeCompensation=true"
-    data = polite_get(url).json()
+    data = polite_get(url, tries=1 if src.get("key","").startswith("bulk-") else 3).json()
     out = []
     for j in data.get("jobs", []):
         if j.get("isListed") is False:
@@ -559,8 +562,12 @@ def fetch_page(src):
         href = urljoin(url, a["href"]).split("#")[0]
         if not rx.search(href) or href in seen:
             continue
-        card = a.find_parent(["li", "article", "tr", "div"])
+        card = a if src.get("deadline_cards") else a.find_parent(["li", "article", "tr", "div"])
+        if src.get("deadline_cards") and "deadline:" not in a.get_text(" ",strip=True).lower(): continue
         title = one_line(a.get_text(" ") or a.get("aria-label") or a.get("title") or "", 200)
+        if src.get("deadline_cards"):
+            heading = a.find(["h2","h3","h4","h5"])
+            title = one_line(heading.get_text(" ") if heading else a.get_text("\n",strip=True).split("\n")[0],200)
         if len(title) < 15 and card:                      # overlay links: the title sits in the card's heading
             h = card.find(["h1", "h2", "h3", "h4", "h5"])
             title = one_line(h.get_text(" "), 200) if h else title
@@ -580,7 +587,9 @@ def fetch_page(src):
             continue
         if SET.get("personal_targeting") and src.get("enrich") and len(out) < int(src.get("detail_limit", 8)):
             try:
-                ctx = page_body(href)
+                detail = page_body(href)
+                if re.search(r"this job has expired|applications are closed|this vacancy has closed",detail,re.I): continue
+                ctx = ctx + "\n" + detail
             except Exception:
                 pass
         location = src.get("location", "")
@@ -678,7 +687,45 @@ def fetch_workday(src):
     return board, out
 
 
-FETCHERS = {"workday": fetch_workday, "pinpoint": fetch_pinpoint, "himalayas": fetch_himalayas, "jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+
+def fetch_workable(src):
+    slug = src["slug"]
+    url = "https://apply.workable.com/api/v1/widget/accounts/" + slug + "?details=true"
+    payload = polite_get(url, tries=1).json()
+    if not isinstance(payload.get("jobs"), list):
+        raise ValueError("Workable response missing jobs array")
+    out = []
+    for j in payload["jobs"]:
+        title = j.get("title") or ""
+        if not targeting.candidate_title(title, src["org"]):
+            continue
+        loc = j.get("location") or ""
+        if isinstance(loc, dict):
+            loc = ", ".join(str(loc.get(k) or "") for k in ("city","region","country") if loc.get(k))
+        if not loc:
+            loc = ", ".join(str(j.get(k)) for k in ("city","state","country") if j.get(k))
+        link = j.get("url") or (f"https://apply.workable.com/{slug}/j/{j['shortcode']}/" if j.get("shortcode") else "")
+        body = "\n".join(text_of(str(j.get(k) or "")) for k in ("description","requirements","benefits"))
+        out.append(new_item(src,title,link,location=loc,text=body,posted=j.get("published_on") or "",job_types=j.get("employment_type") or ""))
+    return url,out
+
+def fetch_recruitee(src):
+    url = "https://" + src["slug"] + ".recruitee.com/api/offers/"
+    payload = polite_get(url, tries=1).json()
+    if not isinstance(payload.get("offers"), list):
+        raise ValueError("Recruitee response missing offers array")
+    out = []
+    for j in payload["offers"]:
+        title = j.get("title") or ""
+        if not targeting.candidate_title(title, src["org"]):
+            continue
+        loc = ", ".join(str(j.get(k)) for k in ("city","state","country") if j.get(k))
+        body = "\n".join(text_of(str(j.get(k) or "")) for k in ("description","requirements"))
+        out.append(new_item(src,title,j.get("careers_url") or j.get("url") or "",location=loc,text=body,posted=j.get("published_at") or j.get("created_at") or "",job_types=j.get("employment_type") or ""))
+    return url,out
+
+
+FETCHERS = {"workable": fetch_workable, "recruitee": fetch_recruitee, "workday": fetch_workday, "pinpoint": fetch_pinpoint, "himalayas": fetch_himalayas, "jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "rss": fetch_feed, "page": fetch_page}
 
@@ -867,6 +914,34 @@ def run():
             health(src["name"], src["kind"], False, 0, e, ms=int((time.time() - t) * 1000), url=src.get("url", ""))
             carry_keys.add(src["key"])
 
+
+    # A rotating direct-employer queue. Never delete adverts merely because their board was not scanned today.
+    bulk_complete = set()
+    if SET.get("bulk_boards_enabled", False) and not blocked:
+        def keep_bulk(src, rows):
+            n = 0
+            for it in rows:
+                if not it.get("url") or not targeting.candidate_title(it.get("title"), src["org"]):
+                    continue
+                if not re.match(r"^https?://", it["url"]):
+                    continue
+                ok, why = normalise(it, src, registers)
+                if ok and n < max_board:
+                    fresh.append(it)
+                    n += 1
+                elif not ok:
+                    dropped[why] = dropped.get(why,0) + 1
+            return n
+        try:
+            fixed = {s["key"].lower() for s in build_sources()}
+            bulk_complete = bulk_boards.scan(DATA,S,fixed,registers,norm_org,FETCHERS,keep_bulk,health,NOW_ISO)
+        except Exception as exc:
+            health("Bulk direct employer boards","directory",False,0,exc)
+    for old in previous.values():
+        key = old.get("source_key","")
+        if key.startswith("bulk-") and key not in bulk_complete:
+            carry_keys.add(key)
+
     # de-duplicate: same canonical URL, or same title + organisation + city
     seen_url, seen_sig, items = set(), set(), []
     for it in fresh:
@@ -903,7 +978,7 @@ def run():
         when = it.get("posted_at") or it.get("first_seen_at") or NOW_ISO
         # Current authoritative ATS boards list open jobs even if first posted more than a month ago.
         # Never extend the life of a stale listing solely because it had an old verification.
-        active_board = SET.get("personal_targeting") and it.get("last_verified_at") == NOW_ISO and it.get("source_key", "").split("-")[0] in {"greenhouse","lever","ashby","smartrecruiters","pinpoint","workday"}
+        active_board = SET.get("personal_targeting") and it.get("last_verified_at") == NOW_ISO and it.get("source_key", "").split("-")[0] in {"greenhouse","lever","ashby","smartrecruiters","pinpoint","workday","bulk"}
         if when < cutoff and not active_board:
             dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
         elif it.get("deadline") and it["deadline"] < today:

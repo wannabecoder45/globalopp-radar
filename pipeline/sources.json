@@ -52,7 +52,8 @@
     "register_nl": true,
     "site_url": "",
     "personal_targeting": true,
-    "expansion_enabled": true
+    "expansion_enabled": true,
+    "bulk_boards_enabled": true
   },
   "ats": [
     {
@@ -845,6 +846,53 @@
       "enrich": true,
       "detail_limit": 12,
       "every_hours": 6
+    },
+    {
+      "name": "GIJN investigative jobs",
+      "url": "https://gijn.org/jobs/",
+      "link_regex": "^https?://",
+      "country": "",
+      "category": "job",
+      "field": "Data & Journalism",
+      "enrich": true,
+      "detail_limit": 12,
+      "every_hours": 6,
+      "deadline_cards": true
+    },
+    {
+      "name": "Journo Resources jobs archive",
+      "url": "https://www.journoresources.org.uk/job/",
+      "link_regex": "journoresources\\.org\\.uk/job/[^/]+",
+      "country": "GB",
+      "category": "job",
+      "field": "Data & Journalism",
+      "enrich": true,
+      "detail_limit": 8,
+      "every_hours": 6
+    },
+    {
+      "name": "News UK / Times / Sun recruitment",
+      "url": "https://www.newscareers.co.uk/vacancies/vacancy-search-results.aspx?wpmobileexternal=true",
+      "link_regex": "newscareers\\.co\\.uk/vacancies/\\d+/",
+      "country": "GB",
+      "category": "job",
+      "field": "Data & Journalism",
+      "enrich": true,
+      "detail_limit": 8,
+      "every_hours": 6,
+      "org": "News UK"
+    },
+    {
+      "name": "ITV newsroom roles",
+      "url": "https://careers.itv.com/jobs",
+      "link_regex": "careers\\.itv\\.com/jobs/[^/]+\\.\\d+",
+      "country": "GB",
+      "category": "job",
+      "field": "Data & Journalism",
+      "enrich": true,
+      "detail_limit": 8,
+      "every_hours": 6,
+      "org": "ITV"
     }
   ],
   "apis": [
