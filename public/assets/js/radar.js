@@ -34,12 +34,12 @@ export function initRadar() {
 
 function clearAll() { $("#q").value = ""; resetFilters(); }
 
-const remoteInterns = () => F.cat === "internship" && F.loc.length === 1 && F.loc[0] === "Remote";
 function onPillClick(e) {
   const b = e.target.closest("[data-cat]");
   if (!b) return;
-  if (b.dataset.cat === "remote-intern") return setFilter({ cat: "internship", loc: ["Remote"] });
-  setFilter(remoteInterns() ? { cat: b.dataset.cat, loc: [] } : { cat: b.dataset.cat });
+  // the Remote / WFH tab is its own switch, so its filter never lingers after you pick another tab
+  if (b.dataset.cat === "remote-intern") return setFilter({ cat: "internship", wfh: true });
+  setFilter({ cat: b.dataset.cat, wfh: false });
 }
 
 function toggleSheet(open) {
@@ -107,7 +107,7 @@ function emptyHTML() {
   const fixes = sug.map((s) => `<button class="btn" data-patch='${esc(JSON.stringify(s.patch))}'>${esc(s.text)} <small>+${n(s.gain)}</small></button>`).join("");
   return `<div class="empty"><h3>Nothing matches all of these filters</h3>
     <p>${sug.length ? "These changes would bring listings back:" : "Try a broader search."}</p>
-    <div class="fixes">${fixes}<button class="btn ghost" data-patch='${esc(JSON.stringify({ cat: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "" }))}'>Clear all filters</button></div></div>`;
+    <div class="fixes">${fixes}<button class="btn ghost" data-patch='${esc(JSON.stringify({ cat: "all", wfh: false, loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "" }))}'>Clear all filters</button></div></div>`;
 }
 
 function more() {
@@ -158,12 +158,12 @@ function visaChip(it) {
 }
 
 function renderPills() {
-  const c = facetCounts(state.items, "cat", (it) => it.category);
+  const c = facetCounts(state.items, "cat", (it) => it.category);   // tab counts ignore the WFH switch
   const total = Object.values(c).reduce((a, b) => a + b, 0);
-  const remote = count(state.items, { ...F, cat: "internship", loc: ["Remote"] });
+  const remote = count(state.items, { ...F, cat: "internship", wfh: true });
   const pills = [["all", "All", total], ["job", CAT.job.plural, c.job], ["internship", CAT.internship.plural, c.internship],
     ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship], ["phd", CAT.phd.plural, c.phd]];
-  const on = (k) => (k === "remote-intern" ? remoteInterns() : F.cat === k && !(k === "internship" && remoteInterns()));
+  const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : F.cat === k && !(k === "internship" && F.wfh));
   $("#pills").innerHTML = pills.map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${l}<small>${n(x)}</small></button>`).join("");
 }
 

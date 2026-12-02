@@ -32,7 +32,7 @@ function commands() {
     { l: "Go to My Tracker", s: "View", go: go("tracker") },
     { l: "Show internships", s: "Filter", go: cat("internship") }, { l: "Show jobs", s: "Filter", go: cat("job") },
     { l: "Show funded PhDs", s: "Filter", go: cat("phd") }, { l: "Show fellowships", s: "Filter", go: cat("fellowship") },
-    { l: "Show remote internships", s: "Filter", go: cat("internship", { loc: ["Remote"] }) },
+    { l: "Show remote internships", s: "Filter", go: cat("internship", { wfh: true }) },
     { l: "Show internships that fit Student visa hours (20 a week)", s: "Filter", go: cat("internship", { hours: ["fits"] }) },
     { l: "Show only confirmed sponsorship or funding (2+ checks)", s: "Filter", go: () => { location.hash = "radar"; setFilter({ who: "confirmed" }); } },
     { l: "Show what closes in the next 7 days", s: "Filter", go: () => { location.hash = "radar"; setFilter({ closing: "7d", sort: "closing" }); } },

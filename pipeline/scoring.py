@@ -137,10 +137,14 @@ class Profile:
             score, _, title_hit = self.match(item)
         head = item.get("title", "") + " " + (item.get("text") or item.get("summary") or "")[:600]
         if item.get("category") == "phd":
-            if self.phd_rx and not self.phd_rx.search(head[:len(item.get("title", "")) + 400]):
-                return False, "PhD topic outside your fields"
-            if self.phd_avoid_rx and self.phd_avoid_rx.search(item.get("title", "")):
-                return False, "PhD topic outside your fields"
+            if not item.get("general_scholarship"):
+                if self.phd_rx and not self.phd_rx.search(head[:len(item.get("title", "")) + 600]):
+                    return False, "PhD topic outside your fields"
+                if self.phd_avoid_rx and self.phd_avoid_rx.search(item.get("title", "")):
+                    return False, "PhD topic outside your fields"
+            if score is not None and score < self.gate.get("phd_min_score", self.gate.get("min_score", 0)):
+                return False, "weak match for your profile"
+            return True, ""
         elif item.get("category") == "fellowship":
             if self.fellow_rx and not self.fellow_rx.search(head):
                 return False, "fellowship outside your fields"
