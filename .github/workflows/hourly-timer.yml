@@ -1,0 +1,25 @@
+name: Hourly timer
+
+# GitHub's cron trigger has not fired for this repository, so each sync starts this timer, which waits
+# about an hour and then starts the next sync. Only one timer runs at a time: a newer one replaces it.
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: hourly-timer
+  cancel-in-progress: true
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: Wait an hour, then start the next update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 3300
+          gh workflow run hourly-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f scheduled=true
