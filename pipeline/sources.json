@@ -50,7 +50,8 @@
    }
   },
   "register_nl": true,
-  "site_url": ""
+  "site_url": "",
+  "fetch_budget_s": 1260
  },
  "ats": [
   {
@@ -1310,7 +1311,9 @@
     "Bloomberg",
     "Bloomberg Finance"
    ],
-   "_note": "Bloomberg's 2027 Summer News Internships and newsroom jobs. robots.txt allows /careers."
+   "_note": "Bloomberg's 2027 Summer News Internships and newsroom jobs. robots.txt allows /careers.",
+   "max_per_search": 120,
+   "detail_limit": 40
   },
   {
    "name": "CNN / Warner Bros. Discovery careers (Workday)",

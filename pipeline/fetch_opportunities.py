@@ -141,7 +141,7 @@ def robots_ok(url):
     return _robots[base].can_fetch(S.headers["User-Agent"], url)
 
 
-def health(name, kind, ok, count=0, error="", ms=0, url="", status=None):
+def health(name, kind, ok, count=0, error="", ms=0, url="", status=None, ran_at=None):
     err, url = scrub(error), scrub(url)
     if "ProxyError" in err or "Tunnel connection failed" in err:
         err = "network blocked"
@@ -152,7 +152,7 @@ def health(name, kind, ok, count=0, error="", ms=0, url="", status=None):
     elif "401" in err or "403" in err:
         err = "HTTP 401/403: refused (check the API key)" if kind in ("adzuna", "reed", "jooble", "jsearch") else "HTTP 403: refused"
     HEALTH.append({"name": name, "type": kind, "ok": ok, "status": status or ("ok" if ok else "failed"), "count": count,
-                   "error": err[:180], "ms": ms, "url": url})
+                   "error": err[:180], "ms": ms, "url": url, "ran_at": NOW_ISO if ran_at is None else ran_at})
     print(f"[{(status or ('ok' if ok else 'ERR'))[:4]:4}] {kind:9} {name}: {count} {err}", flush=True)
 
 
@@ -1313,16 +1313,28 @@ def run():
     max_board = SET.get("max_per_board", 150)
     fresh, carry_keys, dropped = [], set(), {}
     blocked = False
+    try:                      # when each source last really ran (new sources, and ones put off for time, run at once)
+        last_ran = {s["name"]: s.get("ran_at", "") for s in json.loads((DATA / "stats.json").read_text()).get("sources", [])}
+    except (OSError, ValueError, AttributeError):
+        last_ran = {}
+    started, budget_s = time.time(), SET.get("fetch_budget_s", 1260)
 
     for src in build_sources():
         if src.get("enabled") is False:
             health(src["name"], src["kind"], True, 0, src.get("off_reason", "switched off in sources.json"), status="off")
             continue
         never_ran = not any(p.get("source_key") == src["key"] for p in previous.values())
-        if not due(src) or (src.get("strict_schedule") and not never_ran and NOW.hour % int(src.get("every_hours", 1) or 1) != 0):
+        ran_before = bool(last_ran.get(src["name"]))
+        n = sum(1 for p in previous.values() if p.get("source_key") == src["key"])
+        if (not due(src) and ran_before) or (src.get("strict_schedule") and not never_ran and NOW.hour % int(src.get("every_hours", 1) or 1) != 0):
             carry_keys.add(src["key"])
-            n = sum(1 for p in previous.values() if p.get("source_key") == src["key"])
-            health(src["name"], src["kind"], True, n, f"runs every {src['every_hours']}h; kept {n} from the last run", status="scheduled")
+            health(src["name"], src["kind"], True, n, f"runs every {src['every_hours']}h; kept {n} from the last run", status="scheduled",
+                   ran_at=last_ran.get(src["name"], ""))
+            continue
+        if time.time() - started > budget_s:     # the run must finish and publish inside the job's time limit
+            carry_keys.add(src["key"])
+            health(src["name"], src["kind"], True, n, f"put off to the next run to keep this one inside its time limit; kept {n}",
+                   status="scheduled", ran_at="")
             continue
         if blocked:
             health(src["name"], src["kind"], False, 0, "skipped: network blocked", url=src.get("url", ""))
