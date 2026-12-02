@@ -104,10 +104,34 @@ class Profile:
                     self.terms.append((weight, term.strip(), _rx(term.strip())))
         self.countries = self.data.get("countries", {})
         self.categories = self.data.get("categories", {})
+        self.gate = self.data.get("gate") or {}
+        topics = [t for t in self.data.get("phd_topics", []) if t.strip()]
+        self.phd_rx = re.compile("|".join(_rx(t).pattern for t in topics), re.I) if topics else None
+
+    def relevant(self, item, score=None, title_hit=None):
+        """The gate: (keep, reason). Only applies when the profile has a 'gate' section."""
+        if not self.gate or not self.terms:
+            return True, ""
+        if score is None or title_hit is None:
+            score, _, title_hit = self.match(item)
+        if item.get("category") == "phd":
+            blob = item.get("title", "") + " " + (item.get("text") or item.get("summary") or "")[:400]
+            if self.phd_rx and not self.phd_rx.search(blob):
+                return False, "PhD topic outside your fields"
+        elif not title_hit:
+            return False, "job title doesn't match your profile"
+        if score is not None and score < self.gate.get("min_score", 0):
+            return False, "weak match for your profile"
+        return True, ""
 
     def score(self, item):
+        s, hits, _ = self.match(item)
+        return s, hits
+
+    def match(self, item):
+        """(score 0-100, matched terms, whether a positive term is in the title)."""
         if not self.terms:
-            return None, []
+            return None, [], True
         title, text = item.get("title", ""), (item.get("text") or item.get("summary") or "")[:4000]
         raw, hits, title_hit = 0, [], False
         for weight, term, rx in self.terms:
@@ -133,4 +157,4 @@ class Profile:
             s = min(s, 55)
         if raw <= 0:
             s = min(s, 15)
-        return int(max(0, min(100, round(s)))), hits[:6]
+        return int(max(0, min(100, round(s)))), hits[:6], title_hit

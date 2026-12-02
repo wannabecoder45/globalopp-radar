@@ -24,6 +24,11 @@ class Resp:
 
 
 ROUTES = {
+    "api.smartrecruiters.com/v1/companies/ReachPLC/postings/744000101": "sr_detail.json",
+    "api.smartrecruiters.com/v1/companies/ReachPLC/postings": "sr_list.json",
+    "careers.bbc.co.uk/services/rss/job/": "bbc.xml",
+    "journoresources.org.uk/journalism-jobs-internships": "journo.html",
+    "w4mpjobs.org/SearchJobs.aspx": "w4mp.html",
     "boards-api.greenhouse.io/v1/boards/stripe/": "gh_stripe.json",
     "boards-api.eu.greenhouse.io/v1/boards/financialtimes33/": "gh_ft.json",
     "api.lever.co/v0/postings/spotify": "lever_spotify.json",
@@ -65,6 +70,7 @@ def pipeline(tmp_path, monkeypatch):
     (root / "public" / "data").mkdir(parents=True)
     monkeypatch.setenv("GOR_ROOT", str(root))
     monkeypatch.setenv("GOR_SOURCES", str(FIX / "sources.json"))
+    monkeypatch.setenv("GOR_PROFILE", str(Path(__file__).resolve().parent / "profile_permissive.json"))   # no relevance gate
     for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY", "GOR_RUN_ALL"):
         monkeypatch.delenv(k, raising=False)
     for m in ("fetch_opportunities", "classifier", "geo", "scoring"):

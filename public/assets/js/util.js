@@ -7,12 +7,32 @@ export const emit = (name, detail) => document.dispatchEvent(new CustomEvent(nam
 export const on = (name, fn) => document.addEventListener(name, (e) => fn(e.detail));
 
 export const CAT = {
-  job: { label: "Sponsored job", plural: "Sponsored Jobs", color: "var(--c-job)" },
+  job: { label: "Job", plural: "Jobs", color: "var(--c-job)" },
   internship: { label: "Internship", plural: "Internships", color: "var(--c-internship)" },
   phd: { label: "Funded PhD", plural: "Funded PhDs", color: "var(--c-phd)" },
 };
 export const BADGE = { "Verified": "verified", "Likely": "likely", "Check Description": "check" };
 export const BADGE_ORDER = { "Verified": 0, "Likely": 1, "Check Description": 2 };
+// What each badge means, in plain words. Jobs and internships are about visa sponsorship; PhDs about funding.
+export const BADGE_LABEL = {
+  job: { "Verified": "Sponsorship stated", "Likely": "Sponsor employer", "Check Description": "Sponsorship not stated" },
+  phd: { "Verified": "Funding stated", "Likely": "Likely funded", "Check Description": "Funding unclear" },
+};
+export const BADGE_HELP = {
+  job: {
+    "Verified": "The advert itself says visa sponsorship is available, or the employer marked the role as sponsored on the job board.",
+    "Likely": "The employer holds a UK or Dutch sponsor licence, or has sponsored visas before, but this advert doesn't say whether this role is open to sponsorship. Ask before you apply.",
+    "Check Description": "The advert doesn't mention sponsorship and the employer isn't on the UK or Dutch sponsor register. Don't assume sponsorship.",
+  },
+  phd: {
+    "Verified": "The advert says the PhD is funded (stipend, fees or salary).",
+    "Likely": "A funder or studentship is named, or the country pays PhD candidates a salary, but the advert doesn't spell out the funding.",
+    "Check Description": "The advert doesn't say how the PhD is funded. Check before applying.",
+  },
+};
+const kind = (it) => (it.category === "phd" ? "phd" : "job");
+export const badgeLabel = (it) => BADGE_LABEL[kind(it)][it.badge] || it.badge;
+export const badgeHelp = (it) => BADGE_HELP[kind(it)][it.badge] || "";
 export const REGIONS = ["UK", "EU", "US", "Canada", "Asia-Pacific", "Remote", "Other"];
 export const FIELDS = ["Software & AI", "Data & Journalism", "Finance & Econ", "Policy & Think Tanks", "Biotech & Healthcare", "Academia & PhDs", "Design & Product"];
 

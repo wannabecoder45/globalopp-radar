@@ -179,10 +179,7 @@ def classify(item, source):
             signals.append(item.get("register_label") or "On a government sponsor register")
         elif source.get("sponsor_history"):
             item["badge"] = "Likely"
-            signals.append("Employer has a record of sponsoring visas")
-        elif re.search(r"universit|college|institute|research cent(re|er)", item.get("org", ""), re.I):
-            item["badge"] = "Likely"
-            signals.append("University or research employer")
+            signals.append("Employer has sponsored visas before")
         else:
             item["badge"] = "Check Description"
     if item.get("on_register") and item.get("badge") == "Verified":

@@ -178,6 +178,11 @@ def canonical(url):
     p = urlparse(url.strip())
     # drop tracking parameters only; ids such as ?ref=ENG422 or ?gh_jid=123 identify the listing
     q = [(k, v) for k, v in parse_qsl(p.query) if not re.match(r"(utm_|gh_src$|lever-(source|origin)|fbclid$|gclid$|mc_cid$|mc_eid$)", k, re.I)]
+    host = p.netloc.lower()
+    if host.endswith("indeed.com"):
+        q = [(k, v) for k, v in q if k == "jk"]
+    elif host.endswith("totaljobs.com"):
+        q = []
     return urlunparse(((p.scheme or "https").lower(), p.netloc.lower(), p.path.rstrip("/") or "/", "", urlencode(q), ""))
 
 
@@ -438,6 +443,89 @@ def fetch_jsearch(src):
     return f"https://{host}/search", out
 
 
+def fetch_smartrecruiters(src):
+    """SmartRecruiters public postings API (e.g. Reach plc), with each advert's text from its detail endpoint."""
+    base = f"https://api.smartrecruiters.com/v1/companies/{src['slug']}/postings"
+    rows = polite_get(base, params={"limit": 100}).json().get("content", [])
+    out = []
+    for j in rows[: src.get("max_items", SET.get("max_per_board", 150))]:
+        loc = j.get("location") or {}
+        where = loc.get("fullLocation") or ", ".join(x for x in (loc.get("city"), loc.get("region"), (loc.get("country") or "").upper()) if x)
+        if loc.get("remote"):
+            where += " (Remote)"
+        text, url = "", f"https://jobs.smartrecruiters.com/{src['slug']}/{j.get('id')}"
+        try:
+            dj = polite_get(j.get("ref") or f"{base}/{j.get('id')}").json()
+            secs = (dj.get("jobAd") or {}).get("sections") or {}
+            text = "\n\n".join(t for t in (text_of((secs.get(k) or {}).get("text", "")) for k in
+                                            ("jobDescription", "qualifications", "additionalInformation", "companyDescription")) if t)
+            url = dj.get("postingUrl") or url
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            pass
+        out.append(new_item(src, (j.get("name") or "").strip(), url, org=(j.get("company") or {}).get("name") or src["org"], location=where,
+                            text=text, posted=j.get("releasedDate"), team=(j.get("department") or {}).get("label", ""),
+                            default_country=(loc.get("country") or "").upper()))
+    return base, out
+
+
+def fetch_journoresources(src):
+    """Journo Resources' jobs and internships page: links read 'Title, Employer'."""
+    url = src["url"]
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows this page")
+    soup = BeautifulSoup(polite_get(url).text, "html.parser")
+    rx = re.compile(src["link_regex"], re.I)
+    out, seen = [], set()
+    for a in soup.find_all("a", href=True):
+        href = urljoin(url, a["href"]).split("#")[0]
+        text = " ".join(a.get_text(" ").split())
+        if not rx.search(href) or "," not in text or len(text) < 12 or text.lower().startswith(("read ", "apply")):
+            continue
+        key = canonical(href)
+        if key in seen:
+            continue
+        seen.add(key)
+        title, org = (x.strip() for x in text.rsplit(",", 1))
+        card = a.find_parent(["li", "article", "div", "p"])
+        ctx = text_of(str(card))[:800] if card else ""
+        out.append(new_item(src, title, href, org=org, text=ctx, default_country="GB"))
+    if not out:
+        raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    return url, out
+
+
+def fetch_w4mp(src):
+    """w4mpjobs.org: jobs in MPs' offices, parliament, campaigns and policy (schema.org microdata)."""
+    url = src["url"]
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows this page")
+    soup = BeautifulSoup(polite_get(url).text, "html.parser")
+    out = []
+    for t in soup.select('span[itemprop="title"]'):
+        box = t.find_parent("div")
+        a = box.find("a", href=True) if box else None
+        if not a:
+            continue
+        col = box.find_parent("div") or box
+        text = " ".join(col.get_text(" ").split())
+        org = box.find(attrs={"itemprop": "hiringOrganization"})
+        loc = re.search(r"Location:\s*(.+?)\s+Salary:", text)
+        sal = re.search(r"Salary:\s*(.+?)\s+Posted on", text)
+        posted = re.search(r"Posted on (\d{1,2} \w+ \d{4})", text)
+        closes = re.search(r"closes on (\d{1,2} \w+ \d{4})", text)
+        it = new_item(src, t.get_text(" ", strip=True), urljoin(url, a["href"]), org=org.get_text(" ", strip=True) if org else "",
+                      location=loc.group(1) if loc else "", text=text, posted=posted.group(1) if posted else "",
+                      salary=sal.group(1) if sal else "", default_country="GB")
+        if closes:
+            it["deadline"] = iso(closes.group(1))[:10]
+        out.append(it)
+    if not out:
+        raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    return url, out
+
+
 # ======================================================================== feeds and pages
 def fetch_feed(src):
     raw = polite_get(src["url"]).text
@@ -459,7 +547,12 @@ def fetch_feed(src):
             le = e.find("a:link", ns)
             link = le.get("href", "") if le is not None else ""
         text = text_of(e.findtext("c:encoded", namespaces=ns) or g("description") or g("summary") or g("content"))
-        it = new_item(src, g("title"), link, text=text, posted=g("pubDate") or g("published") or g("updated"), location=src.get("location", ""))
+        title, where = g("title"), src.get("location", "")
+        if src.get("title_location"):
+            m = re.match(r"^(.*\S)\s*\(([^()]+)\)\s*$", title)
+            if m:
+                title, where = m.group(1), ", ".join(m.group(2).split(", ")[:2])
+        it = new_item(src, title, link, text=text, posted=g("pubDate") or g("published") or g("updated"), location=where)
         m = re.search(r"closing date:?\s*(\d{1,2} \w{3,9} \d{4})", text, re.I)
         if m:
             it["deadline"] = iso(m.group(1))[:10]
@@ -526,6 +619,7 @@ def fetch_page(src):
 
 FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
+            "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
             "rss": fetch_feed, "page": fetch_page}
 
 
@@ -615,13 +709,16 @@ def normalise(item, src, registers):
     if not item["domain"]:
         item["domain"] = host_domain(item["url"]) if src["kind"] in ("rss", "page") else ""
     reg = registers.get(cc)
-    item["on_register"] = bool(reg and on_register(item["org"], reg))
+    item["on_register"] = bool(reg and on_register(src.get("register_name") or item["org"], reg))
     item["register_label"] = {"GB": "On the UK licensed sponsor register", "NL": "On the Dutch IND recognised sponsor register"}.get(cc, "")
     keep, why = classifier.classify(item, src)
     if not keep:
         return False, why
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
-    item["fit"], item["fit_terms"] = PROFILE.score(item)
+    item["fit"], item["fit_terms"], title_hit = PROFILE.match(item)
+    keep, why = PROFILE.relevant(item, item["fit"], title_hit)
+    if not keep:
+        return False, why
     item["id"] = make_id(item["url"] or "", item["title"], item["org"])
     item["summary"] = one_line(item["text"], 240)
     return True, ""
@@ -636,7 +733,7 @@ def build_sources():
     for s in CFG.get("feeds", []):
         out.append(dict(s, key="feed-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="rss"))
     for s in CFG.get("pages", []):
-        out.append(dict(s, key="page-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="page"))
+        out.append(dict(s, key="page-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind=s.get("parser", "page")))
     return out
 
 
@@ -676,7 +773,7 @@ def run():
                 if not keep:
                     dropped[why] = dropped.get(why, 0) + 1
                     continue
-                if kept_here >= max_board:
+                if kept_here >= src.get("max_items", max_board):
                     dropped["over per-source cap"] = dropped.get("over per-source cap", 0) + 1
                     continue
                 fresh.append(it)
@@ -717,7 +814,7 @@ def run():
             items.append(p)
         # board/API listings missing from a successful fetch were closed by the employer: dropped
 
-    rescore_carried(items)
+    items = rescore_carried(items, dropped)
 
     cutoff = (NOW - dt.timedelta(days=SET.get("prune_days", 30))).isoformat(timespec="seconds").replace("+00:00", "Z")
     today = NOW.strftime("%Y-%m-%d")
@@ -737,11 +834,12 @@ def run():
     return 0
 
 
-def rescore_carried(items):
-    """Listings carried over from earlier runs get today's profile score and visa check, using their stored description."""
-    shards = {}
+def rescore_carried(items, dropped):
+    """Listings carried over from earlier runs get today's profile score, gate and visa check, using their stored description."""
+    shards, kept = {}, []
     for it in items:
         if "text" in it:           # fetched this run: already scored in normalise()
+            kept.append(it)
             continue
         key = it.get("source_key", "")
         if key not in shards:
@@ -752,7 +850,14 @@ def rescore_carried(items):
                 shards[key] = {}
         text = (shards[key].get(it["id"]) or {}).get("text") or it.get("summary", "")
         it["visa_pay"] = scoring.visa_pay(it, SET.get("visa_rules", {}))
-        it["fit"], it["fit_terms"] = PROFILE.score(dict(it, text=text))
+        probe = dict(it, text=text)
+        it["fit"], it["fit_terms"], title_hit = PROFILE.match(probe)
+        ok, why = PROFILE.relevant(probe, it["fit"], title_hit)
+        if ok:
+            kept.append(it)
+        else:
+            dropped[why] = dropped.get(why, 0) + 1
+    return kept
 
 
 PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "field", "location", "country", "region", "remote", "badge", "signals",
