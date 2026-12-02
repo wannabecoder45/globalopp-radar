@@ -496,7 +496,7 @@ def test_watchlist_and_archive(pipeline, monkeypatch):
     visa = w["visa"][0]
     assert visa["updated_at"] and visa["note"] == "Updated salary thresholds." and visa["url"] == "https://www.gov.uk/skilled-worker-visa"
     prog = w["programmes"][0]
-    assert prog["status"] == "open" and "Applications are now open" in prog["evidence"] and prog["changed_at"] == ""
+    assert prog["status"] == "open" and "deadline for applications is 15 January" in prog["evidence"] and prog["changed_at"] == ""
     # next day: the programme closes, and Spotify's board drops its listings
     closed = "<html><body><h1>Example Fellowship</h1><p>Applications have now closed. The next round opens in September.</p></body></html>"
     monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"fellowship.example.org/apply": closed, "api.lever.co/v0/postings/spotify": "[]"}))
@@ -556,7 +556,7 @@ def test_programme_pages_listings_hours_and_collapse(pipeline, monkeypatch):
     items = {i["title"]: i for i in json.loads((pipeline.DATA / "opportunities.json").read_text())["items"]}
     f = items["Example Fellowship"]
     assert f["category"] == "fellowship" and f["badge"] == "Verified" and f["source_key"].startswith("prog-") and f["intl"]
-    assert "Applications are now open" in f["evidence"]
+    assert "deadline for applications is 15 January" in f["evidence"]
     court = items["Court Reporter"]
     assert court["also"] == 1 and {v["location"] for v in court["variants"]} == {"Leeds", "Birmingham"}
     intern = items["Editorial Intern"]
@@ -617,3 +617,31 @@ def test_company_career_sites(pipeline):
     b = items["2027 Summer News Internship"]
     assert b["org"] == "Bloomberg" and b["also"] == 1 and {v["location"] for v in b["variants"]} == {"London, United Kingdom", "New York, New York, United States of America"}
     assert pipeline.wd_posted("Posted 3 Days Ago") < pipeline.wd_posted("Posted Today")
+
+
+def test_links_and_repeats(pipeline):
+    assert not pipeline.deep_link("https://www.surrey.ac.uk/") and not pipeline.deep_link("https://www.surrey.ac.uk/postgraduate")
+    assert pipeline.deep_link("https://www.surrey.ac.uk/fees-and-funding/studentships/ai-and-society-phd")
+    assert pipeline.deep_link("https://www.businessinsider.com/work-at-business-insider?gh_jid=123")
+    assert pipeline.title_key("Broadcast and Media Systems Technical Operator Apprenticeship - Level 3 - Belfast") == \
+        pipeline.title_key("Broadcast and Media Systems Technical Operator Apprenticeship - Level 3 - Inverness - Gaelic")
+    mk = lambda t, org, url, loc: {"id": url, "title": t, "org": org, "url": url, "location": loc, "badge": "Likely", "fit": 50}
+    out = pipeline.collapse([mk("FT Sir Samuel Brittan Fellowship", "Financial Times", "https://www.journoresources.org.uk/job/x/", "London"),
+                             mk("Sir Samuel Brittan Fellowship", "Financial Times", "https://journoresources.org.uk/job/x", "London"),
+                             mk("Local News Multimedia Journalist (MMJ)", "Hearst", "https://h.example/1", "Greenville, SC"),
+                             mk("Local News Multimedia Journalist", "Hearst", "https://h.example/2", "Westbrook, ME")], {})
+    assert len(out) == 2
+
+
+def test_remote_anywhere_walled_links_and_programmes(pipeline):
+    assert geo.parse_location("Anywhere (Remote)", "GB")[0] == ""            # not tied to the board's country
+    assert geo.parse_location("Work from home", "GB")[0] == "GB"              # a UK board's home-based role stays UK
+    j = {"job_apply_link": "https://uk.bebee.com/job/123", "job_apply_is_direct": False,
+         "apply_options": [{"publisher": "beBee", "apply_link": "https://uk.bebee.com/job/123", "is_direct": False},
+                           {"publisher": "LinkedIn", "apply_link": "https://www.linkedin.com/jobs/view/456", "is_direct": False}]}
+    assert pipeline.jsearch_link(j) == "https://www.linkedin.com/jobs/view/456"
+    assert pipeline.jsearch_link({"job_apply_link": "https://uk.bebee.com/job/1", "apply_options": []}) == ""
+    it = {"title": "Journalism, Publishing, & Media Internships", "org": "targetjobs UK",
+          "text": "Through our international journalism internships you will learn... apply to our award-winning internship program today."}
+    classifier.classify(it, {})
+    assert it["spam"]

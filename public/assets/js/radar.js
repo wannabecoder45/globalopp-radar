@@ -136,7 +136,7 @@ function rowHTML(it) {
   const isNew = lastSeenCutoff && Date.parse(it.first_seen_at) > lastSeenCutoff;
   const saved = tracker.has(it.id);
   const time = it.posted_at || it.first_seen_at;
-  const place = `${flag(it.country)} ${esc(it.location || it.country || (it.remote ? "Remote" : "Location not stated"))}${it.remote && !/remote/i.test(it.location || "") ? " · Remote" : ""}`;
+  const place = `${it.country ? flag(it.country) + " " : it.remote ? "🌐 " : ""}${esc(it.location || it.country || (it.remote ? "Remote" : "Location not stated"))}${it.remote && !/remote/i.test(it.location || "") ? " · Remote" : ""}`;
   return `<article class="row" role="listitem" data-id="${esc(it.id)}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
     <div class="av" aria-hidden="true">${esc(initials(it.org))}</div>
     <div class="main"><h3>${esc(it.title)}</h3>
@@ -182,8 +182,8 @@ function checks(name, values, counts, selected, label = (v) => v, hideZero = fal
 const radios = (name, opts, cur) => Object.entries(opts).map(([k, [l]]) => `<label class="opt"><input type="radio" name="${name}" value="${k}" ${cur === k ? "checked" : ""}><span>${l}</span></label>`).join("");
 
 function renderFacets() {
-  $("#fLoc").innerHTML = checks("loc", LOC, facetCounts(state.items, "loc", locs), F.loc, (v) => v, true);
-  $("#fRole").innerHTML = checks("role", ROLES, facetCounts(state.items, "roles", roleOf), F.roles, (v) => v, true);
+  $("#fLoc").innerHTML = checks("loc", LOC, facetCounts(state.items, "loc", locs), F.loc);
+  $("#fRole").innerHTML = checks("role", ROLES, facetCounts(state.items, "roles", roleOf), F.roles);
   const hc = facetCounts(state.items, "hours", (it) => it.hours?.status);
   $("#fHours").innerHTML = checks("hours", Object.keys(HOURS), hc, F.hours, (v) => HOURS[v]);
   $("#fsHours").hidden = !Object.values(hc).some(Boolean) && !F.hours.length;

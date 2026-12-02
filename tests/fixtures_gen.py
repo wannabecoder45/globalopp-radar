@@ -1,6 +1,8 @@
 """Writes the simulated source responses with dates relative to now, so tests never go stale."""
 import datetime as dt
 import json
+import datetime as _dt
+NOW = _dt.datetime.now(_dt.timezone.utc)
 from pathlib import Path
 
 
@@ -147,7 +149,8 @@ def write(dest: Path):
             f"<div class='jobadvertdetailbox'>Location: London Salary: £30,000 - £34,000 Posted on {dlong(1)}, closes on {dlong(-20)}</div></div></body></html>")
     govuk = {"title": "Skilled Worker visa", "public_updated_at": d(3),
              "details": {"change_history": [{"public_timestamp": d(3), "note": "Updated salary thresholds."}]}}
-    prog_open = ("<html><body><h1>Example Fellowship</h1><p>Applications are now open until 15 January. Apply now.</p>"
+    prog_open = ("<html><body><h1>Example Fellowship</h1><p>Applications are now open. Apply now.</p>"
+                 f"<p>The deadline for applications is 15 January {NOW.year + 1}.</p>"
                  "<p>Fellows receive a stipend of £2,000 a month. The fellowship is supported by the Example Foundation and is open to "
                  "journalists from around the world.</p></body></html>")
     watchlist = {"every_hours": 24,

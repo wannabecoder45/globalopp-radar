@@ -173,6 +173,25 @@ def one_line(t, n):
     return t if len(t) <= n else t[: n - 1].rsplit(" ", 1)[0] + "…"
 
 
+GENERIC_PATHS = {"", "jobs", "job", "careers", "career", "vacancies", "vacancy", "postgraduate", "research", "phd", "phds", "study",
+                 "opportunities", "work-with-us", "join-us", "en", "en-gb", "home", "index.html", "index.php", "apply", "about", "funding"}
+ID_PARAM = re.compile(r"(^|&)(gh_jid|jobid|job_id|jobId|id|ref|jk|vacancy|vacancyid|req|reqid|requisition|jid|pid)=", re.I)
+
+
+def deep_link(url):
+    """True when the link points at one opening (a path below the site's job index, or an id parameter), not a homepage."""
+    try:
+        p = urlparse(url or "")
+    except ValueError:
+        return False
+    if not p.netloc:
+        return False
+    if ID_PARAM.search(p.query or ""):
+        return True
+    segs = [s for s in (p.path or "").split("/") if s]
+    return bool(segs) and not (len(segs) == 1 and segs[0].lower() in GENERIC_PATHS)
+
+
 def canonical(url):
     if not url:
         return ""
@@ -440,6 +459,33 @@ def fetch_jooble(src):
     return f"https://{host}/api/", out
 
 
+# Aggregators that copy adverts and hide them behind a sign-up wall (beBee showed a "targetjobs" internship this way).
+WALLED = re.compile(r"bebee\.|jooble\.|talent\.com|jobrapido\.|jora\.com|careerjet\.|learn4good\.|jobilize\.|recruit\.net|jobsora\.|"
+                    r"whatjobs\.|adzuna\.|jobleads\.|joblift\.|trabajo\.org|simplyhired\.|ziprecruiter\.|jobtome\.|jobisjob\.|neuvoo\.|"
+                    r"getwork\.|jobcase\.|monster\.|tarta\.ai|lensa\.|grabjobs\.|jobgether\.|hiringcafe\.|bandana\.", re.I)
+TRUSTED = re.compile(r"linkedin\.com|indeed\.|glassdoor\.|reed\.co\.uk|totaljobs\.|guardian|jobs\.ac\.uk|greenhouse\.io|lever\.co|ashbyhq\.|"
+                     r"workable\.|myworkdayjobs\.|smartrecruiters\.|icims\.|successfactors|taleo\.|teamtailor\.|recruitee\.|bamboohr\.|"
+                     r"pinpointhq\.|careers\.|jobs\.", re.I)
+
+
+def jsearch_link(j):
+    """The best link for a Google for Jobs result: the employer's own page, then a trusted board, never a walled aggregator."""
+    opts = [o for o in (j.get("apply_options") or []) if isinstance(o, dict) and o.get("apply_link")]
+    main = j.get("job_apply_link") or ""
+    if main and j.get("job_apply_is_direct") and not WALLED.search(main):
+        return main
+    for o in opts:
+        if o.get("is_direct") and not WALLED.search(o["apply_link"]):
+            return o["apply_link"]
+    for link in [main] + [o["apply_link"] for o in opts]:
+        if link and TRUSTED.search(link) and not WALLED.search(link):
+            return link
+    for link in [main] + [o["apply_link"] for o in opts]:
+        if link and not WALLED.search(link):
+            return link
+    return ""
+
+
 def fetch_jsearch(src):
     """JSearch on RapidAPI (Google for Jobs results). The free plan allows about 200 requests a month."""
     key = os.getenv("RAPIDAPI_KEY")
@@ -479,7 +525,10 @@ def fetch_jsearch(src):
             loc = j.get("job_location") or ", ".join(x for x in (j.get("job_city"), j.get("job_state"), j.get("job_country")) if x)
             if j.get("job_is_remote"):
                 loc += " (Remote)"
-            out.append(new_item(src, j.get("job_title"), j.get("job_apply_link") or j.get("job_google_link"), org=j.get("employer_name", ""),
+            link = jsearch_link(j)
+            if not link:
+                continue          # only reachable through a registration-walled aggregator
+            out.append(new_item(src, j.get("job_title"), link, org=j.get("employer_name", ""),
                                 location=loc, text=j.get("job_description", ""), posted=j.get("job_posted_at_datetime_utc") or j.get("job_posted_at_timestamp"),
                                 salary=sal, team=j.get("job_publisher", ""), default_country=cc))
     if errors == len(queries):
@@ -724,7 +773,7 @@ def programme_status(text):
         rec["status"] = "upcoming" if not_yet else "open"
         rec["evidence"] = evidence_of(text, future[0][1])
     elif o and not c and not past:
-        rec["status"] = "open"
+        rec["status"] = "unknown"       # 'apply now' with no date is often a stale page: never shown as open
         rec["evidence"] = evidence_of(text, o)
     elif (c and not o) or (past and not o):
         rec["status"] = "upcoming" if op else "closed"
@@ -755,7 +804,7 @@ def fetch_programmes(src):
             failed += 1
             continue
         st = programme_status(text)
-        if st["status"] != "open":
+        if st["status"] != "open" or not st["deadline"]:      # listed only with a future deadline read from the page
             continue
         it = new_item(src, e.get("title") or e["name"], e["url"], org=e.get("org", ""), location=e.get("location", ""),
                       text=(e.get("why", "") + "\n" + text)[:6000], default_country=e.get("country", ""),
@@ -1033,6 +1082,8 @@ REMOTE_TEXT_RX = re.compile(r"\b(fully remote|remote[- ]first|100% remote|work(i
 def normalise(item, src, registers):
     cc, region, remote = geo.parse_location(item["location"], item.pop("default_country", "") or src.get("country", ""))
     remote = remote or bool(REMOTE_TEXT_RX.search((item.get("text") or "")[:2500]))
+    if not src["key"].startswith("prog-") and not deep_link(item.get("url")):
+        return False, "link goes to a homepage, not the opening"
     item.update({"country": cc, "region": region, "remote": remote})
     if not item["domain"]:
         item["domain"] = host_domain(item["url"]) if src["kind"] in ("rss", "page") else ""
@@ -1188,25 +1239,77 @@ CLOSED_RX = re.compile(r"applications? (are |is |have )?(now )?(closed|close[sd]
 BADGE_RANK = {"Verified": 0, "Likely": 1, "Check Description": 2}
 
 
+PLACE_TAIL = re.compile(r"\s+[-–|]\s+.*$|\s*\((?=[^)]*(,|\b(19|20)\d\d\b|summer|winter|spring|autumn|remote|london|new york)).*?\)\s*", re.I)
+QUALIFIERS = re.compile(r"\b(19|20)\d\d\b|\b(summer|winter|spring|autumn|fall)\b|\blevel \d\b|\bscqf \d+\b|\bfixed[- ]term\b|\bmaternity cover\b", re.I)
+
+
+def title_key(title):
+    t = PLACE_TAIL.sub(" ", title or "")
+    t = QUALIFIERS.sub(" ", t)
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", t.lower())).strip()
+
+
+def link_key(url):
+    p = urlparse(url or "")
+    return (p.netloc.lower().removeprefix("www."), (p.path or "/").rstrip("/").lower(), p.query)
+
+
 def collapse(items, dropped):
-    """One listing per role: the same title at the same organisation in several towns (Reach 'Reporter' x 6, a recruiter's
-    copy-paste adverts) becomes one row that lists every place and link."""
-    groups, order = {}, []
-    for it in items:
+    """One row per opening: the same role at the same organisation posted in several places (Reach 'Reporter' x 6, BBC
+    apprenticeships by city), the same link from two sources, or one title that contains the other ('FT Sir Samuel
+    Brittan Fellowship' / 'Sir Samuel Brittan Fellowship') become one row that lists every place and link."""
+    parent = list(range(len(items)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(i, j):
+        parent[find(i)] = find(j)
+
+    by_key, by_link, by_org = {}, {}, {}
+    for i, it in enumerate(items):
         org = norm_org(it.get("org", ""))
-        k = (re.sub(r"\W+", " ", it["title"].lower()).strip(), org) if org else (it["id"], "")
-        if k not in groups:
-            groups[k] = []
-            order.append(k)
-        groups[k].append(it)
+        tk = title_key(it["title"])
+        if org and tk:
+            if (tk, org) in by_key:
+                union(i, by_key[(tk, org)])
+            else:
+                by_key[(tk, org)] = i
+            by_org.setdefault(org, []).append((i, set(tk.split())))
+        lk = link_key(it.get("url"))
+        if lk[1] not in ("", "/"):
+            if lk in by_link:
+                union(i, by_link[lk])
+            else:
+                by_link[lk] = i
+    for org, lst in by_org.items():
+        if len(lst) > 60:
+            continue
+        for a in range(len(lst)):
+            for b in range(a + 1, len(lst)):
+                (i, wi), (j, wj) = lst[a], lst[b]
+                small, big = (wi, wj) if len(wi) <= len(wj) else (wj, wi)
+                if len(small) >= 3 and small <= big:
+                    union(i, j)
+    groups, order = {}, []
+    for i, it in enumerate(items):
+        r = find(i)
+        if r not in groups:
+            groups[r] = []
+            order.append(r)
+        groups[r].append(it)
     out = []
-    for k in order:
-        g = groups[k]
+    for r in order:
+        g = groups[r]
         for x in g:
             x.pop("variants", None)
             x.pop("also", None)
         if len(g) > 1:
-            g.sort(key=lambda x: (BADGE_RANK.get(x.get("badge"), 3), -(x.get("fit") or 0), x.get("posted_at") or ""))
+            g.sort(key=lambda x: (BADGE_RANK.get(x.get("badge"), 3), not x.get("source_key", "").startswith("prog-"),
+                                  -(x.get("fit") or 0), x.get("posted_at") or ""))
             rep, seen = g[0], set()
             rep["variants"] = []
             for x in g:
@@ -1215,9 +1318,11 @@ def collapse(items, dropped):
                     seen.add((where, x["url"]))
                     rep["variants"].append({"location": where, "url": x["url"]})
             rep["variants"] = rep["variants"][:15]
-            rep["also"] = len(g) - 1
-            dropped["same role in another place"] = dropped.get("same role in another place", 0) + len(g) - 1
-            g = [rep]
+            rep["also"] = len(rep["variants"]) - 1
+            if not rep["also"]:
+                rep.pop("variants")
+                rep.pop("also")
+            dropped["same opening listed twice"] = dropped.get("same opening listed twice", 0) + len(g) - 1
         out.append(g[0])
     return out
 

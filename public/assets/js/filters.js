@@ -17,9 +17,11 @@ export const WHO = {
 };
 
 export const LOC = ["UK", "Netherlands", "Ireland", "Rest of Europe", "US & Canada", "Asia-Pacific", "Rest of world", "Remote", "Not specified"];
+// "Remote" means remote work someone living in the UK can do: not a US-only or Asia-only remote role.
+export const remoteOk = (it) => !!it.remote && (!it.country || it.country === "GB" || it.region === "EU");
 export function locs(it) {
   const out = [];
-  if (it.remote) out.push("Remote");
+  if (remoteOk(it)) out.push("Remote");
   const cc = it.country, r = it.region;
   if (cc === "GB") out.push("UK");
   else if (cc === "NL") out.push("Netherlands");
@@ -28,7 +30,7 @@ export function locs(it) {
   else if (r === "US" || r === "Canada") out.push("US & Canada");
   else if (r === "Asia-Pacific") out.push("Asia-Pacific");
   else if (r === "Other") out.push("Rest of world");
-  else if (!it.remote) out.push("Not specified");
+  else if (!remoteOk(it)) out.push("Not specified");
   return out;
 }
 export const ROLES = ["Journalism", "Comms & policy", "Data & research", "Academia & PhDs", "Tech & AI", "Other"];
