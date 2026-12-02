@@ -58,10 +58,10 @@ def write(dest: Path):
     secs = lambda days: int((now - dt.timedelta(days=days)).timestamp())
     dmy = lambda days: (now - dt.timedelta(days=days)).strftime("%d/%m/%Y")
     arbeitnow = {"data": [
-        {"slug": "data-analyst-adyen", "company_name": "Adyen N.V.", "title": "Data Analyst, Payments Insights", "location": "Amsterdam",
+        {"slug": "data-analyst-adyen", "visa_sponsorship": True, "company_name": "Adyen N.V.", "title": "Data Analyst, Payments Insights", "location": "Amsterdam",
          "remote": False, "tags": ["data", "analytics"], "job_types": ["full time"], "url": "https://www.arbeitnow.com/jobs/companies/adyen/data-analyst-1",
          "description": "<p>Analyse payments data with Python and SQL and present findings to product teams.</p>", "created_at": secs(1)},
-        {"slug": "investigative-reporter", "company_name": "Correctiv Media", "title": "Investigative Reporter (English)", "location": "Berlin",
+        {"slug": "investigative-reporter", "visa_sponsorship": True, "company_name": "Correctiv Media", "title": "Investigative Reporter (English)", "location": "Berlin",
          "remote": False, "tags": ["journalism"], "job_types": ["full time"], "url": "https://www.arbeitnow.com/jobs/companies/correctiv/investigative-reporter-2",
          "description": "<p>Join our investigations desk. You will use data analysis and OSINT to find stories.</p>", "created_at": secs(2)},
         {"slug": "warehouse", "company_name": "Lager GmbH", "title": "Warehouse Operative", "location": "Hamburg", "remote": False, "tags": [],
@@ -92,10 +92,10 @@ def write(dest: Path):
          "maximumSalary": 25000.0, "currency": "GBP", "expirationDate": dmy(3), "date": dmy(10),
          "jobDescription": "Closed advert.", "jobUrl": "https://www.reed.co.uk/jobs/editorial-assistant/2"}]}
     arbeitnow_uk = {"data": [
-        {"slug": "graduate-data-analyst", "company_name": "Monzo", "title": "Graduate Data Analyst", "location": "Cardiff",
+        {"slug": "graduate-data-analyst", "visa_sponsorship": True, "company_name": "Monzo", "title": "Graduate Data Analyst", "location": "Cardiff",
          "remote": False, "tags": ["data"], "job_types": ["full time"], "url": "https://www.arbeitnow.co.uk/jobs/companies/monzo/graduate-data-analyst-7",
          "description": "<p>Turn data into decisions using SQL and Python.</p>", "created_at": secs(1)},
-        {"slug": "research-engineer", "company_name": "Wayve", "title": "Research Engineer, Simulation", "location": "London, United Kingdom",
+        {"slug": "research-engineer", "visa_sponsorship": True, "company_name": "Wayve", "title": "Research Engineer, Simulation", "location": "London, United Kingdom",
          "remote": False, "tags": ["ml"], "job_types": ["full time"], "url": "https://www.arbeitnow.co.uk/jobs/companies/wayve/research-engineer-8",
          "description": "<p>Build simulation tools.</p>", "created_at": secs(2)}],
         "links": {"next": None}}
