@@ -73,7 +73,7 @@ jobs:
             echo "No changes this hour"
           else
             git commit -m "data: hourly sync $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git pull --rebase --autostash origin main
+            git pull --rebase --autostash -X theirs origin main   # two runs racing: keep this run's newer data
             git push
           fi
 

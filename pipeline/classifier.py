@@ -32,6 +32,10 @@ FUNDING_STRONG = [
     r"fully[- ]funded", r"\bstipend\b", r"tuition (fee )?waiver", r"(tuition )?fees? (are |will be )?(covered|paid|waived)",
     r"marie (sk[lł]odowska-)?curie", r"\bmsca\b", r"salary scale", r"(gross )?(monthly )?salary of", r"employment contract",
     r"\bsalaried\b", r"tax[- ]free", r"[£€$]\s?\d{1,3}(,\d{3})+\s*(per (annum|year|month)|a year|a month|p\.?a\.?)",
+    # Nordic and Dutch doctoral posts are jobs: the advert describes the employment and the pay scale
+    r"employment as (a )?(doctoral|phd) (student|candidate)", r"(doctoral|phd) (student|candidate)s? (are|is) employed", r"fixed[- ]term (employment|position) of (four|4)",
+    r"salary (is |will be )?(set|placed|determined|according to)", r"placed on the salary (scale|ladder)", r"monthly salary", r"(doctoral|phd) salary scale",
+    r"research fellow(ship)? \(stipendiat\)|\bstipendiat\b", r"(TV-L|TVöD) E ?13",
 ]
 FUNDING_WEAK = [
     r"\bfunded\b", r"studentship", r"scholarship", r"\bbursary\b", r"\bfellowship\b", r"\bukri\b", r"\besrc\b", r"\bepsrc\b",

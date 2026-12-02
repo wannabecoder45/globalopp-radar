@@ -851,16 +851,28 @@ def fetch_workday(src):
     uses. Every posting is listed; the full advert is read for roles whose title fits the profile."""
     host, tenant, site = src["host"], src["tenant"], src["site"]
     api = f"https://{host}/wday/cxs/{tenant}/{site}"
-    rows, offset, total = [], 0, None
-    while offset < src.get("max_jobs", 2500):
-        data = polite_post(f"{api}/jobs", json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": src.get("search", "")}).json()
-        if total is None:
-            total = data.get("total") or 0          # Workday only reports the total on the first page
-        page = data.get("jobPostings") or []
-        rows += page
-        offset += 20
-        if not page or offset >= total:
-            break
+    hdrs = {"Accept": "application/json", "Content-Type": "application/json", "Accept-Language": "en-GB,en;q=0.8"}
+    try:
+        polite_get(f"https://{host}/{site}")          # the careers page sets the session cookies the JSON API expects
+    except requests.exceptions.ProxyError:
+        raise
+    except Exception:
+        pass
+    rows, seen_paths, total = [], set(), 0
+    for search in src.get("searches", [src.get("search", "")]):     # big employers: one search per keyword
+        offset, found = 0, None
+        while offset < src.get("max_jobs", 2500):
+            data = polite_post(f"{api}/jobs", headers=hdrs,
+                               json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": search}).json()
+            if found is None:
+                found = data.get("total") or 0       # Workday only reports the total on the first page
+                total += found
+            page = data.get("jobPostings") or []
+            rows += [p for p in page if p.get("externalPath") not in seen_paths]
+            seen_paths.update(p.get("externalPath") for p in page)
+            offset += 20
+            if not page or offset >= found:
+                break
     out, budget = [], src.get("detail_limit", 120)
     for p in rows:
         title, path = p.get("title") or "", p.get("externalPath") or ""
@@ -872,7 +884,7 @@ def fetch_workday(src):
         if budget > 0 and worth_reading(title):
             budget -= 1
             try:
-                info = polite_get(f"{api}{path}").json().get("jobPostingInfo") or {}
+                info = polite_get(f"{api}{path}", headers=hdrs).json().get("jobPostingInfo") or {}
                 it["text"] = text_of(info.get("jobDescription") or "")
                 it["location"] = one_line(info.get("location") or it["location"], 120) + (" (Remote)" if "remote" in str(info.get("remoteType") or "").lower() else "")
             except requests.exceptions.ProxyError:
@@ -882,6 +894,7 @@ def fetch_workday(src):
         out.append(it)
     if total and not out:
         raise RuntimeError("the site reported jobs but none could be read")
+    src["_diag"] = f"listed {len(rows)} of {total} postings"
     return f"https://{host}/{site}", out
 
 
@@ -922,6 +935,7 @@ def fetch_avature(src):
                 pass
     if not out:
         raise RuntimeError("search pages loaded but no jobs were found: the layout may have changed")
+    src["_diag"] = f"listed {len(out)} postings"
     return f"{base}/SearchJobs/", out
 
 
@@ -1104,7 +1118,7 @@ def run():
                     continue
                 fresh.append(it)
                 kept_here += 1
-            health(src["name"], src["kind"], True, kept_here, ms=int((time.time() - t) * 1000), url=url)
+            health(src["name"], src["kind"], True, kept_here, src.pop("_diag", ""), ms=int((time.time() - t) * 1000), url=url)
         except NotConfigured as e:     # optional source without a key
             health(src["name"], src["kind"], True, 0, str(e), status="disabled")
         except requests.exceptions.ProxyError as e:

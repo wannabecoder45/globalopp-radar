@@ -1,5 +1,5 @@
 {
- "_readme": "Edit this file to add or remove sources. ats: companies' public job boards (find the slug in the careers page address, e.g. job-boards.greenhouse.io/stripe -> stripe). sponsor_history: true only for employers with a public record of sponsoring work visas. apis: job-search APIs (type remote: remote-work boards, internships only); Reed, Jooble and JSearch need free keys stored as GitHub secrets; Adzuna is switched off because it now needs a paid plan (see README); every_hours limits calls to stay inside free quotas. sites: company career sites read directly (Workday: host, tenant, site from the careers address; Avature: base address). feeds: RSS/Atom. pages: public listing pages, read politely (robots.txt respected). settings.visa_rules: update when thresholds change.",
+ "_readme": "Edit this file to add or remove sources. ats: companies' public job boards (find the slug in the careers page address, e.g. job-boards.greenhouse.io/stripe -> stripe). sponsor_history: true only for employers with a public record of sponsoring work visas. apis: job-search APIs (type remote: remote-work boards, internships only); Reed, Jooble and JSearch need free keys stored as GitHub secrets; Adzuna is switched off because it now needs a paid plan (see README); every_hours limits calls to stay inside free quotas. sites: company career sites read directly (Workday: host, tenant, site from the careers address; Avature: base address). feeds: RSS/Atom. pages: public listing pages, read politely (robots.txt respected). settings.visa_rules: update when thresholds change. Swedish universities post on Varbi (each has an RSS feed at {code}.varbi.com/what:rssfeed/); Swedish PhD students are salaried employees.",
  "user_agent": "GlobalOppRadar/1.0 (personal opportunity tracker; respects robots.txt)",
  "settings": {
   "max_per_board": 150,
@@ -658,6 +658,141 @@
    "field": "Data & Journalism",
    "country": "",
    "domain": "bbc.co.uk"
+  },
+  {
+   "name": "Lund University vacancies (Varbi)",
+   "url": "https://lu.varbi.com/what:rssfeed/",
+   "org": "Lund University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Uppsala University vacancies (Varbi)",
+   "url": "https://uu.varbi.com/what:rssfeed/",
+   "org": "Uppsala University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Stockholm University vacancies (Varbi)",
+   "url": "https://su.varbi.com/what:rssfeed/",
+   "org": "Stockholm University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Linköping University vacancies (Varbi)",
+   "url": "https://liu.varbi.com/what:rssfeed/",
+   "org": "Linköping University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Umeå University vacancies (Varbi)",
+   "url": "https://umu.varbi.com/what:rssfeed/",
+   "org": "Umeå University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "KTH Royal Institute of Technology vacancies (Varbi)",
+   "url": "https://kth.varbi.com/what:rssfeed/",
+   "org": "KTH Royal Institute of Technology",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Chalmers University of Technology vacancies (Varbi)",
+   "url": "https://chalmers.varbi.com/what:rssfeed/",
+   "org": "Chalmers University of Technology",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Malmö University vacancies (Varbi)",
+   "url": "https://mau.varbi.com/what:rssfeed/",
+   "org": "Malmö University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Linnaeus University vacancies (Varbi)",
+   "url": "https://lnu.varbi.com/what:rssfeed/",
+   "org": "Linnaeus University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Örebro University vacancies (Varbi)",
+   "url": "https://oru.varbi.com/what:rssfeed/",
+   "org": "Örebro University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Karlstad University vacancies (Varbi)",
+   "url": "https://kau.varbi.com/what:rssfeed/",
+   "org": "Karlstad University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Mid Sweden University vacancies (Varbi)",
+   "url": "https://miun.varbi.com/what:rssfeed/",
+   "org": "Mid Sweden University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Södertörn University vacancies (Varbi)",
+   "url": "https://sh.varbi.com/what:rssfeed/",
+   "org": "Södertörn University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Jönköping University vacancies (Varbi)",
+   "url": "https://ju.varbi.com/what:rssfeed/",
+   "org": "Jönköping University",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Karolinska Institutet vacancies (Varbi)",
+   "url": "https://ki.varbi.com/what:rssfeed/",
+   "org": "Karolinska Institutet",
+   "country": "SE",
+   "category": "phd",
+   "salaried": true,
+   "every_hours": 12
   }
  ],
  "pages": [
@@ -1012,6 +1147,31 @@
     "Bloomberg Finance"
    ],
    "_note": "Bloomberg's 2027 Summer News Internships and newsroom jobs. robots.txt allows /careers."
+  },
+  {
+   "name": "CNN / Warner Bros. Discovery careers (Workday)",
+   "type": "workday",
+   "org": "CNN (Warner Bros. Discovery)",
+   "host": "warnerbros.wd5.myworkdayjobs.com",
+   "tenant": "warnerbros",
+   "site": "global",
+   "searches": [
+    "intern",
+    "CNN",
+    "news",
+    "journalist",
+    "producer",
+    "editor",
+    "research"
+   ],
+   "max_jobs": 300,
+   "every_hours": 6,
+   "register_name": [
+    "Warner Bros. Discovery",
+    "Turner Broadcasting System Europe",
+    "Cable News International"
+   ],
+   "_note": "Includes the CNN London internships (news desk, digital video, business, sports, style)."
   }
  ]
 }
