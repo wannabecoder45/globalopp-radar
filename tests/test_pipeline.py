@@ -479,3 +479,13 @@ def test_watchlist_and_archive(pipeline, monkeypatch):
     arch = json.loads((pipeline.DATA / "archive.json").read_text())["items"]
     gone = [a for a in arch if a["title"] == "Backend Engineer"]
     assert gone and gone[0]["last_seen"] and gone[0]["first_seen"]
+
+
+def test_phd_gate_follows_the_dissertation():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    phd = lambda title, text="Fully funded studentship.": {"title": title, "category": "phd", "country": "GB", "badge": "Verified", "text": text}
+    assert prof.relevant(phd("PhD: Generative AI, platform claims and news coverage"))[0]
+    assert prof.relevant(phd("Funded PhD: multilingual fairness and token limits in large language models"))[0]
+    assert prof.relevant(phd("ESRC studentship in digital inequality and consumer protection"))[0]
+    assert not prof.relevant(phd("PhD in robotics: language models for warehouse automation"))[0]
+    assert not prof.relevant(phd("PhD in soil chemistry and crop yield"))[0]

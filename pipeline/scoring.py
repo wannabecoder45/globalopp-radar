@@ -107,6 +107,8 @@ class Profile:
         self.gate = self.data.get("gate") or {}
         topics = [t for t in self.data.get("phd_topics", []) if t.strip()]
         self.phd_rx = re.compile("|".join(_rx(t).pattern for t in topics), re.I) if topics else None
+        avoid = [t for t in self.data.get("phd_avoid", []) if t.strip()]
+        self.phd_avoid_rx = re.compile("|".join(re.escape(t) for t in avoid), re.I) if avoid else None
 
     def relevant(self, item, score=None, title_hit=None):
         """The gate: (keep, reason). Only applies when the profile has a 'gate' section."""
@@ -117,6 +119,8 @@ class Profile:
         if item.get("category") == "phd":
             blob = item.get("title", "") + " " + (item.get("text") or item.get("summary") or "")[:400]
             if self.phd_rx and not self.phd_rx.search(blob):
+                return False, "PhD topic outside your fields"
+            if self.phd_avoid_rx and self.phd_avoid_rx.search(item.get("title", "")):
                 return False, "PhD topic outside your fields"
         elif not title_hit:
             return False, "job title doesn't match your profile"
