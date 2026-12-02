@@ -447,3 +447,35 @@ def test_phd_gate_keeps_only_your_fields():
     farm = {"title": "Funded PhD: Soil microbiology and crop yield", "category": "phd", "country": "GB", "badge": "Verified", "text": "Agricultural science project."}
     assert prof.relevant(ok)[0]
     assert prof.relevant(farm) == (False, "PhD topic outside your fields")
+
+
+# ------------------------------------------------------------------ international students first; "Coming up"
+def test_international_signals_and_ranking():
+    item = {"title": "Funded PhD in political communication", "org": "Cardiff University", "location": "Cardiff", "country": "GB",
+            "text": "Fully funded studentship covering fees and stipend. International students are welcome to apply.", "salary": ""}
+    keep, _ = classifier.classify(item, {"category": "phd", "field": "Academia & PhDs"})
+    assert keep and item["intl"] and "Open to international students" in item["signals"]
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    base = {"title": "Data Analyst", "text": "", "category": "job", "country": "GB"}   # a mid-range score, well below the 100 cap
+    stated, silent = dict(base, badge="Verified"), dict(base, badge="Check Description")
+    assert prof.score(stated)[0] >= prof.score(silent)[0] + 10
+
+
+def test_watchlist_and_archive(pipeline, monkeypatch):
+    pipeline.run()
+    w = json.loads((pipeline.DATA / "watchlist.json").read_text())
+    visa = w["visa"][0]
+    assert visa["updated_at"] and visa["note"] == "Updated salary thresholds." and visa["url"] == "https://www.gov.uk/skilled-worker-visa"
+    prog = w["programmes"][0]
+    assert prog["status"] == "open" and "Applications are now open" in prog["evidence"] and prog["changed_at"] == ""
+    # next day: the programme closes, and Spotify's board drops its listings
+    closed = "<html><body><h1>Example Fellowship</h1><p>Applications have now closed. The next round opens in September.</p></body></html>"
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"fellowship.example.org/apply": closed, "api.lever.co/v0/postings/spotify": "[]"}))
+    monkeypatch.setenv("GOR_RUN_ALL", "1")
+    pipeline.HEALTH.clear()
+    pipeline.run()
+    prog = json.loads((pipeline.DATA / "watchlist.json").read_text())["programmes"][0]
+    assert prog["status"] == "closed" and prog["changed_at"]
+    arch = json.loads((pipeline.DATA / "archive.json").read_text())["items"]
+    gone = [a for a in arch if a["title"] == "Backend Engineer"]
+    assert gone and gone[0]["last_seen"] and gone[0]["first_seen"]

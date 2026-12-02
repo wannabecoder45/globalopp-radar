@@ -1,13 +1,16 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
 import { store, emit, BADGE_ORDER } from "./util.js";
 
-const DEFAULTS = { cat: "all", regions: [], fields: [], badges: [], visa: [], posted: "any", salary: false, strong: false, q: "", sort: "best" };
+const DEFAULTS = { cat: "all", regions: [], fields: [], badges: [], visa: [], posted: "any", salary: false, strong: false, intl: true, q: "", sort: "best" };
+// International-friendly: jobs that state sponsorship or come from a licensed sponsor; internships that do so or are in the UK
+// (open to Student and Graduate visa holders within their work rules); PhDs whose funding is stated or likely.
+export const intlOk = (it) => it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") || !!it.intl;
 export const F = { ...DEFAULTS, ...store.get("filters", {}) };
 for (const k of ["regions", "fields", "badges", "visa"]) if (!Array.isArray(F[k])) F[k] = [];
 export const POSTED = { any: ["Any time", Infinity], "1h": ["Last hour", 3600e3], "24h": ["Last 24 hours", 864e5], "7d": ["Last 7 days", 6048e5] };
 
 export function setFilter(patch) { Object.assign(F, patch); store.set("filters", F); emit("filters:change"); }
-export function resetFilters() { Object.assign(F, DEFAULTS, { sort: F.sort }); store.set("filters", F); emit("filters:change"); }
+export function resetFilters() { Object.assign(F, DEFAULTS, { sort: F.sort, intl: F.intl }); store.set("filters", F); emit("filters:change"); }
 export const activeCount = () => F.regions.length + F.fields.length + F.badges.length + F.visa.length + (F.posted !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0);
 export const VISA = { "meets": "Meets main threshold", "lower-rate": "Meets a lower rate", "depends": "Depends on offer", "below": "Below threshold", "unknown": "Pay not stated" };
 
@@ -25,6 +28,7 @@ export function matches(it, skip = "", now = Date.now()) {
   if (skip !== "badges" && F.badges.length && !F.badges.includes(it.badge)) return false;
   if (skip !== "posted" && F.posted !== "any" && now - when(it) > POSTED[F.posted][1]) return false;
   if (skip !== "visa" && F.visa.length && !F.visa.includes(it.visa_pay?.status)) return false;
+  if (skip !== "intl" && F.intl && !intlOk(it)) return false;
   if (skip !== "salary" && F.salary && !it.salary) return false;
   if (skip !== "strong" && F.strong && !((it.fit ?? 0) >= 60)) return false;
   if (F.q) {

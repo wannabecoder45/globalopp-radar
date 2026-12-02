@@ -46,6 +46,10 @@ FUND_NEG_RX = re.compile("|".join(FUNDING_NEG), re.I)
 # ---------------------------------------------------------------- categories and fields
 INTERN_RX = re.compile(r"\b(intern|interns|internship|internships|placement year|industrial placement|summer analyst|"
                        r"work experience|co-?op|apprentice(ship)?|working student|werkstudent)\b", re.I)
+INTL_RX = re.compile(r"international (students?|applicants?|candidates?) (are |is )?(welcome|eligible|encouraged|can apply|may apply)|"
+                     r"open to (all|international) (students?|applicants?|nationalities)|regardless of nationality|any nationality|"
+                     r"(available|open) to (both )?(home|uk) and international|home (and|&) international (students?|applicants?|fees?)|"
+                     r"(covers|including|includes) (the )?international (tuition )?fees?|overseas (students?|applicants?) (are )?(welcome|eligible)", re.I)
 PHD_RX = re.compile(r"\bph\.?d\b|doctoral|doctorate|studentship|promovend|doktorand|research student", re.I)
 FELLOW_RX = re.compile(r"\bfellowship\b", re.I)
 
@@ -151,6 +155,9 @@ def classify(item, source):
         if neg:   # 'fully funded, UK students only'
             return False, "home students only"
         weak = FUND_WEAK_RX.search(blob)
+        if INTL_RX.search(blob):
+            item["intl"] = True
+            signals.append("Open to international students")
         if FUND_STRONG_RX.search(blob):
             item["badge"] = "Verified"
             signals.append("Funding stated")

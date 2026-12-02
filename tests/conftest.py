@@ -24,6 +24,8 @@ class Resp:
 
 
 ROUTES = {
+    "www.gov.uk/api/content/skilled-worker-visa": "govuk_skilled.json",
+    "fellowship.example.org/apply": "prog_open.html",
     "api.smartrecruiters.com/v1/companies/ReachPLC/postings/744000101": "sr_detail.json",
     "api.smartrecruiters.com/v1/companies/ReachPLC/postings": "sr_list.json",
     "careers.bbc.co.uk/services/rss/job/": "bbc.xml",
@@ -51,7 +53,7 @@ def make_fake(overrides=None):
     def fake_get(url, timeout=None, **kw):
         if url.endswith("/robots.txt"):
             return Resp("", 404)
-        if "gov.uk/api/content" in url:
+        if "gov.uk/api/content/government/publications/register-of-licensed-sponsors-workers" in url:
             return Resp(json.dumps({"details": {"attachments": [{"url": "https://assets.example/register.csv"}]}}))
         if url.endswith("register.csv"):
             return Resp((FIX / "register.csv").read_text())
@@ -71,6 +73,7 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setenv("GOR_ROOT", str(root))
     monkeypatch.setenv("GOR_SOURCES", str(FIX / "sources.json"))
     monkeypatch.setenv("GOR_PROFILE", str(Path(__file__).resolve().parent / "profile_permissive.json"))   # no relevance gate
+    monkeypatch.setenv("GOR_WATCHLIST", str(FIX / "watchlist.json"))
     for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY", "GOR_RUN_ALL"):
         monkeypatch.delenv(k, raising=False)
     for m in ("fetch_opportunities", "classifier", "geo", "scoring"):

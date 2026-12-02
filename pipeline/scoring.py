@@ -150,7 +150,9 @@ class Profile:
             s += self.countries.get("elsewhere", 0)
         if item.get("remote"):
             s += self.countries.get("Remote", 0)
-        s += {"Verified": 4, "Likely": 2}.get(item.get("badge"), 0)
+        s += {"Verified": 12, "Likely": 6}.get(item.get("badge"), 0)   # international students first
+        if item.get("intl"):
+            s += 8
         if (item.get("visa_pay") or {}).get("status") == "below":
             s -= 12
         if not title_hit:          # a strong match needs something relevant in the title itself

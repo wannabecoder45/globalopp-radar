@@ -1,0 +1,25 @@
+{
+ "_readme": "What the 'Coming up' tab watches. Checked once a day by the hourly workflow. visa: official pages whose changes affect you (gov.uk pages are read through gov.uk's content API, which gives the date and note of every change; other pages are compared with yesterday's copy). programmes: recurring schemes, fellowships and PhD funding pages; each check reports whether the page says applications are open or closed and flags any change. Add an entry by copying an existing one.",
+ "every_hours": 24,
+ "visa": [
+  {"name": "Skilled Worker visa", "country": "GB", "govuk": "/skilled-worker-visa", "why": "Salary thresholds and eligibility for sponsored jobs."},
+  {"name": "Graduate visa", "country": "GB", "govuk": "/graduate-visa", "why": "Work in the UK without sponsorship after your degree."},
+  {"name": "Student visa", "country": "GB", "govuk": "/student-visa", "why": "Work-hour limits for internships and part-time jobs while you study."},
+  {"name": "Register of licensed sponsors", "country": "GB", "govuk": "/government/publications/register-of-licensed-sponsors-workers", "why": "Which employers can sponsor visas. The radar checks every UK listing against it."},
+  {"name": "Immigration Rules: statements of changes", "country": "GB", "govuk": "/government/collections/immigration-rules-statement-of-changes", "why": "Where new rules and thresholds are announced first."},
+  {"name": "Dutch highly skilled migrant permit", "country": "NL", "url": "https://ind.nl/en/residence-permits/work/highly-skilled-migrant", "why": "The main Dutch work permit for sponsored jobs."},
+  {"name": "Dutch salary thresholds", "country": "NL", "url": "https://ind.nl/en/required-amounts-income-requirements", "why": "The gross monthly salaries employers must pay."},
+  {"name": "Dutch orientation year for graduates", "country": "NL", "url": "https://ind.nl/en/residence-permits/work/residence-permit-for-search-year-highly-educated-persons", "why": "A year to look for work in the Netherlands after a qualifying degree."}
+ ],
+ "programmes": [
+  {"name": "Reuters Institute Journalist Fellowships", "org": "University of Oxford", "type": "fellowship", "url": "https://reutersinstitute.politics.ox.ac.uk/journalist-fellowships", "why": "Fellowships at Oxford for working journalists from around the world."},
+  {"name": "Knight-Wallace Fellowships", "org": "University of Michigan", "type": "fellowship", "url": "https://wallacehouse.umich.edu/knight-wallace/", "why": "Academic-year fellowship for journalists; international journalists are eligible."},
+  {"name": "JSK Journalism Fellowships", "org": "Stanford University", "type": "fellowship", "url": "https://jsk.stanford.edu/", "why": "Stanford fellowship for journalists and news innovators; open to international applicants."},
+  {"name": "Nieman Fellowships", "org": "Harvard University", "type": "fellowship", "url": "https://nieman.harvard.edu/fellowships/", "why": "Harvard fellowship for journalists, with international fellows every year."},
+  {"name": "FT Sir Samuel Brittan Fellowship", "org": "Financial Times", "type": "fellowship", "url": "https://www.journoresources.org.uk/job/sir-samuel-brittan-fellowship/", "why": "FT fellowship for economics journalism."},
+  {"name": "BBC early careers: apprenticeships and trainee schemes", "org": "BBC", "type": "graduate scheme", "url": "https://www.bbc.co.uk/careers/earlycareers/", "why": "BBC journalism apprenticeships and trainee schemes. Check each scheme's right-to-work rules."},
+  {"name": "IJNet opportunities for journalists", "org": "International Journalists' Network", "type": "fellowships and grants", "url": "https://ijnet.org/en/opportunities", "why": "A running list of fellowships, grants and training for journalists worldwide."},
+  {"name": "Marie Sklodowska-Curie Doctoral Networks", "org": "European Commission", "type": "funded PhD", "url": "https://marie-sklodowska-curie-actions.ec.europa.eu/actions/doctoral-networks", "why": "Salaried PhD positions across Europe, open to any nationality (mobility rules apply)."},
+  {"name": "Wales Graduate School for the Social Sciences (ESRC)", "org": "WGSSS", "type": "funded PhD", "url": "https://wgsss.ac.uk/", "why": "ESRC-funded social science PhD studentships in Wales. Check international eligibility for each studentship."}
+ ]
+}
