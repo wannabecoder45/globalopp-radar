@@ -1,0 +1,1057 @@
+"""
+GlobalOpp Radar: hourly data engine.
+
+Fetches employer job boards (Greenhouse, Lever, Ashby), job-search APIs (Arbeitnow without a key;
+Adzuna and Reed with free keys), PhD and research feeds (RSS/Atom) and public listing pages.
+Normalises, classifies (sponsorship / funding badge), checks pay against visa salary rules,
+scores personal fit, de-duplicates and prunes. Writes:
+  public/data/opportunities.json      the feed the site loads
+  public/data/details/<source>.json   full descriptions, loaded when a listing is opened
+  public/data/stats.json              counts, source health and run history
+  public/data/outreach_directory.json "Who to Approach" playbooks (validated copy)
+  public/data/feed.xml                RSS: newest listings
+  public/data/feed-best-matches.xml   RSS: newest strong matches for your profile
+
+Free throughout. Run:  python pipeline/fetch_opportunities.py
+"""
+import csv
+import datetime as dt
+import hashlib
+import html
+import io
+import json
+import os
+import re
+import sys
+import time
+import urllib.robotparser
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
+from xml.sax.saxutils import escape as xml_escape
+
+import requests
+from bs4 import BeautifulSoup
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import classifier  # noqa: E402
+import geo  # noqa: E402
+import scoring  # noqa: E402
+
+ROOT = Path(os.getenv("GOR_ROOT", HERE.parent))
+SOURCES_FILE = Path(os.getenv("GOR_SOURCES", HERE / "sources.json"))
+PROFILE_FILE = Path(os.getenv("GOR_PROFILE", HERE / "profile.json"))
+OUTREACH_SRC = HERE / "outreach_directory.json"
+DATA = ROOT / "public" / "data"
+DETAILS = DATA / "details"
+CACHE = ROOT / ".cache"
+
+CFG = json.loads(SOURCES_FILE.read_text())
+SET = CFG.get("settings", {})
+PROFILE = scoring.Profile(json.loads(PROFILE_FILE.read_text()) if PROFILE_FILE.exists() else {})
+NOW = dt.datetime.now(dt.timezone.utc)
+NOW_ISO = NOW.isoformat(timespec="seconds").replace("+00:00", "Z")
+T0 = time.time()
+
+S = requests.Session()
+S.headers.update({"User-Agent": CFG.get("user_agent", "GlobalOppRadar/1.0"), "Accept": "application/json, text/html;q=0.9, */*;q=0.5"})
+HEALTH = []
+_last_hit = {}
+
+
+class NotConfigured(Exception):
+    """An optional source that needs a key the owner hasn't added. Reported as 'needs a key', not as a failure."""
+
+
+# ======================================================================== http
+def polite(method, url, tries=3, **kw):
+    """GET/POST with a per-host delay and exponential backoff on 429/5xx."""
+    host = urlparse(url).netloc
+    wait = SET.get("request_delay_s", 0.6) - (time.time() - _last_hit.get(host, 0))
+    if wait > 0:
+        time.sleep(wait)
+    last = None
+    send = S.post if method == "POST" else S.get
+    for attempt in range(tries):
+        try:
+            r = send(url, timeout=30, **kw)
+            _last_hit[host] = time.time()
+            if r.status_code == 429 or r.status_code >= 500:
+                retry = r.headers.get("Retry-After", "")
+                time.sleep(min(int(retry), 60) if retry.isdigit() else 2 ** attempt * 2)
+                last = requests.HTTPError(f"HTTP {r.status_code}")
+                continue
+            r.raise_for_status()
+            return r
+        except requests.exceptions.ProxyError:
+            raise
+        except requests.RequestException as e:
+            last = e
+            if getattr(getattr(e, "response", None), "status_code", 0) in (400, 401, 403, 404, 410):
+                break
+            time.sleep(2 ** attempt * 2)
+    raise last
+
+
+def polite_get(url, tries=3, **kw):
+    return polite("GET", url, tries, **kw)
+
+
+def polite_post(url, tries=3, **kw):
+    return polite("POST", url, tries, **kw)
+
+
+SECRET_ENV = ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY")
+
+
+def scrub(text):
+    """Never let an API key reach the public data files (error messages can contain request URLs)."""
+    text = str(text)
+    for name in SECRET_ENV:
+        v = os.getenv(name)
+        if v and len(v) >= 4:
+            text = text.replace(v, "***")
+    return text
+
+
+_robots = {}
+
+
+def robots_ok(url):
+    p = urlparse(url)
+    base = f"{p.scheme}://{p.netloc}"
+    if base not in _robots:
+        rp = urllib.robotparser.RobotFileParser()
+        try:
+            r = S.get(base + "/robots.txt", timeout=15)
+            rp.parse(r.text.splitlines() if r.status_code == 200 else [])
+        except requests.RequestException:
+            rp.parse([])
+        _robots[base] = rp
+    return _robots[base].can_fetch(S.headers["User-Agent"], url)
+
+
+def health(name, kind, ok, count=0, error="", ms=0, url="", status=None):
+    err, url = scrub(error), scrub(url)
+    if "ProxyError" in err or "Tunnel connection failed" in err:
+        err = "network blocked"
+    elif "404" in err:
+        err = "HTTP 404: board or page not found (check the slug or URL)"
+    elif "429" in err:
+        err = "HTTP 429: rate limited"
+    elif "401" in err or "403" in err:
+        err = "HTTP 401/403: refused (check the API key)" if kind in ("adzuna", "reed", "jooble", "jsearch") else "HTTP 403: refused"
+    HEALTH.append({"name": name, "type": kind, "ok": ok, "status": status or ("ok" if ok else "failed"), "count": count,
+                   "error": err[:180], "ms": ms, "url": url})
+    print(f"[{(status or ('ok' if ok else 'ERR'))[:4]:4}] {kind:9} {name}: {count} {err}", flush=True)
+
+
+# ======================================================================== text helpers
+def text_of(raw_html):
+    """Readable plain text from HTML (keeps paragraph breaks)."""
+    if not raw_html:
+        return ""
+    raw_html = html.unescape(raw_html) if "&lt;" in raw_html else raw_html
+    soup = BeautifulSoup(raw_html, "html.parser")
+    for br in soup.find_all(["br"]):
+        br.replace_with("\n")
+    for blk in soup.find_all(["p", "li", "h1", "h2", "h3", "h4", "div", "tr", "article", "section", "ul", "ol"]):
+        blk.insert_before("\n")
+        blk.insert_after("\n")
+    for li in soup.find_all("li"):
+        li.insert_before("• ")
+    t = soup.get_text("")
+    t = re.sub(r"[ \t ]+", " ", t)
+    t = re.sub(r"\n\s*\n+", "\n\n", t)
+    return t.strip()
+
+
+def one_line(t, n):
+    t = re.sub(r"\s+", " ", t or "").strip()
+    return t if len(t) <= n else t[: n - 1].rsplit(" ", 1)[0] + "…"
+
+
+def canonical(url):
+    if not url:
+        return ""
+    p = urlparse(url.strip())
+    # drop tracking parameters only; ids such as ?ref=ENG422 or ?gh_jid=123 identify the listing
+    q = [(k, v) for k, v in parse_qsl(p.query) if not re.match(r"(utm_|gh_src$|lever-(source|origin)|fbclid$|gclid$|mc_cid$|mc_eid$)", k, re.I)]
+    host = p.netloc.lower()
+    if host.endswith("indeed.com"):
+        q = [(k, v) for k, v in q if k == "jk"]
+    elif host.endswith("totaljobs.com"):
+        q = []
+    return urlunparse(((p.scheme or "https").lower(), p.netloc.lower(), p.path.rstrip("/") or "/", "", urlencode(q), ""))
+
+
+def iso(value):
+    """Best-effort ISO timestamp (UTC) from the many date formats feeds use."""
+    if value in (None, ""):
+        return ""
+    if isinstance(value, (int, float)):
+        return dt.datetime.fromtimestamp(value / 1000 if value > 1e11 else value, dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    v = str(value).strip()
+    fmts = ["%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%S",
+            "%Y-%m-%d", "%a, %d %b %Y %H:%M:%S %Z", "%a, %d %b %Y %H:%M:%S %z", "%d/%m/%Y", "%d %b %Y", "%d %B %Y"]
+    for f in fmts:
+        try:
+            d = dt.datetime.strptime(v.replace("Z", "+0000") if "%z" in f else v, f)
+            if d.tzinfo is None:
+                d = d.replace(tzinfo=dt.timezone.utc)
+            return d.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        except ValueError:
+            continue
+    try:                                   # e.g. 2026-11-30T09:15:00.0000000 (7-digit fractions)
+        d = dt.datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", v).replace("Z", "+00:00"))
+        d = d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+        return d.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    except ValueError:
+        return ""
+
+
+def make_id(*parts):
+    return hashlib.sha1("|".join(str(p).lower().strip() for p in parts).encode()).hexdigest()[:14]
+
+
+def host_domain(url):
+    h = urlparse(url or "").netloc.lower()
+    return re.sub(r"^(www|jobs|careers|employment|vacatures|werkenbij|api|boards|job-boards)\.", "", h)
+
+
+def norm_org(name):
+    n = (name or "").lower().replace("&", " and ")
+    n = re.sub(r"[.']", "", n)
+    n = re.sub(r"[^a-z0-9 ]", " ", n)
+    n = re.sub(r"\b(ltd|limited|plc|llp|lp|llc|inc|uk|group|the|co|company|holdings|bv|b v|nv|n v|gmbh|sa)\b", " ", n)
+    return re.sub(r"\s+", " ", n).strip()
+
+
+def new_item(source, title, url, org="", location="", text="", posted="", salary="", team="", **extra):
+    it = {"title": one_line(title, 180), "org": one_line(org or source.get("org", ""), 120), "location": one_line(location, 120),
+          "url": canonical(url), "text": text or "", "posted_at": iso(posted), "salary": salary or "", "team": one_line(team, 80),
+          "source": source["name"], "source_key": source["key"], "domain": source.get("domain") or ""}
+    it.update(extra)
+    return it
+
+
+def money(cur, lo, hi=None, per=""):
+    s = {"GBP": "£", "EUR": "€", "USD": "$"}.get(cur, (cur + " ") if cur else "")
+    out = f"{s}{int(lo):,}" + (f"–{s}{int(hi):,}" if hi and int(hi) != int(lo) else "")
+    return out + (f" {per}" if per else "")
+
+
+# ======================================================================== employer boards
+def fetch_greenhouse(src):
+    hosts = ["https://boards-api.eu.greenhouse.io", "https://boards-api.greenhouse.io"] if src.get("eu") else \
+            ["https://boards-api.greenhouse.io", "https://boards-api.eu.greenhouse.io"]
+    first = None
+    for h in hosts:
+        url = f"{h}/v1/boards/{src['slug']}/jobs?content=true"
+        try:
+            jobs = polite_get(url, tries=2).json().get("jobs", [])
+            return url, [new_item(src, j.get("title"), j.get("absolute_url"), location=(j.get("location") or {}).get("name", ""),
+                                  text=text_of(j.get("content", "")), posted=j.get("first_published") or j.get("updated_at"),
+                                  team=", ".join(d.get("name", "") for d in (j.get("departments") or [])[:2])) for j in jobs]
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            first = first or e
+    raise first
+
+
+def fetch_lever(src):
+    last = None
+    for h in ("https://api.lever.co", "https://api.eu.lever.co"):
+        url = f"{h}/v0/postings/{src['slug']}?mode=json"
+        try:
+            data = polite_get(url, tries=2).json()
+            out = []
+            for j in data:
+                c = j.get("categories") or {}
+                sal, sr = "", j.get("salaryRange") or {}
+                if sr.get("min"):
+                    per = ("per " + re.sub(r"^per-|-(salary|wage)$", "", sr["interval"]).replace("-", " ")) if sr.get("interval") else ""
+                    sal = money(sr.get("currency", "USD"), sr["min"], sr.get("max"), per)
+                body = j.get("descriptionPlain") or text_of(j.get("description", ""))
+                for lst in j.get("lists") or []:
+                    body += f"\n\n{lst.get('text', '')}\n" + text_of(lst.get("content", ""))
+                body += "\n\n" + (j.get("additionalPlain") or "")
+                locs = c.get("allLocations") or [c.get("location", "")]
+                loc = " / ".join(l for l in locs if l) + (" (Remote)" if (j.get("workplaceType") or "").lower() == "remote" else "")
+                out.append(new_item(src, j.get("text"), j.get("hostedUrl"), location=loc, text=body.strip(), posted=j.get("createdAt"),
+                                    salary=sal, team=c.get("team") or c.get("department") or ""))
+            return url, out
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            last = e
+    raise last
+
+
+def fetch_ashby(src):
+    url = f"https://api.ashbyhq.com/posting-api/job-board/{src['slug']}?includeCompensation=true"
+    data = polite_get(url).json()
+    out = []
+    for j in data.get("jobs", []):
+        if j.get("isListed") is False:
+            continue
+        loc = j.get("location") or ""
+        sec = [s.get("location", "") for s in (j.get("secondaryLocations") or []) if isinstance(s, dict)]
+        if sec:
+            loc = " / ".join([loc] + sec[:3])
+        if j.get("isRemote"):
+            loc += " (Remote)"
+        out.append(new_item(src, j.get("title"), j.get("jobUrl"), location=loc, text=j.get("descriptionPlain") or text_of(j.get("descriptionHtml", "")),
+                            posted=j.get("publishedAt"), salary=(j.get("compensation") or {}).get("compensationTierSummary") or "",
+                            team=j.get("department") or j.get("team") or ""))
+    return url, out
+
+
+# ======================================================================== job-search APIs
+def fetch_arbeitnow(src):
+    base = src.get("base", "https://www.arbeitnow.com/api/job-board-api") + "?visa_sponsorship=true"
+    out = []
+    for page in range(1, src.get("pages", 3) + 1):
+        data = polite_get(f"{base}&page={page}").json()
+        rows = data.get("data", [])
+        for j in rows:
+            loc = (j.get("location") or "") + (" (Remote)" if j.get("remote") else "")
+            out.append(new_item(src, j.get("title"), j.get("url"), org=j.get("company_name", ""), location=loc,
+                                text=text_of(j.get("description", "")), posted=j.get("created_at"),
+                                team=", ".join((j.get("tags") or [])[:3]), visa_feed=True,
+                                job_types=", ".join(j.get("job_types") or []), default_country=src.get("country", "").upper()))
+        if not rows or not (data.get("links") or {}).get("next"):
+            break
+    return base, out
+
+
+def fetch_adzuna(src):
+    app_id, key = os.getenv("ADZUNA_APP_ID"), os.getenv("ADZUNA_APP_KEY")
+    if not (app_id and key):
+        raise NotConfigured("needs a free key: add the ADZUNA_APP_ID and ADZUNA_APP_KEY secrets (see README)")
+    cc = src["country"]
+    cur = {"gb": "GBP", "nl": "EUR", "de": "EUR", "fr": "EUR", "ie": "EUR", "us": "USD"}.get(cc, "")
+    out, errors = [], 0
+    for term in src["terms"]:
+        url = f"https://api.adzuna.com/v1/api/jobs/{cc}/search/1"
+        try:
+            r = polite_get(url, params={"app_id": app_id, "app_key": key, "what_phrase": term, "results_per_page": 50,
+                                        "max_days_old": 14, "content-type": "application/json"})
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            errors += 1
+            continue
+        for j in r.json().get("results", []):
+            real = str(j.get("salary_is_predicted", "0")) == "0" and j.get("salary_min")
+            sal = money(cur, j["salary_min"], j.get("salary_max"), "a year") if real else ""
+            out.append(new_item(src, j.get("title"), j.get("redirect_url"), org=(j.get("company") or {}).get("display_name", ""),
+                                location=(j.get("location") or {}).get("display_name", ""), text=text_of(j.get("description", "")),
+                                posted=j.get("created"), salary=sal, team=(j.get("category") or {}).get("label", ""),
+                                salary_min=j.get("salary_min") if real else None, salary_max=j.get("salary_max") if real else None,
+                                default_country=cc.upper()))
+    if errors == len(src["terms"]):
+        raise RuntimeError("every Adzuna request failed (check the keys or the daily quota)")
+    return "https://api.adzuna.com/v1/api/jobs/" + cc, out
+
+
+def fetch_reed(src):
+    key = os.getenv("REED_API_KEY")
+    if not key:
+        raise NotConfigured("needs a free key: add the REED_API_KEY secret (see README)")
+    out, errors = [], 0
+    for term in src["terms"]:
+        try:
+            r = polite_get("https://www.reed.co.uk/api/1.0/search", params={"keywords": term, "resultsToTake": 100}, auth=(key, ""))
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            errors += 1
+            continue
+        for j in r.json().get("results", []):
+            lo, hi = j.get("minimumSalary"), j.get("maximumSalary")
+            out.append(new_item(src, j.get("jobTitle"), j.get("jobUrl"), org=j.get("employerName", ""), location=j.get("locationName", ""),
+                                text=text_of(j.get("jobDescription", "")), posted=iso(j.get("date")),
+                                salary=money("GBP", lo, hi, "a year") if lo else "", salary_min=lo, salary_max=hi,
+                                deadline=(iso(j.get("expirationDate")) or "")[:10], default_country="GB"))
+    if errors == len(src["terms"]):
+        raise RuntimeError("every Reed request failed (check the key)")
+    return "https://www.reed.co.uk/api/1.0/search", out
+
+
+def fetch_jooble(src):
+    """Jooble REST API: POST https://<country>.jooble.org/api/<key>. Free key on request (jooble.org/api/about)."""
+    key = os.getenv("JOOBLE_API_KEY")
+    if not key:
+        raise NotConfigured("needs a free key: request one at jooble.org/api/about, then add the JOOBLE_API_KEY secret (see README)")
+    host = src.get("host", "uk.jooble.org")
+    out, errors = [], 0
+    for term in src["terms"]:
+        try:
+            r = polite_post(f"https://{host}/api/{key}", json={"keywords": term, "location": src.get("location", ""),
+                                                              "page": "1", "ResultOnPage": str(src.get("per_term", 50))})
+            rows = r.json().get("jobs") or []
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            errors += 1
+            continue
+        for j in rows:
+            out.append(new_item(src, html.unescape(j.get("title") or ""), j.get("link"), org=j.get("company", ""),
+                                location=j.get("location", ""), text=text_of(j.get("snippet", "")), posted=j.get("updated"),
+                                salary=html.unescape(j.get("salary") or ""), team=j.get("type", ""),
+                                default_country=src.get("country", "").upper()))
+    if errors == len(src["terms"]):
+        raise RuntimeError("every Jooble request failed (check the key, or whether it works on this country's site)")
+    return f"https://{host}/api/", out
+
+
+def fetch_jsearch(src):
+    """JSearch on RapidAPI (Google for Jobs results). The free plan allows about 200 requests a month."""
+    key = os.getenv("RAPIDAPI_KEY")
+    if not key:
+        raise NotConfigured("needs a free key: subscribe to JSearch's free plan on RapidAPI, then add the RAPIDAPI_KEY secret (see README)")
+    host = "jsearch.p.rapidapi.com"
+    per = {"year": "a year", "month": "a month", "week": "a week", "day": "a day", "hour": "an hour"}
+    out, errors = [], 0
+    for q in src["queries"]:
+        try:
+            r = polite_get(f"https://{host}/search", params={"query": q, "page": 1, "num_pages": 1, "date_posted": "week",
+                                                             "country": src.get("country", "gb")},
+                           headers={"X-RapidAPI-Key": key, "X-RapidAPI-Host": host})
+            data = r.json().get("data") or []
+            rows = data.get("jobs", []) if isinstance(data, dict) else data
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            errors += 1
+            continue
+        for j in rows:
+            if not isinstance(j, dict):
+                continue
+            cc = (j.get("job_country") or src.get("country", "")).upper()
+            cur = j.get("job_salary_currency") or {"GB": "GBP", "NL": "EUR", "IE": "EUR", "DE": "EUR", "US": "USD"}.get(cc, "")
+            lo, hi = j.get("job_min_salary"), j.get("job_max_salary")
+            sal = money(cur, lo, hi, per.get((j.get("job_salary_period") or "").lower(), "")) if lo and cur else (j.get("job_salary_string") or "")
+            loc = j.get("job_location") or ", ".join(x for x in (j.get("job_city"), j.get("job_state"), j.get("job_country")) if x)
+            if j.get("job_is_remote"):
+                loc += " (Remote)"
+            out.append(new_item(src, j.get("job_title"), j.get("job_apply_link") or j.get("job_google_link"), org=j.get("employer_name", ""),
+                                location=loc, text=j.get("job_description", ""), posted=j.get("job_posted_at_datetime_utc") or j.get("job_posted_at_timestamp"),
+                                salary=sal, team=j.get("job_publisher", ""), default_country=cc))
+    if errors == len(src["queries"]):
+        raise RuntimeError("every JSearch request failed (check the key or the monthly quota)")
+    return f"https://{host}/search", out
+
+
+def fetch_smartrecruiters(src):
+    """SmartRecruiters public postings API (e.g. Reach plc), with each advert's text from its detail endpoint."""
+    base = f"https://api.smartrecruiters.com/v1/companies/{src['slug']}/postings"
+    rows = polite_get(base, params={"limit": 100}).json().get("content", [])
+    out = []
+    for j in rows[: src.get("max_items", SET.get("max_per_board", 150))]:
+        loc = j.get("location") or {}
+        where = loc.get("fullLocation") or ", ".join(x for x in (loc.get("city"), loc.get("region"), (loc.get("country") or "").upper()) if x)
+        if loc.get("remote"):
+            where += " (Remote)"
+        text, url = "", f"https://jobs.smartrecruiters.com/{src['slug']}/{j.get('id')}"
+        try:
+            dj = polite_get(j.get("ref") or f"{base}/{j.get('id')}").json()
+            secs = (dj.get("jobAd") or {}).get("sections") or {}
+            text = "\n\n".join(t for t in (text_of((secs.get(k) or {}).get("text", "")) for k in
+                                            ("jobDescription", "qualifications", "additionalInformation", "companyDescription")) if t)
+            url = dj.get("postingUrl") or url
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            pass
+        out.append(new_item(src, (j.get("name") or "").strip(), url, org=(j.get("company") or {}).get("name") or src["org"], location=where,
+                            text=text, posted=j.get("releasedDate"), team=(j.get("department") or {}).get("label", ""),
+                            default_country=(loc.get("country") or "").upper()))
+    return base, out
+
+
+def fetch_journoresources(src):
+    """Journo Resources' jobs and internships page: links read 'Title, Employer'."""
+    url = src["url"]
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows this page")
+    soup = BeautifulSoup(polite_get(url).text, "html.parser")
+    rx = re.compile(src["link_regex"], re.I)
+    out, seen = [], set()
+    for a in soup.find_all("a", href=True):
+        href = urljoin(url, a["href"]).split("#")[0]
+        text = " ".join(a.get_text(" ").split())
+        if not rx.search(href) or "," not in text or len(text) < 12 or text.lower().startswith(("read ", "apply")):
+            continue
+        key = canonical(href)
+        if key in seen:
+            continue
+        seen.add(key)
+        title, org = (x.strip() for x in text.rsplit(",", 1))
+        card = a.find_parent(["li", "article", "div", "p"])
+        ctx = text_of(str(card))[:800] if card else ""
+        out.append(new_item(src, title, href, org=org, text=ctx, default_country="GB"))
+    if not out:
+        raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    return url, out
+
+
+def fetch_w4mp(src):
+    """w4mpjobs.org: jobs in MPs' offices, parliament, campaigns and policy (schema.org microdata)."""
+    url = src["url"]
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows this page")
+    soup = BeautifulSoup(polite_get(url).text, "html.parser")
+    out = []
+    for t in soup.select('span[itemprop="title"]'):
+        box = t.find_parent("div")
+        a = box.find("a", href=True) if box else None
+        if not a:
+            continue
+        col = box.find_parent("div") or box
+        text = " ".join(col.get_text(" ").split())
+        org = box.find(attrs={"itemprop": "hiringOrganization"})
+        loc = re.search(r"Location:\s*(.+?)\s+Salary:", text)
+        sal = re.search(r"Salary:\s*(.+?)\s+Posted on", text)
+        posted = re.search(r"Posted on (\d{1,2} \w+ \d{4})", text)
+        closes = re.search(r"closes on (\d{1,2} \w+ \d{4})", text)
+        it = new_item(src, t.get_text(" ", strip=True), urljoin(url, a["href"]), org=org.get_text(" ", strip=True) if org else "",
+                      location=loc.group(1) if loc else "", text=text, posted=posted.group(1) if posted else "",
+                      salary=sal.group(1) if sal else "", default_country="GB")
+        if closes:
+            it["deadline"] = iso(closes.group(1))[:10]
+        out.append(it)
+    if not out:
+        raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    return url, out
+
+
+# ======================================================================== feeds and pages
+def fetch_feed(src):
+    raw = polite_get(src["url"]).text
+    start = min([i for i in (raw.find("<rss"), raw.find("<feed"), raw.find("<rdf")) if i >= 0] or [0])
+    raw = raw[start:]
+    # escape stray ampersands outside CDATA sections (inside CDATA they're literal text)
+    parts = re.split(r"(<!\[CDATA\[.*?\]\]>)", raw, flags=re.S)
+    raw = "".join(pt if pt.startswith("<![CDATA[") else re.sub(r"&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", pt) for pt in parts)
+    try:
+        root = ET.fromstring(raw.encode("utf-8", "ignore"))
+    except ET.ParseError:
+        return src["url"], loose_feed(src, raw)
+    ns = {"a": "http://www.w3.org/2005/Atom", "c": "http://purl.org/rss/1.0/modules/content/"}
+    out = []
+    for e in root.findall(".//item") or root.findall(".//a:entry", ns):
+        g = lambda tag: (e.findtext(tag) or e.findtext(f"a:{tag}", namespaces=ns) or "").strip()
+        link = g("link")
+        if not link:
+            le = e.find("a:link", ns)
+            link = le.get("href", "") if le is not None else ""
+        text = text_of(e.findtext("c:encoded", namespaces=ns) or g("description") or g("summary") or g("content"))
+        title, where = g("title"), src.get("location", "")
+        if src.get("title_location"):
+            m = re.match(r"^(.*\S)\s*\(([^()]+)\)\s*$", title)
+            if m:
+                title, where = m.group(1), ", ".join(m.group(2).split(", ")[:2])
+        it = new_item(src, title, link, text=text, posted=g("pubDate") or g("published") or g("updated"), location=where)
+        m = re.search(r"closing date:?\s*(\d{1,2} \w{3,9} \d{4})", text, re.I)
+        if m:
+            it["deadline"] = iso(m.group(1))[:10]
+        out.append(it)
+    return src["url"], out
+
+
+def loose_feed(src, raw):
+    """Malformed RSS/Atom (stray characters, broken entities): read items with a forgiving HTML parser."""
+    raw = re.sub(r"<link>(.*?)</link>", r"<feedlink>\1</feedlink>", raw, flags=re.S | re.I)   # <link> is a void tag in HTML
+    soup = BeautifulSoup(raw, "html.parser")
+    out = []
+    for e in soup.find_all(["item", "entry"]):
+        g = lambda *tags: next((t.get_text(" ", strip=True) for t in (e.find(x) for x in tags) if t and t.get_text(strip=True)), "")
+        link = g("feedlink", "guid")
+        if not link:
+            le = e.find("link", href=True)
+            link = le["href"] if le else ""
+        link = link if link.startswith("http") else ""
+        text = text_of(html.unescape(g("content:encoded", "description", "summary", "content")))
+        it = new_item(src, html.unescape(g("title")), link, text=text, posted=g("pubdate", "published", "updated", "dc:date"), location=src.get("location", ""))
+        m = re.search(r"closing date:?\s*(\d{1,2} \w{3,9} \d{4})", text, re.I)
+        if m:
+            it["deadline"] = iso(m.group(1))[:10]
+        out.append(it)
+    if not out:
+        raise RuntimeError("feed is not valid RSS/Atom and no items could be read")
+    return out
+
+
+def fetch_page(src):
+    url = src["url"]
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows this page")
+    soup = BeautifulSoup(polite_get(url).text, "html.parser")
+    rx = re.compile(src["link_regex"])
+    out, seen = [], set()
+    for a in soup.find_all("a", href=True):
+        href = urljoin(url, a["href"]).split("#")[0]
+        if not rx.search(href) or href in seen:
+            continue
+        card = a.find_parent(["li", "article", "tr", "div"])
+        title = one_line(a.get_text(" ") or a.get("aria-label") or a.get("title") or "", 200)
+        if len(title) < 15 and card:                      # overlay links: the title sits in the card's heading
+            h = card.find(["h1", "h2", "h3", "h4", "h5"])
+            title = one_line(h.get_text(" "), 200) if h else title
+        if len(title) < 15:                                # last resort: the readable slug in the address
+            slug = urlparse(href).path.rstrip("/").split("/")[-1]
+            if re.search(r"[a-z]{3,}-[a-z]{2,}", slug):
+                title = slug.replace("-", " ").strip().capitalize()
+        if len(title) < 15:
+            continue
+        seen.add(href)
+        ctx = text_of(str(card))[:1200] if card else ""
+        org = ""
+        m = re.search(r"\n\s*([^\n]*(?:Universit|College|Institute|School|Centre|Center)[^\n]{0,80})", ctx)
+        if m:
+            org = one_line(m.group(1), 100)
+        out.append(new_item(src, title, href, org=org or src.get("org", ""), text=ctx, location=src.get("location", "")))
+    if not out:
+        raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    return url, out
+
+
+FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+            "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
+            "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
+            "rss": fetch_feed, "page": fetch_page}
+
+
+# ======================================================================== sponsor registers (cached daily)
+def cached_register(name, label, loader):
+    CACHE.mkdir(exist_ok=True)
+    f = CACHE / f"{name}_{NOW.strftime('%Y%m%d')}.txt"
+    if f.exists():
+        names = set(f.read_text().splitlines())
+        health(label, "register", True, len(names))
+        return names
+    t = time.time()
+    try:
+        names = loader()
+        names.discard("")
+        for old in CACHE.glob(f"{name}_*.txt"):
+            old.unlink()
+        f.write_text("\n".join(sorted(names)))
+        health(label, "register", True, len(names), ms=int((time.time() - t) * 1000))
+        return names
+    except Exception as e:
+        health(label, "register", False, 0, e, ms=int((time.time() - t) * 1000))
+        return set()
+
+
+def load_uk():
+    meta = polite_get("https://www.gov.uk/api/content/government/publications/register-of-licensed-sponsors-workers").json()
+    csv_url = next(a["url"] for a in meta["details"]["attachments"] if a["url"].lower().endswith(".csv"))
+    rows = csv.DictReader(io.StringIO(polite_get(csv_url).text))
+    return {norm_org(r.get("Organisation Name", "")) for r in rows if "skilled worker" in (r.get("Route") or "").lower()}
+
+
+NL_REGISTER_URL = "https://ind.nl/en/public-register-recognised-sponsors/public-register-work"
+
+
+def load_nl():
+    """IND public register (work and highly skilled migrants): organisation name + KvK number per row."""
+    soup = BeautifulSoup(polite_get(NL_REGISTER_URL).text, "html.parser")
+    names = set()
+    tables = soup.find_all("table")
+    if tables:
+        best = max(tables, key=lambda t: len(t.find_all("tr")))
+        names = {norm_org(tr.find(["td", "th"]).get_text(" ")) for tr in best.find_all("tr")[1:] if tr.find(["td", "th"])}
+    if len(names) < 50:            # not a table: read "name / 8-digit KvK number" pairs from the text
+        lines = [l.strip() for l in soup.get_text("\n").splitlines() if l.strip()]
+        for i, line in enumerate(lines):
+            m = re.match(r"^(.+?)\s+(\d{8})$", line)
+            if m:
+                names.add(norm_org(m.group(1)))
+            elif re.fullmatch(r"\d{8}", line) and i:
+                names.add(norm_org(lines[i - 1]))
+    names.discard("")
+    if len(names) < 50:
+        raise RuntimeError("register not found on the page: the IND layout may have changed")
+    return names
+
+
+def on_register(org, names):
+    k = norm_org(org)
+    if not k or not names:
+        return False
+    if k in names:
+        return True
+    return len(k.split()) >= 2 and any(n.startswith(k + " ") for n in names)
+
+
+# ======================================================================== pipeline
+def load_previous():
+    f = DATA / "opportunities.json"
+    if not f.exists():
+        return {}
+    try:
+        return {x["id"]: x for x in json.loads(f.read_text()).get("items", [])}
+    except (ValueError, KeyError):
+        return {}
+
+
+def due(src):
+    """Sources with every_hours > 1 run only on matching hours, to stay inside free API quotas."""
+    every = int(src.get("every_hours", 1) or 1)
+    return every <= 1 or os.getenv("GOR_RUN_ALL") == "1" or NOW.hour % every == 0
+
+
+def normalise(item, src, registers):
+    cc, region, remote = geo.parse_location(item["location"], item.pop("default_country", "") or src.get("country", ""))
+    item.update({"country": cc, "region": region, "remote": remote})
+    if not item["domain"]:
+        item["domain"] = host_domain(item["url"]) if src["kind"] in ("rss", "page") else ""
+    reg = registers.get(cc)
+    item["on_register"] = bool(reg and on_register(src.get("register_name") or item["org"], reg))
+    item["register_label"] = {"GB": "On the UK licensed sponsor register", "NL": "On the Dutch IND recognised sponsor register"}.get(cc, "")
+    keep, why = classifier.classify(item, src)
+    if not keep:
+        return False, why
+    item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
+    classifier.settle(item)
+    item["fit"], item["fit_terms"], title_hit = PROFILE.match(item)
+    keep, why = PROFILE.relevant(item, item["fit"], title_hit)
+    if not keep:
+        return False, why
+    item["id"] = make_id(item["url"] or "", item["title"], item["org"])
+    item["summary"] = one_line(item["text"], 240)
+    return True, ""
+
+
+def build_sources():
+    out = []
+    for s in CFG.get("ats", []):
+        out.append(dict(s, key=f"{s['ats']}-{s['slug']}", name=s["org"], kind=s["ats"]))
+    for s in CFG.get("apis", []):
+        out.append(dict(s, key=f"api-{s['type']}-{s.get('country', 'x')}", kind=s["type"]))
+    for s in CFG.get("feeds", []):
+        out.append(dict(s, key="feed-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="rss"))
+    for s in CFG.get("pages", []):
+        out.append(dict(s, key="page-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind=s.get("parser", "page")))
+    return out
+
+
+def run():
+    previous = load_previous()
+    registers = {}
+    if SET.get("uk_register", True):
+        registers["GB"] = cached_register("uk_register", "UK licensed sponsor register", load_uk)
+    if SET.get("register_nl", True):
+        registers["NL"] = cached_register("nl_register", "Dutch IND recognised sponsor register", load_nl)
+    max_board = SET.get("max_per_board", 150)
+    fresh, carry_keys, dropped = [], set(), {}
+    blocked = False
+
+    for src in build_sources():
+        if src.get("enabled") is False:
+            health(src["name"], src["kind"], True, 0, src.get("off_reason", "switched off in sources.json"), status="off")
+            continue
+        never_ran = not any(p.get("source_key") == src["key"] for p in previous.values())
+        if not due(src) or (src.get("strict_schedule") and not never_ran and NOW.hour % int(src.get("every_hours", 1) or 1) != 0):
+            carry_keys.add(src["key"])
+            n = sum(1 for p in previous.values() if p.get("source_key") == src["key"])
+            health(src["name"], src["kind"], True, n, f"runs every {src['every_hours']}h; kept {n} from the last run", status="scheduled")
+            continue
+        if blocked:
+            health(src["name"], src["kind"], False, 0, "skipped: network blocked", url=src.get("url", ""))
+            carry_keys.add(src["key"])
+            continue
+        t = time.time()
+        try:
+            url, items = FETCHERS[src["kind"]](src)
+            kept_here = 0
+            items.sort(key=lambda x: x.get("posted_at") or "", reverse=True)
+            for it in items:
+                if not it["title"] or not it["url"]:
+                    continue
+                keep, why = normalise(it, src, registers)
+                if not keep:
+                    dropped[why] = dropped.get(why, 0) + 1
+                    continue
+                if kept_here >= src.get("max_items", max_board):
+                    dropped["over per-source cap"] = dropped.get("over per-source cap", 0) + 1
+                    continue
+                fresh.append(it)
+                kept_here += 1
+            health(src["name"], src["kind"], True, kept_here, ms=int((time.time() - t) * 1000), url=url)
+        except NotConfigured as e:     # optional source without a key
+            health(src["name"], src["kind"], True, 0, str(e), status="disabled")
+        except requests.exceptions.ProxyError as e:
+            health(src["name"], src["kind"], False, 0, e, ms=int((time.time() - t) * 1000), url=src.get("url", ""))
+            carry_keys.add(src["key"])
+            blocked = True
+        except Exception as e:
+            health(src["name"], src["kind"], False, 0, e, ms=int((time.time() - t) * 1000), url=src.get("url", ""))
+            carry_keys.add(src["key"])
+
+    # de-duplicate: same canonical URL, or same title + organisation + city
+    seen_url, seen_sig, items = set(), set(), []
+    for it in fresh:
+        city = (it["location"].split(",")[0].split("/")[0].strip().lower()) if it["location"] else ""
+        sig = make_id(it["title"], norm_org(it["org"]), city)
+        if it["url"] in seen_url or sig in seen_sig:
+            dropped["duplicate"] = dropped.get("duplicate", 0) + 1
+            continue
+        seen_url.add(it["url"])
+        seen_sig.add(sig)
+        items.append(it)
+
+    # carry forward: first_seen_at; listings from sources that failed or weren't due this hour;
+    # feed/page listings persist until pruned (feeds only show the latest items)
+    by_id = {it["id"]: it for it in items}
+    for it in items:
+        it["first_seen_at"] = previous.get(it["id"], {}).get("first_seen_at") or NOW_ISO
+    for pid, p in previous.items():
+        if pid in by_id or p.get("source_key", "").startswith("preview-"):
+            continue
+        kind = p.get("source_key", "").split("-")[0]
+        if p.get("source_key") in carry_keys or kind in ("feed", "page"):
+            items.append(p)
+        # board/API listings missing from a successful fetch were closed by the employer: dropped
+
+    items = rescore_carried(items, dropped)
+
+    cutoff = (NOW - dt.timedelta(days=SET.get("prune_days", 30))).isoformat(timespec="seconds").replace("+00:00", "Z")
+    today = NOW.strftime("%Y-%m-%d")
+    kept = []
+    for it in items:
+        when = it.get("posted_at") or it.get("first_seen_at") or NOW_ISO
+        if when < cutoff:
+            dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
+        elif it.get("deadline") and it["deadline"] < today:
+            dropped["deadline passed"] = dropped.get("deadline passed", 0) + 1
+        else:
+            kept.append(it)
+    kept.sort(key=lambda x: (x.get("posted_at") or x.get("first_seen_at") or ""), reverse=True)
+    kept = kept[: SET.get("max_total", 6000)]
+    new_count = sum(1 for it in kept if it["id"] not in previous)
+    write_outputs(kept, new_count, dropped)
+    archive_closed(previous, kept)
+    watch()
+    return 0
+
+
+# ======================================================================== "Coming up": archive and watchlist
+OPEN_RX = re.compile(r"applications? (are |is )?(now )?open|apply now|now accepting applications|accepting applications|"
+                     r"application (window|period) (is )?open|deadline( for applications)?( is)?:? \d{1,2}", re.I)
+CLOSED_RX = re.compile(r"applications? (are |is |have )?(now )?(closed|close[sd]? for)|not (currently )?(open|recruiting|accepting)|"
+                       r"(will|is expected to) (re)?open|opens? (in|on|again)|next (round|intake|call)|no (current )?vacancies", re.I)
+
+
+def archive_closed(previous, kept):
+    """Listings that closed or expired go into an archive, so recurring schemes show when they last opened."""
+    f = DATA / "archive.json"
+    try:
+        arch = json.loads(f.read_text()) if f.exists() else {"items": []}
+    except ValueError:
+        arch = {"items": []}
+    live = {it["id"] for it in kept}
+    seen = {(norm_org(a.get("org", "")), a.get("title", "").lower()): a for a in arch["items"]}
+    today = NOW.strftime("%Y-%m-%d")
+    for pid, p in previous.items():
+        if pid in live or p.get("source_key", "").startswith("preview-"):
+            continue
+        k = (norm_org(p.get("org", "")), p.get("title", "").lower())
+        rec = seen.get(k) or {"title": p.get("title"), "org": p.get("org"), "category": p.get("category"), "fellowship": p.get("fellowship"),
+                              "country": p.get("country"), "url": p.get("url"), "first_seen": (p.get("first_seen_at") or "")[:10]}
+        rec["last_seen"] = today
+        rec["fit"] = p.get("fit")
+        seen[k] = rec
+    items = sorted(seen.values(), key=lambda a: a.get("last_seen", ""), reverse=True)[:3000]
+    f.write_text(json.dumps({"updated_at": NOW_ISO, "items": items}, ensure_ascii=False, separators=(",", ":")))
+
+
+def watch():
+    """Visa pages and recurring programmes, checked once a day (every run when GOR_RUN_ALL=1)."""
+    cfg_file = Path(os.getenv("GOR_WATCHLIST", HERE / "watchlist.json"))
+    if not cfg_file.exists():
+        return
+    cfg = json.loads(cfg_file.read_text())
+    out_file = DATA / "watchlist.json"
+    try:
+        prev = json.loads(out_file.read_text()) if out_file.exists() else {}
+    except ValueError:
+        prev = {}
+    last = prev.get("checked_at", "")
+    every = int(cfg.get("every_hours", 24))
+    if last and os.getenv("GOR_RUN_ALL") != "1" and NOW - dt.datetime.fromisoformat(last.replace("Z", "+00:00")) < dt.timedelta(hours=every - 0.5):
+        return
+    prev_by_name = {x.get("name"): x for x in prev.get("visa", []) + prev.get("programmes", [])}
+
+    def page_check(entry):
+        rec = dict(entry, checked_at=NOW_ISO)
+        old = prev_by_name.get(entry["name"], {})
+        try:
+            if entry.get("govuk"):
+                j = polite_get("https://www.gov.uk/api/content" + entry["govuk"]).json()
+                hist = (j.get("details") or {}).get("change_history") or []
+                rec.update(url="https://www.gov.uk" + entry["govuk"], title=j.get("title", entry["name"]),
+                           updated_at=j.get("public_updated_at", ""), note=one_line((hist[0] if hist else {}).get("note", "") or
+                                                                                    (j.get("details") or {}).get("change_note", ""), 220), status="ok")
+                rec["changed_at"] = rec["updated_at"]
+                return rec
+            if not robots_ok(entry["url"]):
+                rec.update(status="error", error="robots.txt disallows this page")
+                return rec
+            text = text_of(polite_get(entry["url"]).text)
+            digest = hashlib.sha1(re.sub(r"\s+", " ", text)[:20000].encode()).hexdigest()
+            rec["hash"] = digest
+            rec["changed_at"] = old.get("changed_at", "") if old.get("hash") == digest else (NOW_ISO if old.get("hash") else "")
+            o, c = OPEN_RX.search(text), CLOSED_RX.search(text)
+            rec["status"] = "open" if o and not c else "closed" if c and not o else "unknown"
+            hit = o or c
+            if hit:
+                start = max(text.rfind(".", 0, hit.start()) + 1, hit.start() - 160)
+                end = text.find(".", hit.end())
+                rec["evidence"] = one_line(text[start:(end + 1 if end != -1 else hit.end() + 120)], 200)
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            rec.update(status="error", error=scrub(e)[:160], changed_at=old.get("changed_at", ""))
+            if old.get("hash"):
+                rec["hash"] = old["hash"]
+        return rec
+
+    result = {"checked_at": NOW_ISO, "visa": [], "programmes": []}
+    for e in cfg.get("visa", []):
+        result["visa"].append(page_check(e))
+    for e in cfg.get("programmes", []):
+        result["programmes"].append(page_check(e))
+    out_file.write_text(json.dumps(result, ensure_ascii=False, indent=1))
+    ok = sum(1 for x in result["visa"] + result["programmes"] if x.get("status") != "error")
+    print(f"watchlist: {ok}/{len(result['visa']) + len(result['programmes'])} pages checked")
+
+
+def rescore_carried(items, dropped):
+    """Listings carried over from earlier runs get today's profile score, gate and visa check, using their stored description."""
+    shards, kept = {}, []
+    for it in items:
+        if "text" in it:           # fetched this run: already scored in normalise()
+            kept.append(it)
+            continue
+        key = it.get("source_key", "")
+        if key not in shards:
+            f = DETAILS / f"{key}.json"
+            try:
+                shards[key] = json.loads(f.read_text()) if f.exists() else {}
+            except ValueError:
+                shards[key] = {}
+        text = (shards[key].get(it["id"]) or {}).get("text") or it.get("summary", "")
+        it["visa_pay"] = scoring.visa_pay(it, SET.get("visa_rules", {}))
+        probe = dict(it, text=text)
+        it["fit"], it["fit_terms"], title_hit = PROFILE.match(probe)
+        ok, why = PROFILE.relevant(probe, it["fit"], title_hit)
+        if ok:
+            kept.append(it)
+        else:
+            dropped[why] = dropped.get(why, 0) + 1
+    return kept
+
+
+PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "location", "country", "region", "remote", "badge", "signals",
+                 "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
+                 "source_key", "summary", "domain", "team")
+
+
+def write_outputs(items, new_count, dropped):
+    DATA.mkdir(parents=True, exist_ok=True)
+    DETAILS.mkdir(parents=True, exist_ok=True)
+    max_chars = SET.get("max_detail_chars", 5000)
+
+    # full descriptions, sharded by source; only rewritten when they change
+    shards, carried = {}, {i["id"] for i in items if not i.get("text")}
+    for it in items:
+        if it.get("text"):
+            shards.setdefault(it["source_key"], {})[it["id"]] = {"text": it["text"][:max_chars]}
+    old_details = {p.stem for p in DETAILS.glob("*.json")}
+    for key, content in shards.items():
+        f = DETAILS / f"{key}.json"
+        if f.exists() and carried:
+            try:
+                for k, v in json.loads(f.read_text()).items():
+                    if k in carried and k not in content:
+                        content[k] = v
+            except ValueError:
+                pass
+        payload = json.dumps(content, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        if not f.exists() or f.read_text() != payload:
+            f.write_text(payload)
+        old_details.discard(key)
+    live_keys = {i["source_key"] for i in items}
+    for stale in old_details:
+        if stale not in live_keys:
+            (DETAILS / f"{stale}.json").unlink()
+
+    public = [{k: it.get(k) for k in PUBLIC_FIELDS} for it in items]
+    (DATA / "opportunities.json").write_text(json.dumps({"generated_at": NOW_ISO, "count": len(public), "profile": PROFILE.data.get("name", ""),
+                                                        "items": public}, ensure_ascii=False, separators=(",", ":")))
+
+    def count(fn):
+        out = {}
+        for it in items:
+            v = fn(it) or "Unknown"
+            out[v] = out.get(v, 0) + 1
+        return dict(sorted(out.items(), key=lambda x: -x[1]))
+
+    prev_stats = {}
+    if (DATA / "stats.json").exists():
+        try:
+            prev_stats = json.loads((DATA / "stats.json").read_text())
+        except ValueError:
+            pass
+    run = {"at": NOW_ISO, "seconds": round(time.time() - T0, 1), "total": len(items), "new": new_count,
+           "failed_sources": sum(1 for h in HEALTH if not h["ok"])}
+    stats = {
+        "generated_at": NOW_ISO, "run_seconds": run["seconds"], "total": len(items), "new_this_run": new_count,
+        "by_category": count(lambda i: i.get("category")), "by_region": count(lambda i: i.get("region")),
+        "by_field": count(lambda i: i.get("field")), "by_badge": count(lambda i: i.get("badge")),
+        "by_visa_pay": count(lambda i: (i.get("visa_pay") or {}).get("status")),
+        "strong_matches": sum(1 for i in items if (i.get("fit") or 0) >= 60),
+        "remote": sum(1 for it in items if it.get("remote")), "with_salary": sum(1 for it in items if it.get("salary")),
+        "dropped": dropped, "sources": HEALTH, "history": ([run] + prev_stats.get("history", []))[:48],
+    }
+    (DATA / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1))
+
+    od = json.loads(OUTREACH_SRC.read_text())
+    for f in od["fields"]:
+        assert f["name"] in classifier.FIELDS, f["name"]
+        for t in f["templates"]:
+            assert "{{Role}}" in t["body"] or "{{Organization}}" in t["body"], t["name"]
+    (DATA / "outreach_directory.json").write_text(json.dumps(od, ensure_ascii=False, indent=1))
+
+    newest = sorted(items, key=lambda i: i.get("first_seen_at") or "", reverse=True)
+    write_rss(DATA / "feed.xml", "GlobalOpp Radar: newest listings", newest[:150])
+    write_rss(DATA / "feed-best-matches.xml", "GlobalOpp Radar: strong matches for you", [i for i in newest if (i.get("fit") or 0) >= 60][:100])
+    print(f"\n{len(items)} listings ({new_count} new) in {run['seconds']}s; "
+          f"{sum(1 for h in HEALTH if h['ok'])}/{len(HEALTH)} sources ok; dropped {dropped}")
+
+
+def write_rss(path, title, items):
+    site = os.getenv("GOR_SITE_URL") or SET.get("site_url", "")
+    parts = [f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>{xml_escape(title)}</title>',
+             f"<link>{xml_escape(site or 'https://github.com')}</link><description>Visa-sponsored jobs, internships and funded PhDs, updated hourly.</description>",
+             f"<lastBuildDate>{NOW.strftime('%a, %d %b %Y %H:%M:%S +0000')}</lastBuildDate>"]
+    for it in items:
+        when = dt.datetime.fromisoformat((it.get("first_seen_at") or NOW_ISO).replace("Z", "+00:00"))
+        vp = (it.get("visa_pay") or {}).get("label", "")
+        desc = " · ".join(x for x in [it.get("org"), it.get("location"), it.get("salary"), it.get("badge"), vp,
+                                      f"Match {it['fit']}" if it.get("fit") is not None else ""] if x)
+        parts.append(f"<item><title>{xml_escape(it['title'] + (' at ' + it['org'] if it.get('org') else ''))}</title><link>{xml_escape(it.get('url', ''))}</link>"
+                     f"<guid isPermaLink=\"false\">{it['id']}</guid><pubDate>{when.strftime('%a, %d %b %Y %H:%M:%S +0000')}</pubDate>"
+                     f"<description>{xml_escape(desc)}</description></item>")
+    parts.append("</channel></rss>")
+    path.write_text("".join(parts))
+
+
+if __name__ == "__main__":
+    sys.exit(run())

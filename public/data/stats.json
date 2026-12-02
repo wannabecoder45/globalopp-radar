@@ -1,0 +1,993 @@
+{
+ "generated_at": "2026-12-02T09:51:59Z",
+ "run_seconds": 299.3,
+ "total": 325,
+ "new_this_run": 257,
+ "by_category": {
+  "job": 310,
+  "internship": 8,
+  "phd": 7
+ },
+ "by_region": {
+  "UK": 254,
+  "US": 54,
+  "Unknown": 7,
+  "EU": 5,
+  "Asia-Pacific": 5
+ },
+ "by_field": {
+  "Data & Journalism": 244,
+  "Design & Product": 33,
+  "Software & AI": 28,
+  "Policy & Think Tanks": 9,
+  "Academia & PhDs": 8,
+  "Finance & Econ": 3
+ },
+ "by_badge": {
+  "Check Description": 257,
+  "Likely": 53,
+  "Verified": 15
+ },
+ "by_visa_pay": {
+  "depends": 123,
+  "n/a": 82,
+  "unknown": 43,
+  "below": 35,
+  "lower-rate": 24,
+  "meets": 18
+ },
+ "strong_matches": 139,
+ "remote": 9,
+ "with_salary": 250,
+ "dropped": {
+  "job title doesn't match your profile": 10554,
+  "weak match for your profile": 240,
+  "advert rules out sponsorship": 747,
+  "PhD topic outside your fields": 150,
+  "self-funded or home students only": 2,
+  "duplicate": 182,
+  "older than 30 days": 188
+ },
+ "sources": [
+  {
+   "name": "UK licensed sponsor register",
+   "type": "register",
+   "ok": true,
+   "status": "ok",
+   "count": 121015,
+   "error": "",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Dutch IND recognised sponsor register",
+   "type": "register",
+   "ok": true,
+   "status": "ok",
+   "count": 13093,
+   "error": "",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Stripe",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 10,
+   "error": "",
+   "ms": 12999,
+   "url": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true"
+  },
+  {
+   "name": "Anthropic",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 10,
+   "error": "",
+   "ms": 14280,
+   "url": "https://boards-api.greenhouse.io/v1/boards/anthropic/jobs?content=true"
+  },
+  {
+   "name": "OpenAI",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 16,
+   "error": "",
+   "ms": 14325,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/openai?includeCompensation=true"
+  },
+  {
+   "name": "Datadog",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 3,
+   "error": "",
+   "ms": 7579,
+   "url": "https://boards-api.greenhouse.io/v1/boards/datadog/jobs?content=true"
+  },
+  {
+   "name": "Cloudflare",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 6567,
+   "url": "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true"
+  },
+  {
+   "name": "Databricks",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 15,
+   "error": "",
+   "ms": 16690,
+   "url": "https://boards-api.greenhouse.io/v1/boards/databricks/jobs?content=true"
+  },
+  {
+   "name": "MongoDB",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 8146,
+   "url": "https://boards-api.greenhouse.io/v1/boards/mongodb/jobs?content=true"
+  },
+  {
+   "name": "GitLab",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 5187,
+   "url": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true"
+  },
+  {
+   "name": "Twilio",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 2487,
+   "url": "https://boards-api.greenhouse.io/v1/boards/twilio/jobs?content=true"
+  },
+  {
+   "name": "Airbnb",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 6,
+   "error": "",
+   "ms": 4011,
+   "url": "https://boards-api.greenhouse.io/v1/boards/airbnb/jobs?content=true"
+  },
+  {
+   "name": "Dropbox",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 1140,
+   "url": "https://boards-api.greenhouse.io/v1/boards/dropbox/jobs?content=true"
+  },
+  {
+   "name": "Reddit",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 3192,
+   "url": "https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true"
+  },
+  {
+   "name": "Discord",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 610,
+   "url": "https://boards-api.greenhouse.io/v1/boards/discord/jobs?content=true"
+  },
+  {
+   "name": "Pinterest",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 6,
+   "error": "",
+   "ms": 3317,
+   "url": "https://boards-api.greenhouse.io/v1/boards/pinterest/jobs?content=true"
+  },
+  {
+   "name": "Lyft",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 1,
+   "error": "",
+   "ms": 2791,
+   "url": "https://boards-api.greenhouse.io/v1/boards/lyft/jobs?content=true"
+  },
+  {
+   "name": "Instacart",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 1902,
+   "url": "https://boards-api.greenhouse.io/v1/boards/instacart/jobs?content=true"
+  },
+  {
+   "name": "Duolingo",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 1202,
+   "url": "https://boards-api.greenhouse.io/v1/boards/duolingo/jobs?content=true"
+  },
+  {
+   "name": "Asana",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 2284,
+   "url": "https://boards-api.greenhouse.io/v1/boards/asana/jobs?content=true"
+  },
+  {
+   "name": "Spotify",
+   "type": "lever",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 2089,
+   "url": "https://api.lever.co/v0/postings/spotify?mode=json"
+  },
+  {
+   "name": "Palantir",
+   "type": "lever",
+   "ok": true,
+   "status": "ok",
+   "count": 5,
+   "error": "",
+   "ms": 5552,
+   "url": "https://api.lever.co/v0/postings/palantir?mode=json"
+  },
+  {
+   "name": "Notion",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 3588,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/notion?includeCompensation=true"
+  },
+  {
+   "name": "Linear",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 511,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/linear?includeCompensation=true"
+  },
+  {
+   "name": "Cohere",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 3,
+   "error": "",
+   "ms": 2125,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/cohere?includeCompensation=true"
+  },
+  {
+   "name": "ElevenLabs",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 1,
+   "error": "",
+   "ms": 1782,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/elevenlabs?includeCompensation=true"
+  },
+  {
+   "name": "Perplexity",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 6,
+   "error": "",
+   "ms": 1682,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/perplexity?includeCompensation=true"
+  },
+  {
+   "name": "Synthesia",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 419,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/synthesia?includeCompensation=true"
+  },
+  {
+   "name": "Coinbase",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 3,
+   "error": "",
+   "ms": 4734,
+   "url": "https://boards-api.greenhouse.io/v1/boards/coinbase/jobs?content=true"
+  },
+  {
+   "name": "Robinhood",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 1,
+   "error": "",
+   "ms": 3589,
+   "url": "https://boards-api.greenhouse.io/v1/boards/robinhood/jobs?content=true"
+  },
+  {
+   "name": "Monzo",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 1367,
+   "url": "https://boards-api.greenhouse.io/v1/boards/monzo/jobs?content=true"
+  },
+  {
+   "name": "Brex",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 5033,
+   "url": "https://boards-api.greenhouse.io/v1/boards/brex/jobs?content=true"
+  },
+  {
+   "name": "Affirm",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 3771,
+   "url": "https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=true"
+  },
+  {
+   "name": "Ramp",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 2920,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/ramp?includeCompensation=true"
+  },
+  {
+   "name": "Plaid",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 2257,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/plaid?includeCompensation=true"
+  },
+  {
+   "name": "Financial Times",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 9,
+   "error": "",
+   "ms": 7082,
+   "url": "https://boards-api.greenhouse.io/v1/boards/financialtimes33/jobs?content=true"
+  },
+  {
+   "name": "Axios",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 9,
+   "error": "",
+   "ms": 546,
+   "url": "https://boards-api.greenhouse.io/v1/boards/axios/jobs?content=true"
+  },
+  {
+   "name": "Vox Media",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 6,
+   "error": "",
+   "ms": 572,
+   "url": "https://boards-api.greenhouse.io/v1/boards/voxmedia/jobs?content=true"
+  },
+  {
+   "name": "BuzzFeed",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 369,
+   "url": "https://boards-api.greenhouse.io/v1/boards/buzzfeed/jobs?content=true"
+  },
+  {
+   "name": "Figma",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 5,
+   "error": "",
+   "ms": 3293,
+   "url": "https://boards-api.greenhouse.io/v1/boards/figma/jobs?content=true"
+  },
+  {
+   "name": "Intercom",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 2754,
+   "url": "https://boards-api.greenhouse.io/v1/boards/intercom/jobs?content=true"
+  },
+  {
+   "name": "Benchling",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 974,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/benchling?includeCompensation=true"
+  },
+  {
+   "name": "Isomorphic Labs",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 896,
+   "url": "https://boards-api.greenhouse.io/v1/boards/isomorphiclabs/jobs?content=true"
+  },
+  {
+   "name": "Adyen",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 3,
+   "error": "",
+   "ms": 4201,
+   "url": "https://boards-api.greenhouse.io/v1/boards/adyen/jobs?content=true"
+  },
+  {
+   "name": "Faculty",
+   "type": "ashby",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 1573,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/faculty?includeCompensation=true"
+  },
+  {
+   "name": "Epoch AI",
+   "type": "lever",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 239,
+   "url": "https://api.lever.co/v0/postings/epoch-ai?mode=json"
+  },
+  {
+   "name": "Semafor",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 5,
+   "error": "",
+   "ms": 297,
+   "url": "https://boards-api.greenhouse.io/v1/boards/semafor/jobs?content=true"
+  },
+  {
+   "name": "The Economist Group",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 6994,
+   "url": "https://boards-api.greenhouse.io/v1/boards/theeconomistgroup/jobs?content=true"
+  },
+  {
+   "name": "Business Insider",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 151,
+   "url": "https://boards-api.greenhouse.io/v1/boards/insider/jobs?content=true"
+  },
+  {
+   "name": "ProPublica",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 613,
+   "url": "https://boards-api.greenhouse.io/v1/boards/propublica/jobs?content=true"
+  },
+  {
+   "name": "Nesta",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 709,
+   "url": "https://boards-api.greenhouse.io/v1/boards/nesta/jobs?content=true"
+  },
+  {
+   "name": "Newsweek",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 6,
+   "error": "",
+   "ms": 1103,
+   "url": "https://boards-api.greenhouse.io/v1/boards/newsweek/jobs?content=true"
+  },
+  {
+   "name": "DMG Media",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 17,
+   "error": "",
+   "ms": 2201,
+   "url": "https://boards-api.greenhouse.io/v1/boards/dmgmedia/jobs?content=true"
+  },
+  {
+   "name": "Hearst",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 57,
+   "error": "",
+   "ms": 5432,
+   "url": "https://boards-api.greenhouse.io/v1/boards/hearst/jobs?content=true"
+  },
+  {
+   "name": "Grist",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 1,
+   "error": "",
+   "ms": 95,
+   "url": "https://boards-api.greenhouse.io/v1/boards/grist/jobs?content=true"
+  },
+  {
+   "name": "Wikimedia Foundation",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 1,
+   "error": "",
+   "ms": 925,
+   "url": "https://boards-api.greenhouse.io/v1/boards/wikimedia/jobs?content=true"
+  },
+  {
+   "name": "Mozilla",
+   "type": "greenhouse",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 3324,
+   "url": "https://boards-api.greenhouse.io/v1/boards/mozilla/jobs?content=true"
+  },
+  {
+   "name": "The Athletic",
+   "type": "lever",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 152,
+   "url": "https://api.lever.co/v0/postings/theathletic?mode=json"
+  },
+  {
+   "name": "Reach plc",
+   "type": "smartrecruiters",
+   "ok": true,
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 9342,
+   "url": "https://api.smartrecruiters.com/v1/companies/ReachPLC/postings"
+  },
+  {
+   "name": "Arbeitnow (visa-sponsored jobs, Europe)",
+   "type": "arbeitnow",
+   "ok": true,
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 17297,
+   "url": "https://www.arbeitnow.com/api/job-board-api?visa_sponsorship=true"
+  },
+  {
+   "name": "Adzuna (UK)",
+   "type": "adzuna",
+   "ok": true,
+   "status": "off",
+   "count": 0,
+   "error": "Adzuna now gives new accounts 25 test calls and needs a paid plan for more (checked December 2026). Set enabled to true if you subscribe.",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Adzuna (Netherlands)",
+   "type": "adzuna",
+   "ok": true,
+   "status": "off",
+   "count": 0,
+   "error": "Adzuna now gives new accounts 25 test calls and needs a paid plan for more (checked December 2026). Set enabled to true if you subscribe.",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Reed (UK)",
+   "type": "reed",
+   "ok": true,
+   "status": "ok",
+   "count": 398,
+   "error": "",
+   "ms": 38002,
+   "url": "https://www.reed.co.uk/api/1.0/search"
+  },
+  {
+   "name": "Arbeitnow UK (visa-sponsored jobs)",
+   "type": "arbeitnow",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 6100,
+   "url": "https://www.arbeitnow.co.uk/api/job-board-api?visa_sponsorship=true"
+  },
+  {
+   "name": "Jooble (UK)",
+   "type": "jooble",
+   "ok": true,
+   "status": "disabled",
+   "count": 0,
+   "error": "needs a free key: request one at jooble.org/api/about, then add the JOOBLE_API_KEY secret (see README)",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Jooble (Netherlands)",
+   "type": "jooble",
+   "ok": true,
+   "status": "off",
+   "count": 0,
+   "error": "Switch on once you've confirmed your Jooble key also works on nl.jooble.org.",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "JSearch (Google for Jobs)",
+   "type": "jsearch",
+   "ok": true,
+   "status": "disabled",
+   "count": 0,
+   "error": "needs a free key: subscribe to JSearch's free plan on RapidAPI, then add the RAPIDAPI_KEY secret (see README)",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "University of Nottingham studentships",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 4102,
+   "url": "https://jobs.nottingham.ac.uk/RSS/rss.aspx?cat=213"
+  },
+  {
+   "name": "Royal College of Art studentships",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 1054,
+   "url": "https://jobs.rca.ac.uk/RSS/rss.aspx?cat=359"
+  },
+  {
+   "name": "Harper Adams research studentships",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 1425,
+   "url": "https://jobs.harper-adams.ac.uk/rss/rss.aspx?cat=473"
+  },
+  {
+   "name": "University of Copenhagen PhD positions",
+   "type": "rss",
+   "ok": false,
+   "status": "failed",
+   "count": 0,
+   "error": "feed is not valid RSS/Atom and no items could be read",
+   "ms": 1879,
+   "url": "https://employment.ku.dk/phd?get_rss=1"
+  },
+  {
+   "name": "DAAD PhDGermany database",
+   "type": "rss",
+   "ok": true,
+   "status": "off",
+   "count": 0,
+   "error": "HTTP 403: refused",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "University of Leeds, Media and Communication",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 863,
+   "url": "https://jobs.leeds.ac.uk/rss/rss.aspx?cat=289"
+  },
+  {
+   "name": "University of Southampton, Communications",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 1121,
+   "url": "https://jobs.soton.ac.uk/rss/rss.aspx?cat=1300"
+  },
+  {
+   "name": "BBC Careers: journalist",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 8,
+   "error": "",
+   "ms": 1547,
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=journalist"
+  },
+  {
+   "name": "BBC Careers: reporter",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 7,
+   "error": "",
+   "ms": 1180,
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=reporter"
+  },
+  {
+   "name": "BBC Careers: producer",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 8,
+   "error": "",
+   "ms": 879,
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=producer"
+  },
+  {
+   "name": "BBC Careers: editor",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 2078,
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=editor"
+  },
+  {
+   "name": "BBC Careers: researcher",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 6,
+   "error": "",
+   "ms": 1248,
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=researcher"
+  },
+  {
+   "name": "BBC Careers: data",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 924,
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=data"
+  },
+  {
+   "name": "BBC Careers: apprenticeship",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 597,
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=apprenticeship"
+  },
+  {
+   "name": "BBC Careers: trainee",
+   "type": "rss",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 629,
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=trainee"
+  },
+  {
+   "name": "Journo Resources: jobs and internships",
+   "type": "journoresources",
+   "ok": true,
+   "status": "ok",
+   "count": 12,
+   "error": "",
+   "ms": 867,
+   "url": "https://www.journoresources.org.uk/journalism-jobs-internships/"
+  },
+  {
+   "name": "W4MP: parliament, politics and policy jobs",
+   "type": "w4mp",
+   "ok": true,
+   "status": "ok",
+   "count": 3,
+   "error": "",
+   "ms": 1231,
+   "url": "https://www.w4mpjobs.org/SearchJobs.aspx?search=alljobs"
+  },
+  {
+   "name": "jobs.ac.uk Media & Communications PhDs",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 1561,
+   "url": "https://www.jobs.ac.uk/search/media-and-communications/phd"
+  },
+  {
+   "name": "jobs.ac.uk Journalism",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 2175,
+   "url": "https://www.jobs.ac.uk/categories/journalism"
+  },
+  {
+   "name": "jobs.ac.uk Politics & Government PhDs",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 6,
+   "error": "",
+   "ms": 2186,
+   "url": "https://www.jobs.ac.uk/search/politics-and-government/phd"
+  },
+  {
+   "name": "jobs.ac.uk Computer Sciences PhDs",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 2279,
+   "url": "https://www.jobs.ac.uk/search/computer-sciences/phd"
+  },
+  {
+   "name": "EURAXESS research jobs",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 413,
+   "url": "https://euraxess.ec.europa.eu/jobs/search"
+  },
+  {
+   "name": "AcademicTransfer (Netherlands)",
+   "type": "page",
+   "ok": true,
+   "status": "ok",
+   "count": 0,
+   "error": "",
+   "ms": 3344,
+   "url": "https://www.academictransfer.com/en/jobs/"
+  },
+  {
+   "name": "EURAXESS: journalism and media",
+   "type": "page",
+   "ok": true,
+   "status": "off",
+   "count": 0,
+   "error": "HTTP 403: refused",
+   "ms": 0,
+   "url": ""
+  }
+ ],
+ "history": [
+  {
+   "at": "2026-12-02T09:51:59Z",
+   "seconds": 299.3,
+   "total": 325,
+   "new": 257,
+   "failed_sources": 1
+  },
+  {
+   "at": "2026-12-02T01:32:22Z",
+   "seconds": 226.5,
+   "total": 2736,
+   "new": 51,
+   "failed_sources": 1
+  },
+  {
+   "at": "2026-12-01T23:35:54Z",
+   "seconds": 146.8,
+   "total": 2730,
+   "new": 217,
+   "failed_sources": 1
+  },
+  {
+   "at": "2026-12-01T23:14:18Z",
+   "seconds": 153.4,
+   "total": 2515,
+   "new": 2515,
+   "failed_sources": 11
+  }
+ ]
+}
