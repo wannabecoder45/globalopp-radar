@@ -34,6 +34,8 @@ function commands() {
     { l: "Show funded PhDs", s: "Filter", go: cat("phd") },
     { l: "Show only listings that state sponsorship or funding", s: "Filter", go: () => { location.hash = "radar"; setFilter({ badges: ["Verified"] }); } },
     { l: "Show source health (which feeds worked)", s: "View", go: () => emit("health") },
+    { l: "Show everything, including sponsorship not stated", s: "Filter", go: () => { location.hash = "radar"; setFilter({ intl: false }); } },
+    { l: "Coming up: visa rules, schemes and PhD funding to watch", s: "View", go: () => { location.hash = "upcoming"; } },
     { l: "Show strong matches for me", s: "Filter", go: () => { location.hash = "radar"; setFilter({ strong: true, sort: "best" }); document.querySelector("#sort").value = "best"; } },
     { l: "Hide jobs below the visa pay threshold", s: "Filter", go: () => { location.hash = "radar"; setFilter({ visa: ["meets", "lower-rate", "depends", "unknown"] }); } },
     { l: "Show roles posted in the last 24 hours", s: "Filter", go: () => { location.hash = "radar"; setFilter({ posted: "24h" }); } },

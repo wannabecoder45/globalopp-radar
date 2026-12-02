@@ -1,7 +1,7 @@
 // Opportunity Radar: category pills, facet filters, the listing feed and keyboard selection.
 import { $, $$, esc, ago, flag, initials, CAT, BADGE, REGIONS, FIELDS, on, toast, daysLeft, badgeLabel } from "./util.js";
 import { state, tracker } from "./store.js";
-import { F, POSTED, VISA, setFilter, resetFilters, apply, facetCounts, activeCount } from "./filters.js";
+import { F, POSTED, VISA, setFilter, resetFilters, apply, facetCounts, activeCount, intlOk } from "./filters.js";
 import { openDrawer } from "./drawer.js";
 
 const PAGE = 60;
@@ -20,6 +20,7 @@ export function initRadar() {
   $("#shortcutsBtn").addEventListener("click", () => $("#keys").showModal());
   $("#pills").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) setFilter({ cat: b.dataset.cat }); });
   $("#filters").addEventListener("change", onFacetChange);
+  $("#fIntl").addEventListener("change", (e) => setFilter({ intl: e.target.checked }));
   $("#list").addEventListener("click", onListClick);
   new IntersectionObserver((es) => { if (es[0].isIntersecting) more(); }, { rootMargin: "600px" }).observe($("#sentinel"));
   on("filters:change", () => { render(); });
@@ -97,6 +98,7 @@ function rowHTML(it) {
 
 function visaChip(it) {
   const s = it.visa_pay?.status;
+  if (it.intl) return `<span class="vchip ok" title="The advert says international students can apply">International OK</span>`;
   if (s === "meets") return `<span class="vchip ok" title="${esc(it.visa_pay.label)}">Visa pay OK</span>`;
   if (s === "lower-rate") return `<span class="vchip mid" title="${esc(it.visa_pay.label)}">Lower visa rate</span>`;
   if (s === "below") return `<span class="vchip bad" title="${esc(it.visa_pay.label)}">Below visa pay</span>`;
@@ -119,12 +121,15 @@ function renderFacets() {
   $("#fRegion").innerHTML = checks("region", REGIONS, rc, F.regions);
   $("#fField").innerHTML = checks("field", FIELDS, facetCounts(state.items, "fields", (it) => it.field), F.fields);
   $("#fBadge").innerHTML = checks("badge", ["Verified", "Likely", "Check Description"], facetCounts(state.items, "badges", (it) => it.badge), F.badges,
-    (v) => ({ "Verified": "Sponsorship or funding stated", "Likely": "Sponsor employer, or likely funded", "Check Description": "Not stated" })[v]);
+    (v) => ({ "Verified": "Confirmed by 2+ checks", "Likely": "One signal only", "Check Description": "Not stated" })[v]);
   $("#fPosted").innerHTML = Object.entries(POSTED).map(([k, [l]]) => `<label class="opt"><input type="radio" name="posted" value="${k}" ${F.posted === k ? "checked" : ""}><span>${l}</span></label>`).join("");
   const vc = facetCounts(state.items, "visa", (it) => it.visa_pay?.status);
   $("#fVisa").innerHTML = checks("visa", Object.keys(VISA), vc, F.visa, (v) => VISA[v]);
   $("#fSalary").checked = F.salary;
   $("#fStrong").checked = F.strong;
+  $("#fIntl").checked = F.intl;
+  const hidden = F.intl ? state.items.filter((it) => !intlOk(it)).length : 0;
+  $("#intlHint").textContent = hidden ? `${hidden.toLocaleString("en-GB")} hidden: sponsorship or funding not stated` : "";
 }
 
 // ---------------------------------------------------------------- keyboard selection

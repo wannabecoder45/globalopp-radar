@@ -20,8 +20,22 @@ def item(title, text="", **kw):
 
 
 def test_sponsorship_badges():
+    # one check is a lead, not a confirmation
     v = item("Engineer", "We offer visa sponsorship.")
-    assert classifier.classify(v, {})[0] and v["badge"] == "Verified" and v["clauses"]
+    assert classifier.classify(v, {})[0] and v["badge"] == "Likely" and v["checks"] == ["Advert states visa sponsorship"] and v["clauses"]
+    # two independent checks agree: confirmed
+    v2 = item("Engineer", "We offer visa sponsorship.")
+    assert classifier.classify(v2, {"sponsor_history": True})[0] and v2["badge"] == "Verified" and len(v2["checks"]) == 2
+    v3 = item("Engineer", "Skilled Worker visa sponsorship is available.")
+    v3["on_register"], v3["register_label"] = True, "On the UK licensed sponsor register"
+    assert classifier.classify(v3, {})[0] and v3["badge"] == "Verified"
+    # pay below the visa threshold contradicts it
+    v3["visa_pay"] = {"status": "below"}
+    classifier.settle(v3)
+    assert v3["badge"] == "Likely" and any("below the visa threshold" in s for s in v3["signals"])
+    for neg in ["Unfortunately, visa sponsorship cannot be offered for this role.", "Applicants who require sponsorship will not be considered.",
+                "No sponsorship available.", "We are not in a position to offer visa sponsorship."]:
+        assert classifier.classify(item("Editor", neg), {"sponsor_history": True}) == (False, "advert rules out sponsorship"), neg
     l = item("Engineer")
     assert classifier.classify(l, {"sponsor_history": True})[0] and l["badge"] == "Likely"
     c = item("Engineer")
@@ -34,11 +48,13 @@ def test_sponsorship_badges():
 
 
 def test_blue_card_and_h1b_signals():
-    for txt in ["EU Blue Card support provided", "We sponsor H-1B visas", "Skilled Worker visa sponsorship is available",
-                "Relocation assistance included"]:
+    for txt in ["EU Blue Card support provided", "We sponsor H-1B visas", "Skilled Worker visa sponsorship is available"]:
         x = item("Engineer", txt)
         classifier.classify(x, {})
-        assert x["badge"] == "Verified", txt
+        assert x["checks"] == ["Advert states visa sponsorship"] and x["badge"] == "Likely", txt
+    r = item("Engineer", "Relocation assistance included")            # relocation help is not visa sponsorship
+    classifier.classify(r, {})
+    assert r["badge"] == "Check Description"
 
 
 def test_phd_funding_rules():
@@ -111,7 +127,7 @@ def test_full_run(pipeline):
     assert t["Data Journalist"]["badge"] == "Likely"                                   # FT on UK register
     assert "On the UK licensed sponsor register" in t["Data Journalist"]["signals"]
     assert t["Data Journalist"]["field"] == "Data & Journalism"
-    assert t["Backend Engineer"]["badge"] == "Verified" and t["Backend Engineer"]["salary"].startswith("€60,000")
+    assert t["Backend Engineer"]["badge"] == "Likely" and t["Backend Engineer"]["salary"].startswith("€60,000")   # advert only: one check
     assert t["Senior UX Designer"]["remote"] and t["Senior UX Designer"]["field"] == "Design & Product"
     assert t["Research Engineer"]["salary"].startswith("$300K")
     assert t["Policy Analyst, Elections"]["badge"] == "Verified"
@@ -138,7 +154,7 @@ def test_full_run(pipeline):
     # Arbeitnow: employer-flagged sponsorship, cross-checked with the Dutch register
     a = t["Data Analyst, Payments Insights"]
     assert a["badge"] == "Verified" and a["country"] == "NL"
-    assert "Employer marked this role as offering visa sponsorship" in a["signals"]
+    assert "Job board flags the role as visa-sponsored" in a["signals"] and a["badge"] == "Verified"   # flag + Dutch register
     assert "On the Dutch IND recognised sponsor register" in a["signals"]
     assert "Warehouse Operative" not in t
     # keyless sources report "needs a key", not a failure
@@ -333,12 +349,12 @@ def test_arbeitnow_uk_jooble_jsearch_and_keys_never_leak(pipeline, monkeypatch):
     opp, stats, _ = outputs(pipeline)
     t = {i["title"]: i for i in opp["items"]}
     m = t["Graduate Data Analyst"]                                              # Arbeitnow UK
-    assert m["country"] == "GB" and m["badge"] == "Verified" and m["source_key"] == "api-arbeitnow-gb"
+    assert m["country"] == "GB" and m["badge"] == "Likely" and m["source_key"] == "api-arbeitnow-gb"   # board flag only
     j = t["Data Journalist & Analyst"]                                          # Jooble: entities decoded
     assert j["org"] == "Northern News Ltd" and j["country"] == "GB" and j["posted_at"]
     assert j["visa_pay"]["status"] == "lower-rate"                              # £34,000 meets the new-entrant rate only
     r = t["Data Reporter"]                                                      # JSearch
-    assert r["badge"] == "Verified" and r["salary"].startswith("£42,000") and r["visa_pay"]["status"] == "meets"
+    assert r["badge"] == "Likely" and r["salary"].startswith("£42,000") and r["visa_pay"]["status"] == "meets"   # advert only: one check
     assert {s["status"] for s in stats["sources"] if s["type"] in ("jooble", "jsearch")} == {"ok"}
     # the keys appear nowhere in the published data
     for f in pipeline.DATA.rglob("*"):
@@ -447,3 +463,45 @@ def test_phd_gate_keeps_only_your_fields():
     farm = {"title": "Funded PhD: Soil microbiology and crop yield", "category": "phd", "country": "GB", "badge": "Verified", "text": "Agricultural science project."}
     assert prof.relevant(ok)[0]
     assert prof.relevant(farm) == (False, "PhD topic outside your fields")
+
+
+# ------------------------------------------------------------------ international students first; "Coming up"
+def test_international_signals_and_ranking():
+    item = {"title": "Funded PhD in political communication", "org": "Cardiff University", "location": "Cardiff", "country": "GB",
+            "text": "Fully funded studentship covering fees and stipend. International students are welcome to apply.", "salary": ""}
+    keep, _ = classifier.classify(item, {"category": "phd", "field": "Academia & PhDs"})
+    assert keep and item["intl"] and "Open to international students" in item["signals"]
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    base = {"title": "Data Analyst", "text": "", "category": "job", "country": "GB"}   # a mid-range score, well below the 100 cap
+    stated, silent = dict(base, badge="Verified"), dict(base, badge="Check Description")
+    assert prof.score(stated)[0] >= prof.score(silent)[0] + 10
+
+
+def test_watchlist_and_archive(pipeline, monkeypatch):
+    pipeline.run()
+    w = json.loads((pipeline.DATA / "watchlist.json").read_text())
+    visa = w["visa"][0]
+    assert visa["updated_at"] and visa["note"] == "Updated salary thresholds." and visa["url"] == "https://www.gov.uk/skilled-worker-visa"
+    prog = w["programmes"][0]
+    assert prog["status"] == "open" and "Applications are now open" in prog["evidence"] and prog["changed_at"] == ""
+    # next day: the programme closes, and Spotify's board drops its listings
+    closed = "<html><body><h1>Example Fellowship</h1><p>Applications have now closed. The next round opens in September.</p></body></html>"
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"fellowship.example.org/apply": closed, "api.lever.co/v0/postings/spotify": "[]"}))
+    monkeypatch.setenv("GOR_RUN_ALL", "1")
+    pipeline.HEALTH.clear()
+    pipeline.run()
+    prog = json.loads((pipeline.DATA / "watchlist.json").read_text())["programmes"][0]
+    assert prog["status"] == "closed" and prog["changed_at"]
+    arch = json.loads((pipeline.DATA / "archive.json").read_text())["items"]
+    gone = [a for a in arch if a["title"] == "Backend Engineer"]
+    assert gone and gone[0]["last_seen"] and gone[0]["first_seen"]
+
+
+def test_phd_gate_follows_the_dissertation():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    phd = lambda title, text="Fully funded studentship.": {"title": title, "category": "phd", "country": "GB", "badge": "Verified", "text": text}
+    assert prof.relevant(phd("PhD: Generative AI, platform claims and news coverage"))[0]
+    assert prof.relevant(phd("Funded PhD: multilingual fairness and token limits in large language models"))[0]
+    assert prof.relevant(phd("ESRC studentship in digital inequality and consumer protection"))[0]
+    assert not prof.relevant(phd("PhD in robotics: language models for warehouse automation"))[0]
+    assert not prof.relevant(phd("PhD in soil chemistry and crop yield"))[0]

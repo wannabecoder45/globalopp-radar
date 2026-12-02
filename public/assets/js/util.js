@@ -15,18 +15,18 @@ export const BADGE = { "Verified": "verified", "Likely": "likely", "Check Descri
 export const BADGE_ORDER = { "Verified": 0, "Likely": 1, "Check Description": 2 };
 // What each badge means, in plain words. Jobs and internships are about visa sponsorship; PhDs about funding.
 export const BADGE_LABEL = {
-  job: { "Verified": "Sponsorship stated", "Likely": "Sponsor employer", "Check Description": "Sponsorship not stated" },
-  phd: { "Verified": "Funding stated", "Likely": "Likely funded", "Check Description": "Funding unclear" },
+  job: { "Verified": "Sponsorship confirmed", "Likely": "One sponsorship signal", "Check Description": "Sponsorship not stated" },
+  phd: { "Verified": "Funding confirmed", "Likely": "One funding signal", "Check Description": "Funding not stated" },
 };
 export const BADGE_HELP = {
   job: {
-    "Verified": "The advert itself says visa sponsorship is available, or the employer marked the role as sponsored on the job board.",
-    "Likely": "The employer holds a UK or Dutch sponsor licence, or has sponsored visas before, but this advert doesn't say whether this role is open to sponsorship. Ask before you apply.",
-    "Check Description": "The advert doesn't mention sponsorship and the employer isn't on the UK or Dutch sponsor register. Don't assume sponsorship.",
+    "Verified": "At least two independent checks agree (listed below) and nothing in the advert rules sponsorship out. Still confirm with the employer before you rely on it.",
+    "Likely": "Only one check passed (below). Treat it as a lead, not a promise: ask the employer whether this role can be sponsored.",
+    "Check Description": "No check passed: the advert doesn't mention sponsorship and the employer isn't on the UK or Dutch sponsor register. Don't assume sponsorship.",
   },
   phd: {
-    "Verified": "The advert says the PhD is funded (stipend, fees or salary).",
-    "Likely": "A funder or studentship is named, or the country pays PhD candidates a salary, but the advert doesn't spell out the funding.",
+    "Verified": "At least two independent checks agree (listed below): for example, the advert says it is funded and names the funder or the stipend.",
+    "Likely": "Only one funding check passed (below). Confirm the funding with the supervisor or graduate school.",
     "Check Description": "The advert doesn't say how the PhD is funded. Check before applying.",
   },
 };

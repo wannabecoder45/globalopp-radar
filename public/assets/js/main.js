@@ -5,9 +5,10 @@ import { initRadar, render, move, openCurrent, saveCurrent } from "./radar.js";
 import { initDrawer, closeAll, drawerOpen } from "./drawer.js";
 import { initApproach, renderApproach } from "./approach.js";
 import { initTracker, renderTracker } from "./tracker.js";
+import { renderUpcoming } from "./upcoming.js";
 import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js";
 
-const VIEWS = ["radar", "approach", "tracker"];
+const VIEWS = ["radar", "upcoming", "approach", "tracker"];
 
 function theme() {
   const root = document.documentElement;
@@ -29,6 +30,7 @@ function route() {
   $$(".tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.view === v ? "page" : "false"));
   if (v === "approach") renderApproach();
   if (v === "tracker") renderTracker();
+  if (v === "upcoming") renderUpcoming();
   closeAll();
 }
 

@@ -58,10 +58,13 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 
 **Sponsor registers.** UK listings are checked against the Home Office register of licensed sponsors (Skilled Worker route). Dutch listings are checked against the IND public register of recognised sponsors for work and highly skilled migrants. Both are downloaded once a day and cached.
 
-**Labels.** Every listing says plainly what is known about sponsorship (jobs and internships) or funding (PhDs):
-- *Sponsorship stated* / *Funding stated*: the advert states sponsorship (visa sponsorship, Skilled Worker, H-1B, EU Blue Card, relocation, work permit), or the job board marks the role as visa-sponsored; for PhDs, the advert states funding (fully funded, stipend, tuition waiver, salary scale, Marie Skłodowska-Curie).
-- *Sponsor employer* / *Likely funded*: the employer is on the UK or Dutch sponsor register, has a record of sponsoring visas (`sponsor_history` in `sources.json`), or is a university; for PhDs, a funder or studentship is named, or the country pays PhD candidates a salary.
-- *Sponsorship not stated* / *Funding unclear*: no signal either way, so don't assume.
+**Labels.** Sponsorship is only called confirmed when at least two independent checks agree:
+- the advert itself states visa sponsorship (and no sentence rules it out),
+- the employer is on the UK or Dutch government sponsor register,
+- the job board flags the role as visa-sponsored (Arbeitnow),
+- the employer has a public record of sponsoring visas (`sponsor_history`).
+
+*Sponsorship confirmed* needs two or more; *One sponsorship signal* means only one passed (a lead, not a promise); *Sponsorship not stated* means none did. Advertised pay below the visa threshold blocks confirmation. Relocation help alone doesn't count. PhDs follow the same rule for funding: the advert says it's funded, a funder or studentship is named (or the country salaries PhD candidates), and a stipend amount is given; two of these make *Funding confirmed*. Every listing shows which checks passed.
 
 Adverts that rule sponsorship out ("no visa sponsorship", "must have existing right to work", "citizenship required") are removed, as are self-funded and home-students-only PhDs. Every badge shows the sentences that triggered it.
 

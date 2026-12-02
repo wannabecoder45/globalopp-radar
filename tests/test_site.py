@@ -47,6 +47,7 @@ def page(site):
         pg.errors = []
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
+        pg.add_init_script("if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gor.filters', JSON.stringify({intl: false})); sessionStorage.setItem('seeded', '1'); }")
         pg.goto(site)
         pg.wait_for_selector(".row")
         yield pg
@@ -78,7 +79,7 @@ def test_category_pills_and_facets(page):
     region = {i["id"]: i["region"] for i in data["items"]}
     assert all(region[r.get_attribute("data-id")] == "UK" for r in rows(page).all())
     page.check('input[name="badge"][value="Verified"]')
-    assert all(("Sponsorship stated" in r) or ("Funding stated" in r) for r in rows(page).all_inner_texts())
+    assert all(("Sponsorship confirmed" in r) or ("Funding confirmed" in r) for r in rows(page).all_inner_texts())
     page.click("#clearFilters")
     assert rows(page).count() == N
 
@@ -261,4 +262,22 @@ def test_honest_labels(page):
     assert "Jobs" in page.inner_text("#pills") and "Sponsored" not in page.inner_text("#pills")
     row(page, "Snr Journalist Team Manager, BBC Verify").click()
     d = page.locator("#drawer").text_content()
-    assert "Sponsor employer" in d and "doesn't say whether this role is open to sponsorship" in d
+    assert "One sponsorship signal" in d and "Only one check passed" in d and "On the UK licensed sponsor register" in d
+
+
+def test_international_friendly_switch(page):
+    assert rows(page).count() == N and not page.is_checked("#fIntl")
+    page.check("#fIntl")
+    shown = texts(page)
+    assert 0 < len(shown) < N and all("Sponsorship not stated" not in t or "Intern" in t or "Apprentice" in t for t in shown)
+    assert "hidden" in page.inner_text("#intlHint")
+    page.click("#clearFilters") if page.is_visible("#clearFilters") else None
+    assert page.is_checked("#fIntl")                          # "Clear all" keeps the mode
+
+
+def test_coming_up_tab(page):
+    page.click('.tabs a[data-view="upcoming"]')
+    page.wait_for_selector("#upcoming .uplist")
+    t = page.locator("#upcoming").text_content()
+    assert "Visa rules to watch" in t and "Skilled Worker visa" in t and "Updated salary thresholds." in t
+    assert "Example Fellowship" in t and "Open now" in t

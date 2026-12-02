@@ -421,18 +421,21 @@ def fetch_jsearch(src):
             r = polite_get(f"https://{host}/search", params={"query": q, "page": 1, "num_pages": 1, "date_posted": "week",
                                                              "country": src.get("country", "gb")},
                            headers={"X-RapidAPI-Key": key, "X-RapidAPI-Host": host})
-            rows = r.json().get("data") or []
+            data = r.json().get("data") or []
+            rows = data.get("jobs", []) if isinstance(data, dict) else data
         except requests.exceptions.ProxyError:
             raise
         except Exception:
             errors += 1
             continue
         for j in rows:
+            if not isinstance(j, dict):
+                continue
             cc = (j.get("job_country") or src.get("country", "")).upper()
             cur = j.get("job_salary_currency") or {"GB": "GBP", "NL": "EUR", "IE": "EUR", "DE": "EUR", "US": "USD"}.get(cc, "")
             lo, hi = j.get("job_min_salary"), j.get("job_max_salary")
-            sal = money(cur, lo, hi, per.get((j.get("job_salary_period") or "").lower(), "")) if lo and cur else ""
-            loc = ", ".join(x for x in (j.get("job_city"), j.get("job_state"), j.get("job_country")) if x)
+            sal = money(cur, lo, hi, per.get((j.get("job_salary_period") or "").lower(), "")) if lo and cur else (j.get("job_salary_string") or "")
+            loc = j.get("job_location") or ", ".join(x for x in (j.get("job_city"), j.get("job_state"), j.get("job_country")) if x)
             if j.get("job_is_remote"):
                 loc += " (Remote)"
             out.append(new_item(src, j.get("job_title"), j.get("job_apply_link") or j.get("job_google_link"), org=j.get("employer_name", ""),
@@ -715,6 +718,7 @@ def normalise(item, src, registers):
     if not keep:
         return False, why
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
+    classifier.settle(item)
     item["fit"], item["fit_terms"], title_hit = PROFILE.match(item)
     keep, why = PROFILE.relevant(item, item["fit"], title_hit)
     if not keep:
@@ -752,7 +756,8 @@ def run():
         if src.get("enabled") is False:
             health(src["name"], src["kind"], True, 0, src.get("off_reason", "switched off in sources.json"), status="off")
             continue
-        if not due(src):
+        never_ran = not any(p.get("source_key") == src["key"] for p in previous.values())
+        if not due(src) or (src.get("strict_schedule") and not never_ran and NOW.hour % int(src.get("every_hours", 1) or 1) != 0):
             carry_keys.add(src["key"])
             n = sum(1 for p in previous.values() if p.get("source_key") == src["key"])
             health(src["name"], src["kind"], True, n, f"runs every {src['every_hours']}h; kept {n} from the last run", status="scheduled")
@@ -831,7 +836,100 @@ def run():
     kept = kept[: SET.get("max_total", 6000)]
     new_count = sum(1 for it in kept if it["id"] not in previous)
     write_outputs(kept, new_count, dropped)
+    archive_closed(previous, kept)
+    watch()
     return 0
+
+
+# ======================================================================== "Coming up": archive and watchlist
+OPEN_RX = re.compile(r"applications? (are |is )?(now )?open|apply now|now accepting applications|accepting applications|"
+                     r"application (window|period) (is )?open|deadline( for applications)?( is)?:? \d{1,2}", re.I)
+CLOSED_RX = re.compile(r"applications? (are |is |have )?(now )?(closed|close[sd]? for)|not (currently )?(open|recruiting|accepting)|"
+                       r"(will|is expected to) (re)?open|opens? (in|on|again)|next (round|intake|call)|no (current )?vacancies", re.I)
+
+
+def archive_closed(previous, kept):
+    """Listings that closed or expired go into an archive, so recurring schemes show when they last opened."""
+    f = DATA / "archive.json"
+    try:
+        arch = json.loads(f.read_text()) if f.exists() else {"items": []}
+    except ValueError:
+        arch = {"items": []}
+    live = {it["id"] for it in kept}
+    seen = {(norm_org(a.get("org", "")), a.get("title", "").lower()): a for a in arch["items"]}
+    today = NOW.strftime("%Y-%m-%d")
+    for pid, p in previous.items():
+        if pid in live or p.get("source_key", "").startswith("preview-"):
+            continue
+        k = (norm_org(p.get("org", "")), p.get("title", "").lower())
+        rec = seen.get(k) or {"title": p.get("title"), "org": p.get("org"), "category": p.get("category"), "fellowship": p.get("fellowship"),
+                              "country": p.get("country"), "url": p.get("url"), "first_seen": (p.get("first_seen_at") or "")[:10]}
+        rec["last_seen"] = today
+        rec["fit"] = p.get("fit")
+        seen[k] = rec
+    items = sorted(seen.values(), key=lambda a: a.get("last_seen", ""), reverse=True)[:3000]
+    f.write_text(json.dumps({"updated_at": NOW_ISO, "items": items}, ensure_ascii=False, separators=(",", ":")))
+
+
+def watch():
+    """Visa pages and recurring programmes, checked once a day (every run when GOR_RUN_ALL=1)."""
+    cfg_file = Path(os.getenv("GOR_WATCHLIST", HERE / "watchlist.json"))
+    if not cfg_file.exists():
+        return
+    cfg = json.loads(cfg_file.read_text())
+    out_file = DATA / "watchlist.json"
+    try:
+        prev = json.loads(out_file.read_text()) if out_file.exists() else {}
+    except ValueError:
+        prev = {}
+    last = prev.get("checked_at", "")
+    every = int(cfg.get("every_hours", 24))
+    if last and os.getenv("GOR_RUN_ALL") != "1" and NOW - dt.datetime.fromisoformat(last.replace("Z", "+00:00")) < dt.timedelta(hours=every - 0.5):
+        return
+    prev_by_name = {x.get("name"): x for x in prev.get("visa", []) + prev.get("programmes", [])}
+
+    def page_check(entry):
+        rec = dict(entry, checked_at=NOW_ISO)
+        old = prev_by_name.get(entry["name"], {})
+        try:
+            if entry.get("govuk"):
+                j = polite_get("https://www.gov.uk/api/content" + entry["govuk"]).json()
+                hist = (j.get("details") or {}).get("change_history") or []
+                rec.update(url="https://www.gov.uk" + entry["govuk"], title=j.get("title", entry["name"]),
+                           updated_at=j.get("public_updated_at", ""), note=one_line((hist[0] if hist else {}).get("note", "") or
+                                                                                    (j.get("details") or {}).get("change_note", ""), 220), status="ok")
+                rec["changed_at"] = rec["updated_at"]
+                return rec
+            if not robots_ok(entry["url"]):
+                rec.update(status="error", error="robots.txt disallows this page")
+                return rec
+            text = text_of(polite_get(entry["url"]).text)
+            digest = hashlib.sha1(re.sub(r"\s+", " ", text)[:20000].encode()).hexdigest()
+            rec["hash"] = digest
+            rec["changed_at"] = old.get("changed_at", "") if old.get("hash") == digest else (NOW_ISO if old.get("hash") else "")
+            o, c = OPEN_RX.search(text), CLOSED_RX.search(text)
+            rec["status"] = "open" if o and not c else "closed" if c and not o else "unknown"
+            hit = o or c
+            if hit:
+                start = max(text.rfind(".", 0, hit.start()) + 1, hit.start() - 160)
+                end = text.find(".", hit.end())
+                rec["evidence"] = one_line(text[start:(end + 1 if end != -1 else hit.end() + 120)], 200)
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            rec.update(status="error", error=scrub(e)[:160], changed_at=old.get("changed_at", ""))
+            if old.get("hash"):
+                rec["hash"] = old["hash"]
+        return rec
+
+    result = {"checked_at": NOW_ISO, "visa": [], "programmes": []}
+    for e in cfg.get("visa", []):
+        result["visa"].append(page_check(e))
+    for e in cfg.get("programmes", []):
+        result["programmes"].append(page_check(e))
+    out_file.write_text(json.dumps(result, ensure_ascii=False, indent=1))
+    ok = sum(1 for x in result["visa"] + result["programmes"] if x.get("status") != "error")
+    print(f"watchlist: {ok}/{len(result['visa']) + len(result['programmes'])} pages checked")
 
 
 def rescore_carried(items, dropped):
@@ -860,7 +958,7 @@ def rescore_carried(items, dropped):
     return kept
 
 
-PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "field", "location", "country", "region", "remote", "badge", "signals",
+PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
                  "source_key", "summary", "domain", "team")
 

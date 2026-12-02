@@ -131,6 +131,13 @@ def write(dest: Path):
     w4mp = ("<html><body><div class='leftcolumn'><div class='jobadvertdetailbox' id='jobid'><strong><a href='JobDetails.aspx?jobid=100881'>100881</a></strong>/"
             "<span itemprop='title'>Parliamentary Researcher</span>, for <span itemprop='hiringOrganization'>Office of an MP</span></div>"
             f"<div class='jobadvertdetailbox'>Location: London Salary: £30,000 - £34,000 Posted on {dlong(1)}, closes on {dlong(-20)}</div></div></body></html>")
+    govuk = {"title": "Skilled Worker visa", "public_updated_at": d(3),
+             "details": {"change_history": [{"public_timestamp": d(3), "note": "Updated salary thresholds."}]}}
+    prog_open = "<html><body><h1>Example Fellowship</h1><p>Applications are now open until 15 January. Apply now.</p></body></html>"
+    watchlist = {"every_hours": 24,
+                 "visa": [{"name": "Skilled Worker visa", "country": "GB", "govuk": "/skilled-worker-visa", "why": "Salary rules."}],
+                 "programmes": [{"name": "Example Fellowship", "org": "Example Institute", "type": "fellowship",
+                                 "url": "https://fellowship.example.org/apply", "why": "A test programme."}]}
     filler = "".join(f"<tr><td>Filler Company {i} B.V.</td><td>{10000000 + i}</td></tr>" for i in range(60))
     ind = f"<html><body><h1>Public register Work</h1><table><tr><th>Organisation</th><th>KVK number</th></tr><tr><td>Adyen N.V.</td><td>34259528</td></tr>{filler}</table></body></html>"
     files = {"gh_stripe.json": json.dumps(gh_stripe), "gh_ft.json": json.dumps(gh_ft), "lever_spotify.json": json.dumps(lever_spotify),
@@ -138,7 +145,8 @@ def write(dest: Path):
              "arbeitnow.json": json.dumps(arbeitnow), "adzuna_gb.json": json.dumps(adzuna_gb), "adzuna_nl.json": json.dumps(adzuna_nl),
              "reed.json": json.dumps(reed), "ind_register.html": ind, "arbeitnow_uk.json": json.dumps(arbeitnow_uk),
              "jooble_uk.json": json.dumps(jooble_uk), "jsearch.json": json.dumps(jsearch), "sr_list.json": json.dumps(sr_list),
-             "sr_detail.json": json.dumps(sr_detail), "bbc.xml": bbc, "journo.html": journo, "w4mp.html": w4mp}
+             "sr_detail.json": json.dumps(sr_detail), "bbc.xml": bbc, "journo.html": journo, "w4mp.html": w4mp,
+             "govuk_skilled.json": json.dumps(govuk), "prog_open.html": prog_open, "watchlist.json": json.dumps(watchlist)}
     for k, v in files.items():
         (dest / k).write_text(v)
     sources = {"user_agent": "test", "settings": {"max_per_board": 150, "max_total": 6000, "prune_days": 30, "request_delay_s": 0,

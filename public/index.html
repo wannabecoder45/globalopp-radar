@@ -43,6 +43,7 @@
   </a>
   <nav class="tabs" aria-label="Views">
     <a href="#radar" data-view="radar">Opportunity Radar</a>
+    <a href="#upcoming" data-view="upcoming">Coming up</a>
     <a href="#approach" data-view="approach">Who to Approach</a>
     <a href="#tracker" data-view="tracker">My Tracker <span class="count" id="trackCount"></span></a>
   </nav>
@@ -70,6 +71,7 @@
       <div class="feed">
         <div class="feed-head">
           <div class="pills" id="pills" role="tablist" aria-label="Category"></div>
+          <label class="switch intl" title="Jobs that state sponsorship or come from a licensed sponsor, UK internships, and funded PhDs"><input type="checkbox" id="fIntl"><span>International-friendly only</span><small id="intlHint"></small></label>
           <div class="searchrow">
             <label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search roles, organisations, places" aria-label="Search listings" autocomplete="off"><kbd>/</kbd></label>
             <select id="sort" class="select" aria-label="Sort"><option value="best">Best match</option><option value="new">Newest</option><option value="conf">Most confident</option><option value="pay">Pay listed first</option><option value="org">Organisation A–Z</option></select>
@@ -99,6 +101,14 @@
         <article id="fieldBody" class="fieldbody"></article>
       </div>
       <details class="card rules"><summary>General rules that apply everywhere</summary><ul id="rules"></ul></details>
+    </div>
+  </section>
+
+  <!-- COMING UP -->
+  <section class="view" id="view-upcoming" aria-label="Coming up">
+    <div class="page">
+      <div class="page-head"><div><h1>Coming up</h1><p class="lede">Visa rules, recurring schemes, fellowships and PhD funding to keep an eye on. Checked automatically every day.</p></div></div>
+      <div id="upcoming"><p class="hint">Loading…</p></div>
     </div>
   </section>
 
