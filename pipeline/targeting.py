@@ -2,7 +2,7 @@
 import datetime as dt
 import re
 
-VERSION = "personal-v3"
+VERSION = "personal-v4"
 COURSE_END = dt.date(2027, 9, 30)  # conservative planning boundary; confirm official completion
 PRIORITY = re.compile(r"\b(reuters|bloomberg|financial times|bbc|cnn|warner bros|guardian|economist|bellingcat|dow jones|associated press|politico|icij|occrp|semafor|axios|financial news|channel 4|sky news|thomson reuters)\b", re.I)
 ROLE = re.compile(r"\b(journalis\w*|reporter|correspondent|newsroom|news desk|news editor|newsletter editor|markets editor|business editor|editorial|digital (?:news|video|content) producer|news producer|video journalist|data visuali[sz]ation|graphics (?:editor|journalist|reporter|producer)|fact[- ]check\w*|osint|open[- ]source investigat\w*|investigative (?:reporter|researcher|journalist)|news (?:intern|trainee|programming|production)|(?:research|policy|data|economic|intelligence|media|audience|financial) analyst|research assistant|research associate|policy researcher|media researcher|communications (?:officer|assistant|intern|trainee)|(?:ai|technology|tech|digital|platform) policy|news engineering)\b", re.I)
@@ -71,7 +71,7 @@ def assess(item, now=None):
     fellow = bool(item.get("fellowship"))
     if cat == "phd" and not phd:
         return False, "not a doctoral vacancy"
-    if UNRESTRICTED.search(text) or (cat == "internship" and PHD.search(title)):
+    if (not phd and UNRESTRICTED.search(text)) or (cat == "internship" and PHD.search(title)):
         return False, "work rights, residence or qualification barrier"
     if item.get("deadline") and item["deadline"][:10] < today.isoformat():
         return False, "deadline passed"
@@ -131,10 +131,6 @@ def assess(item, now=None):
         return False, "overseas work before confirmed post-course start"
     if not uk and (not positive or neg):
         return False, "overseas role lacks explicit sponsorship"
-    if uk and not future and max_hours is None and not (PART_TIME.search(text) or cat == "internship"):
-        return False, "UK hours not compatible or part-time not stated"
-    if uk and not future and max_hours is None and cat == "internship" and re.search(r"\b(?:summer|june|july|august)\s+2027\b", text, re.I) and not PART_TIME.search(text):
-        return False, "summer internship without part-time evidence"
     if future and uk:
         status, label = "review", "Post-MSc start • work permission pending"
         why = "Start is after September 2027. Graduate or other work permission must be secured; not yet granted."
@@ -145,7 +141,7 @@ def assess(item, now=None):
         item["visa_pay"] = {"status": "n/a", "label": "", "rule": ""}
     elif uk:
         status, label = "review", "UK • hours to confirm"
-        why = "Relevant part-time role or internship, but weekly hours are not confirmed. Ask whether the employer can cap hours at 20 before applying."
+        why = "Relevant role, but weekly hours are not confirmed. Ask whether the employer can offer a contract capped at 20 hours/week before applying."
         item["visa_pay"] = {"status": "n/a", "label": "", "rule": ""}
     else:
         status, label = "review", "Post-MSc • sponsorship stated"

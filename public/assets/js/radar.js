@@ -64,11 +64,14 @@ export function render() {
   shown = 0; sel = -1;
   $("#list").innerHTML = "";
   if (!rows.length) {
-    $("#list").innerHTML = `<div class="empty"><h3>No matches</h3><p>No evidence-backed matches for these filters. Enable review leads to see roles requiring an hours, funding or work-rights check.</p><button class="btn" id="emptyClear">Clear filters</button></div>`;
+    $("#list").innerHTML = `<div class="empty"><h3>No matches in this scan</h3><p>Clear filters or include review leads. No vacancy is invented to fill this list.</p><button class="btn" id="emptyClear">Clear filters</button></div>`;
     $("#emptyClear").onclick = () => { $("#q").value = ""; resetFilters(); };
   } else more();
   const n = rows.length.toLocaleString("en-GB");
   $("#resultCount").textContent = `${n} ${n === "1" ? "listing" : "listings"}${F.q ? ` for "${F.q}"` : ""}`;
+  const ready = rows.filter(i => i.target_status === "ready").length;
+  const review = rows.filter(i => i.target_status === "review").length;
+  if (review || ready) $("#resultCount").textContent += ` · ${ready} priority · ${review} to verify`;
   const ac = activeCount();
   $("#filterCount").textContent = ac || "";
 }

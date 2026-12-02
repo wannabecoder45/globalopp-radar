@@ -63,3 +63,9 @@ def test_visa_limit_is_not_advertised_hours():
 
 def test_ats_fulltime_metadata_rejected():
     assert not targeting.assess(role("News Desk Intern","Support our newsroom.",job_types="FullTime"),NOW)[0]
+
+
+def test_unspecified_uk_hours_is_review_not_rejection():
+    x = role("Data Journalist", "Join the newsroom to analyse public data.")
+    x["category"] = "job"
+    assert targeting.assess(x, NOW)[0] and x["target_status"] == "review"

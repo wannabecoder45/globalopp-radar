@@ -578,7 +578,8 @@
    "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
    "category": "phd",
    "field": "Academia & PhDs",
-   "country": "GB"
+   "country": "GB",
+   "enrich": true
   },
   {
    "name": "jobs.ac.uk Journalism",
@@ -586,7 +587,8 @@
    "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
    "category": "job",
    "field": "Data & Journalism",
-   "country": "GB"
+   "country": "GB",
+   "enrich": true
   },
   {
    "name": "jobs.ac.uk Politics & Government PhDs",
@@ -594,7 +596,8 @@
    "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
    "category": "phd",
    "field": "Academia & PhDs",
-   "country": "GB"
+   "country": "GB",
+   "enrich": true
   },
   {
    "name": "jobs.ac.uk Computer Sciences PhDs",
@@ -612,7 +615,8 @@
    "link_regex": "euraxess\\.ec\\.europa\\.eu/jobs/\\d+",
    "category": "phd",
    "field": "Academia & PhDs",
-   "country": ""
+   "country": "",
+   "enrich": true
   },
   {
    "name": "AcademicTransfer (Netherlands)",
@@ -621,7 +625,8 @@
    "category": "phd",
    "field": "Academia & PhDs",
    "country": "NL",
-   "salaried": true
+   "salaried": true,
+   "enrich": true
   },
   {
    "name": "EURAXESS: journalism and media",
@@ -632,6 +637,36 @@
    "country": "",
    "enabled": false,
    "off_reason": "EURAXESS refuses this search page to automated requests (HTTP 403); the general EURAXESS source still runs."
+  },
+  {
+   "name": "Journo Resources – UK jobs and internships",
+   "url": "https://www.journoresources.org.uk/journalism-jobs-internships/",
+   "link_regex": "journoresources\\.org\\.uk/job/[^/]+",
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "GB",
+   "enrich": true,
+   "every_hours": 6
+  },
+  {
+   "name": "Bellingcat careers",
+   "url": "https://www.bellingcat.com/about/careers/",
+   "link_regex": "bellingcat\\.com/[^/]*(?:hiring|vacancy|vacancies)[^/]*/?",
+   "category": "job",
+   "field": "Data & Journalism",
+   "org": "Bellingcat",
+   "enrich": true,
+   "every_hours": 12
+  },
+  {
+   "name": "jobs.ac.uk communication and media PhDs",
+   "url": "https://www.jobs.ac.uk/search/?academicDisciplineFacet%5B0%5D=media-and-communications&jobTypeFacet%5B0%5D=phds&pageSize=25&sortOrder=2&subDisciplineFacet%5B0%5D=communication-studies&subDisciplineFacet%5B1%5D=media-studies",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "",
+   "enrich": true,
+   "every_hours": 6
   }
  ],
  "apis": [
@@ -681,23 +716,22 @@
    "every_hours": 6,
    "terms": [
     "data journalist",
-    "journalist",
-    "editor",
-    "data analyst",
-    "research analyst",
-    "policy",
-    "internship",
-    "visa sponsorship"
+    "journalist part time",
+    "editorial intern",
+    "research assistant media",
+    "policy research intern",
+    "news producer"
    ]
   },
   {
-   "name": "Arbeitnow UK (visa-sponsored jobs)",
+   "name": "Arbeitnow UK – all jobs",
    "type": "arbeitnow",
    "base": "https://www.arbeitnow.co.uk/api/job-board-api",
    "country": "gb",
    "pages": 4,
    "every_hours": 1,
-   "_note": "Free, no key. UK roles the employer marks as visa-sponsored. Credit: arbeitnow.co.uk"
+   "_note": "Free public API; filter for role relevance and hours, not employer licence.",
+   "sponsored_only": false
   },
   {
    "name": "Jooble (UK)",
@@ -747,6 +781,17 @@
    "_note": "Free plan on RapidAPI: about 200 requests a month. 5 searches once a day is about 155.",
    "enabled": false,
    "off_reason": "Disabled until zero-cost access, terms, and quota are confirmed."
+  },
+  {
+   "name": "Jobicy – UK remote journalism and policy",
+   "type": "jobicy",
+   "country": "gb",
+   "every_hours": 8,
+   "terms": [
+    "journalist",
+    "editorial",
+    "policy analyst"
+   ]
   }
  ]
 }

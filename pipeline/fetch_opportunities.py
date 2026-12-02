@@ -307,7 +307,7 @@ def fetch_ashby(src):
 
 # ======================================================================== job-search APIs
 def fetch_arbeitnow(src):
-    base = src.get("base", "https://www.arbeitnow.com/api/job-board-api") + "?visa_sponsorship=true"
+    base = src.get("base", "https://www.arbeitnow.com/api/job-board-api") + ("?visa_sponsorship=true" if src.get("sponsored_only", True) else "?")
     out = []
     for page in range(1, src.get("pages", 3) + 1):
         data = polite_get(f"{base}&page={page}").json()
@@ -320,6 +320,22 @@ def fetch_arbeitnow(src):
                                 job_types=", ".join(j.get("job_types") or []), default_country=src.get("country", "").upper()))
         if not rows or not (data.get("links") or {}).get("next"):
             break
+    return base, out
+
+
+def fetch_jobicy(src):
+    base = "https://jobicy.com/api/v2/remote-jobs"
+    out = []
+    for tag in src["terms"]:
+        rows = polite_get(base, params={"count": 30, "geo": "europe", "tag": tag}).json()["jobs"]
+        for j in rows:
+            loc = j.get("jobGeo") or ""
+            if not re.search(r"\b(?:UK|United Kingdom|Great Britain|England|Scotland|Wales|Northern Ireland)\b", loc, re.I):
+                continue
+            jt = j.get("jobType") or []
+            out.append(new_item(src, j.get("jobTitle"), j.get("url"), org=j.get("companyName", ""), location=loc + " (Remote)",
+                                text=text_of(j.get("jobDescription") or j.get("jobExcerpt") or ""), posted=j.get("pubDate"),
+                                job_types=", ".join(jt) if isinstance(jt, list) else str(jt), default_country="GB"))
     return base, out
 
 
@@ -491,6 +507,24 @@ def loose_feed(src, raw):
     return out
 
 
+def page_body(url):
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows detail page")
+    soup = BeautifulSoup(polite_get(url, tries=2).text, "html.parser")
+    for node in soup.select("script, style, nav, footer, header, aside, form"):
+        node.decompose()
+    body = soup.select_one("main, [role=main], article") or soup
+    return text_of(str(body))[:30000]
+
+
+def extract_deadline(text):
+    m = re.search(r"(?:closing date|application deadline|applications (?:should be received|must be submitted) no later than|closes)\s*[:–-]?\s*(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\s+(20\d{2})", text, re.I)
+    if m:
+        return iso(" ".join(m.groups()))[:10]
+    m = re.search(r"(?:closes|closing date|application deadline)\s*[:–-]?\s*(\d{1,2}/\d{1,2}/20\d{2})", text, re.I)
+    return iso(m.group(1))[:10] if m else ""
+
+
 def fetch_page(src):
     url = src["url"]
     if not robots_ok(url):
@@ -519,7 +553,14 @@ def fetch_page(src):
         m = re.search(r"\n\s*([^\n]*(?:Universit|College|Institute|School|Centre|Center)[^\n]{0,80})", ctx)
         if m:
             org = one_line(m.group(1), 100)
-        out.append(new_item(src, title, href, org=org or src.get("org", ""), text=ctx, location=src.get("location", "")))
+        if SET.get("personal_targeting") and not targeting.candidate_title(title, org or src.get("org", "")):
+            continue
+        if SET.get("personal_targeting") and src.get("enrich") and len(out) < 8:
+            try:
+                ctx = page_body(href)
+            except Exception:
+                pass
+        out.append(new_item(src, title, href, org=org or src.get("org", ""), text=ctx, location=src.get("location", ""), deadline=extract_deadline(ctx)))
     if not out:
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
     return url, out
@@ -552,7 +593,7 @@ def fetch_smartrecruiters(src):
     return base, out
 
 
-FETCHERS = {"smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+FETCHERS = {"jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "rss": fetch_feed, "page": fetch_page}
 
