@@ -1,5 +1,5 @@
 {
- "_readme": "Who the radar is for. Listings that don't fit are dropped, not just ranked lower. Rules (see 'gate'): a job or internship is kept only if its title contains one of your interests, roles or subjects and its score reaches min_score; a PhD is kept only if its title or opening lines mention one of phd_topics (set close to your dissertation: AI access claims, platforms, news, token limits across languages) and its title has none of phd_avoid. Title matches count double. 'avoid' pulls a listing down hard. countries: bonus points (elsewhere = a known location outside the list; remote roles are exempt). Edit and the next run re-scores everything.",
+ "_readme": "Who the radar is for. Listings that don't fit are dropped, not just ranked lower. Rules (see 'gate'): a job or internship is kept only if its title contains one of your interests, roles or subjects and its score reaches min_score; a PhD is kept only if its title or opening lines mention one of phd_topics (set close to your dissertation: AI access claims, platforms, news, token limits across languages) and its title has none of phd_avoid. Title matches count double. 'avoid' pulls a listing down hard; 'avoid_title' does the same but only when the word is in the job title. countries: bonus points (elsewhere = a known location outside the list; remote roles are exempt). Edit and the next run re-scores everything. Fellowships are kept only if their title or opening lines mention one of fellowship_topics and the title has none of fellowship_avoid. blocked_orgs: advertisers that post course-selling 'trainee' ads. languages: roles that need a language outside speaks + also_ok are dropped; roles that need one you speak get a bonus.",
  "name": "Sayan Ghosh",
  "interests": [
   "journalism",
@@ -237,7 +237,8 @@
   "roles": 4,
   "subjects": 2,
   "skills": 1,
-  "avoid": -12
+  "avoid": -12,
+  "avoid_title": -12
  },
  "countries": {
   "GB": 8,
@@ -252,7 +253,8 @@
  "categories": {
   "internship": 8,
   "job": 6,
-  "phd": 6
+  "phd": 6,
+  "fellowship": 8
  },
  "phd_avoid": [
   "engineering",
@@ -284,5 +286,117 @@
   "aerospace",
   "hardware",
   "compiler"
- ]
+ ],
+ "blocked_orgs": [
+  "ITOL Recruit",
+  "Qualify Nation Recruitment"
+ ],
+ "languages": {
+  "speaks": [
+   "English",
+   "Bengali",
+   "Bangla"
+  ],
+  "also_ok": [
+   "Hindi",
+   "Urdu"
+  ]
+ },
+ "fellowship_topics": [
+  "journalism",
+  "journalist",
+  "journalists",
+  "news",
+  "newsroom",
+  "media",
+  "reporting",
+  "reporter",
+  "reporters",
+  "editor",
+  "editorial",
+  "data",
+  "investigative",
+  "OSINT",
+  "open source",
+  "fact-check",
+  "fact-checking",
+  "misinformation",
+  "disinformation",
+  "AI",
+  "artificial intelligence",
+  "technology",
+  "tech policy",
+  "digital",
+  "democracy",
+  "policy",
+  "public interest",
+  "storytelling",
+  "writing",
+  "documentary",
+  "broadcast",
+  "podcast",
+  "communications",
+  "science journalism",
+  "internet",
+  "platform",
+  "platforms",
+  "governance",
+  "human rights",
+  "civic"
+ ],
+ "fellowship_avoid": [
+  "clinical",
+  "medical",
+  "medicine",
+  "surgery",
+  "surgical",
+  "nursing",
+  "NHS",
+  "hospital",
+  "dental",
+  "veterinary",
+  "pharmacy",
+  "agricultur",
+  "crop",
+  "chemistry",
+  "physics",
+  "biology",
+  "postdoctoral",
+  "post-doctoral",
+  "MBA",
+  "undergraduate",
+  "high school",
+  "secondary school",
+  "engineering"
+ ],
+ "avoid_title": [
+  "architect",
+  "medical",
+  "clinical",
+  "artist",
+  "FP&A",
+  "growth marketing",
+  "marketing",
+  "audit",
+  "accountancy",
+  "bookkeep",
+  "telesales",
+  "recruitment consultant",
+  "robustness",
+  "customer service",
+  "call centre",
+  "estate agent",
+  "insurance",
+  "mortgage",
+  "tutor",
+  "teacher",
+  "care assistant",
+  "support worker",
+  "sales"
+ ],
+ "student_visa": {
+  "term_time_hours": 20,
+  "course_ends": "Sept 2027",
+  "_note": "UK Student visa: up to 20 hours of work a week in term time; full-time only in official vacations or after the course end date."
+ }
 }

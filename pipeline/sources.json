@@ -736,6 +736,13 @@
    "country": "",
    "enabled": false,
    "off_reason": "EURAXESS refuses this search page to automated requests (HTTP 403); the general EURAXESS source still runs."
+  },
+  {
+   "name": "Fellowships and funding (official pages)",
+   "parser": "programmes",
+   "category": "fellowship",
+   "every_hours": 24,
+   "url": "https://github.com/wannabecoder45/globalopp-radar/blob/main/pipeline/watchlist.json"
   }
  ],
  "apis": [
@@ -816,10 +823,14 @@
     "sponsorship available graduate",
     "visa sponsorship reporter",
     "visa sponsorship editor",
-    "visa sponsorship researcher"
+    "visa sponsorship researcher",
+    "journalism fellowship",
+    "fellowship",
+    "reporting fellowship"
    ],
    "max_items": 500,
-   "_note": "Free key. 26 searches every 6 hours; only listings that fit your profile are kept."
+   "_note": "Free key. 26 searches every 6 hours; only listings that fit your profile are kept.",
+   "detail_limit": 150
   },
   {
    "name": "Arbeitnow UK (visa-sponsored jobs)",
@@ -874,8 +885,34 @@
     "research analyst visa sponsorship United Kingdom",
     "journalism internship United Kingdom"
    ],
-   "_note": "Free plan: 200 requests a month (hard limit, so never charged). 6 searches once a day, about 186 a month. Includes LinkedIn and Indeed listings indexed by Google.",
-   "strict_schedule": true
+   "_note": "Free plan: 200 requests a month (hard limit, so never charged). Six searches once a day, about 186 a month, alternating between 'queries' and 'queries_alt' (remote internships, fellowships). Includes LinkedIn and Indeed listings indexed by Google.",
+   "strict_schedule": true,
+   "queries_alt": [
+    {
+     "q": "journalism internship",
+     "remote": true,
+     "types": "INTERN"
+    },
+    {
+     "q": "data analyst internship",
+     "remote": true,
+     "types": "INTERN"
+    },
+    {
+     "q": "journalism fellowship United Kingdom"
+    },
+    {
+     "q": "research or policy internship United Kingdom",
+     "types": "INTERN"
+    },
+    {
+     "q": "communications officer visa sponsorship United Kingdom"
+    },
+    {
+     "q": "media internship London",
+     "types": "INTERN"
+    }
+   ]
   }
  ]
 }

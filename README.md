@@ -66,6 +66,14 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 
 *Sponsorship confirmed* needs two or more; *One sponsorship signal* means only one passed (a lead, not a promise); *Sponsorship not stated* means none did. Advertised pay below the visa threshold blocks confirmation. Relocation help alone doesn't count. PhDs follow the same rule for funding: the advert says it's funded, a funder or studentship is named (or the country salaries PhD candidates), and a stipend amount is given; two of these make *Funding confirmed*. Every listing shows which checks passed.
 
+**Fellowships.** A fourth category. Fellowship programmes from `pipeline/watchlist.json` (Reuters Institute, Nieman, Tarbell, Pulitzer Center AI Accountability, JournalismAI, GovAI and more) are read once a day: while the official page shows applications are open, the programme appears as a listing; otherwise the Coming up tab shows its status, deadline and opening date as read from the page. Fellowships from job boards (titles with "Fellowship" or "Fellow") are picked up too. Funding is confirmed only by two checks: the page says fellows are paid or costs are covered, an amount is given, or a funder is named.
+
+**Filters.** Category tabs (including Remote internships), a "Who can apply" switch (International-friendly, Confirmed by 2+ checks, Everything), Location, Role type, Work hours, Visa pay, Deadline and Posted. Active filters show as removable chips, and the whole search lives in the page address, so a filtered view can be bookmarked or shared.
+
+**Work hours (Student visa).** Internships and part-time roles are checked against the 20-hours-a-week term-time limit: stated hours, "3 days a week", full-time or part-time. Settings are in `profile.json` under `student_visa`.
+
+**Cleaning.** Course sellers' "trainee" adverts are dropped (`blocked_orgs` plus wording such as "course fees"), roles that need a language you don't speak are dropped (`languages`), the same role posted in many towns is one row listing every place, and foreign bureaux are placed in the right country.
+
 Adverts that rule sponsorship out ("no visa sponsorship", "must have existing right to work", "citizenship required") are removed, as are self-funded and home-students-only PhDs. Every badge shows the sentences that triggered it.
 
 **Visa pay check.** For UK and Dutch jobs, the advertised pay is compared with the salary rules in `settings.visa_rules`:

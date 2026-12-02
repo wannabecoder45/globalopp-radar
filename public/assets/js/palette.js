@@ -26,17 +26,20 @@ export function closePalette() { $("#palette").hidden = true; }
 
 function commands() {
   const go = (v) => () => { location.hash = v; };
-  const cat = (c) => () => { location.hash = "radar"; resetFilters(); setFilter({ cat: c }); };
+  const cat = (c, extra = {}) => () => { location.hash = "radar"; resetFilters(); setFilter({ cat: c, ...extra }); };
   return [
     { l: "Go to Opportunity Radar", s: "View", go: go("radar") }, { l: "Go to Who to Approach", s: "View", go: go("approach") },
     { l: "Go to My Tracker", s: "View", go: go("tracker") },
     { l: "Show internships", s: "Filter", go: cat("internship") }, { l: "Show jobs", s: "Filter", go: cat("job") },
-    { l: "Show funded PhDs", s: "Filter", go: cat("phd") },
-    { l: "Show only listings that state sponsorship or funding", s: "Filter", go: () => { location.hash = "radar"; setFilter({ badges: ["Verified"] }); } },
+    { l: "Show funded PhDs", s: "Filter", go: cat("phd") }, { l: "Show fellowships", s: "Filter", go: cat("fellowship") },
+    { l: "Show remote internships", s: "Filter", go: cat("internship", { loc: ["Remote"] }) },
+    { l: "Show internships that fit Student visa hours (20 a week)", s: "Filter", go: cat("internship", { hours: ["fits"] }) },
+    { l: "Show only confirmed sponsorship or funding (2+ checks)", s: "Filter", go: () => { location.hash = "radar"; setFilter({ who: "confirmed" }); } },
+    { l: "Show what closes in the next 7 days", s: "Filter", go: () => { location.hash = "radar"; setFilter({ closing: "7d", sort: "closing" }); } },
     { l: "Show source health (which feeds worked)", s: "View", go: () => emit("health") },
-    { l: "Show everything, including sponsorship not stated", s: "Filter", go: () => { location.hash = "radar"; setFilter({ intl: false }); } },
-    { l: "Coming up: visa rules, schemes and PhD funding to watch", s: "View", go: () => { location.hash = "upcoming"; } },
-    { l: "Show strong matches for me", s: "Filter", go: () => { location.hash = "radar"; setFilter({ strong: true, sort: "best" }); document.querySelector("#sort").value = "best"; } },
+    { l: "Show everything, including sponsorship not stated", s: "Filter", go: () => { location.hash = "radar"; setFilter({ who: "all" }); } },
+    { l: "Coming up: fellowships, PhD funding, schemes and visa rules to watch", s: "View", go: () => { location.hash = "upcoming"; } },
+    { l: "Show strong matches for me", s: "Filter", go: () => { location.hash = "radar"; setFilter({ strong: true, sort: "best" }); } },
     { l: "Hide jobs below the visa pay threshold", s: "Filter", go: () => { location.hash = "radar"; setFilter({ visa: ["meets", "lower-rate", "depends", "unknown"] }); } },
     { l: "Show roles posted in the last 24 hours", s: "Filter", go: () => { location.hash = "radar"; setFilter({ posted: "24h" }); } },
     { l: "Clear all filters", s: "Filter", go: () => { location.hash = "radar"; resetFilters(); } },

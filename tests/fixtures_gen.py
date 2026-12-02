@@ -90,7 +90,21 @@ def write(dest: Path):
          "jobDescription": "Join our data desk and find stories in public data using Python and data visualisation.", "jobUrl": "https://www.reed.co.uk/jobs/graduate-data-journalist/1"},
         {"jobId": 2, "employerName": "Old Co", "jobTitle": "Editorial Assistant", "locationName": "Leeds", "minimumSalary": 24000.0,
          "maximumSalary": 25000.0, "currency": "GBP", "expirationDate": dmy(3), "date": dmy(10),
-         "jobDescription": "Closed advert.", "jobUrl": "https://www.reed.co.uk/jobs/editorial-assistant/2"}]}
+         "jobDescription": "Closed advert.", "jobUrl": "https://www.reed.co.uk/jobs/editorial-assistant/2"},
+        {"jobId": 3, "employerName": "Northern Post", "jobTitle": "Editorial Intern", "locationName": "Manchester", "minimumSalary": 24000.0,
+         "maximumSalary": 24000.0, "currency": "GBP", "expirationDate": dmy(-30), "date": dmy(1),
+         "jobDescription": "Paid internship on the news desk, 37.5 hours per week. You must have the right to work in the UK.",
+         "jobUrl": "https://www.reed.co.uk/jobs/editorial-intern/3"},
+        {"jobId": 4, "employerName": "Open Data Lab", "jobTitle": "Remote Research Intern", "locationName": "Remote", "minimumSalary": None,
+         "maximumSalary": None, "currency": "GBP", "expirationDate": dmy(-30), "date": dmy(1),
+         "jobDescription": "This is a remote internship, 16 hours a week, researching public datasets for journalists.",
+         "jobUrl": "https://www.reed.co.uk/jobs/remote-research-intern/4"},
+        {"jobId": 5, "employerName": "Court News UK", "jobTitle": "Court Reporter", "locationName": "Leeds", "minimumSalary": 28000.0,
+         "maximumSalary": 30000.0, "currency": "GBP", "expirationDate": dmy(-30), "date": dmy(2),
+         "jobDescription": "Cover crown court cases for national and regional newsrooms.", "jobUrl": "https://www.reed.co.uk/jobs/court-reporter/5"},
+        {"jobId": 6, "employerName": "Court News UK", "jobTitle": "Court Reporter", "locationName": "Birmingham", "minimumSalary": 28000.0,
+         "maximumSalary": 30000.0, "currency": "GBP", "expirationDate": dmy(-30), "date": dmy(2),
+         "jobDescription": "Cover crown court cases for national and regional newsrooms.", "jobUrl": "https://www.reed.co.uk/jobs/court-reporter/6"}]}
     arbeitnow_uk = {"data": [
         {"slug": "graduate-data-analyst", "company_name": "Monzo", "title": "Graduate Data Analyst", "location": "Cardiff",
          "remote": False, "tags": ["data"], "job_types": ["full time"], "url": "https://www.arbeitnow.co.uk/jobs/companies/monzo/graduate-data-analyst-7",
@@ -133,11 +147,14 @@ def write(dest: Path):
             f"<div class='jobadvertdetailbox'>Location: London Salary: £30,000 - £34,000 Posted on {dlong(1)}, closes on {dlong(-20)}</div></div></body></html>")
     govuk = {"title": "Skilled Worker visa", "public_updated_at": d(3),
              "details": {"change_history": [{"public_timestamp": d(3), "note": "Updated salary thresholds."}]}}
-    prog_open = "<html><body><h1>Example Fellowship</h1><p>Applications are now open until 15 January. Apply now.</p></body></html>"
+    prog_open = ("<html><body><h1>Example Fellowship</h1><p>Applications are now open until 15 January. Apply now.</p>"
+                 "<p>Fellows receive a stipend of £2,000 a month. The fellowship is supported by the Example Foundation and is open to "
+                 "journalists from around the world.</p></body></html>")
     watchlist = {"every_hours": 24,
                  "visa": [{"name": "Skilled Worker visa", "country": "GB", "govuk": "/skilled-worker-visa", "why": "Salary rules."}],
-                 "programmes": [{"name": "Example Fellowship", "org": "Example Institute", "type": "fellowship",
-                                 "url": "https://fellowship.example.org/apply", "why": "A test programme."}]}
+                 "programmes": [{"name": "Example Fellowship", "title": "Example Fellowship", "org": "Example Institute", "type": "fellowship",
+                                 "category": "fellowship", "group": "Fellowships", "listing": True, "country": "GB", "location": "London, UK",
+                                 "url": "https://fellowship.example.org/apply", "why": "A test programme for journalists."}]}
     filler = "".join(f"<tr><td>Filler Company {i} B.V.</td><td>{10000000 + i}</td></tr>" for i in range(60))
     ind = f"<html><body><h1>Public register Work</h1><table><tr><th>Organisation</th><th>KVK number</th></tr><tr><td>Adyen N.V.</td><td>34259528</td></tr>{filler}</table></body></html>"
     files = {"gh_stripe.json": json.dumps(gh_stripe), "gh_ft.json": json.dumps(gh_ft), "lever_spotify.json": json.dumps(lever_spotify),
@@ -174,6 +191,8 @@ def write(dest: Path):
                           "link_regex": "journoresources\\.org\\.uk/job/|totaljobs\\.com/job/|indeed\\.com/(viewjob|rc/clk)"},
                          {"name": "W4MP: parliament, politics and policy jobs", "parser": "w4mp", "url": "https://www.w4mpjobs.org/SearchJobs.aspx?search=alljobs",
                           "field": "Policy & Think Tanks", "country": "GB", "category": "job"},
+                         {"name": "Fellowships and funding (official pages)", "parser": "programmes", "category": "fellowship",
+                          "url": "https://example.org/watchlist"},
                          {"name": "AcademicTransfer (Netherlands)", "url": "https://www.academictransfer.com/en/jobs/", "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
                           "category": "phd", "field": "Academia & PhDs", "country": "NL", "salaried": True}]}
     (dest / "sources.json").write_text(json.dumps(sources, indent=1))

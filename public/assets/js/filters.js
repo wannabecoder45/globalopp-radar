@@ -1,55 +1,134 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
-import { store, emit, BADGE_ORDER } from "./util.js";
+// The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
+import { store, emit, BADGE_ORDER, daysLeft } from "./util.js";
 
-const DEFAULTS = { cat: "all", regions: [], fields: [], badges: [], visa: [], posted: "any", salary: false, strong: false, intl: true, q: "", sort: "best" };
-// International-friendly: jobs that state sponsorship or come from a licensed sponsor; internships that do so or are in the UK
-// (open to Student and Graduate visa holders within their work rules); PhDs whose funding is stated or likely.
-export const intlOk = (it) => it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") || !!it.intl;
-export const F = { ...DEFAULTS, ...store.get("filters", {}) };
-for (const k of ["regions", "fields", "badges", "visa"]) if (!Array.isArray(F[k])) F[k] = [];
-export const POSTED = { any: ["Any time", Infinity], "1h": ["Last hour", 3600e3], "24h": ["Last 24 hours", 864e5], "7d": ["Last 7 days", 6048e5] };
+const DEFAULTS = { cat: "all", who: "intl", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
+const LISTS = ["loc", "roles", "visa", "hours"];
 
-export function setFilter(patch) { Object.assign(F, patch); store.set("filters", F); emit("filters:change"); }
-export function resetFilters() { Object.assign(F, DEFAULTS, { sort: F.sort, intl: F.intl }); store.set("filters", F); emit("filters:change"); }
-export const activeCount = () => F.regions.length + F.fields.length + F.badges.length + F.visa.length + (F.posted !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0);
+// Who can apply.
+//  intl: jobs with at least one sponsorship check, UK internships (Student and Graduate visa holders can take them within
+//        their work rules), fellowships and PhDs whose funding is stated, and anything that says international applicants are welcome.
+//  confirmed: two or more independent checks agree (sponsorship for jobs, funding for fellowships and PhDs).
+export const intlOk = (it) => it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") || !!it.intl || !!it.visa_route;
+export const WHO = {
+  intl: { label: "International-friendly", test: intlOk },
+  confirmed: { label: "Confirmed", test: (it) => it.badge === "Verified" },
+  all: { label: "Everything", test: () => true },
+};
+
+export const LOC = ["UK", "Netherlands", "Ireland", "Rest of Europe", "US & Canada", "Asia-Pacific", "Rest of world", "Remote", "Not specified"];
+export function locs(it) {
+  const out = [];
+  if (it.remote) out.push("Remote");
+  const cc = it.country, r = it.region;
+  if (cc === "GB") out.push("UK");
+  else if (cc === "NL") out.push("Netherlands");
+  else if (cc === "IE") out.push("Ireland");
+  else if (r === "EU") out.push("Rest of Europe");
+  else if (r === "US" || r === "Canada") out.push("US & Canada");
+  else if (r === "Asia-Pacific") out.push("Asia-Pacific");
+  else if (r === "Other") out.push("Rest of world");
+  else if (!it.remote) out.push("Not specified");
+  return out;
+}
+export const ROLES = ["Journalism", "Comms & policy", "Data & research", "Academia & PhDs", "Tech & AI", "Other"];
+export const roleOf = (it) => it.role || (it.category === "phd" ? "Academia & PhDs" : "Other");
 export const VISA = { "meets": "Meets main threshold", "lower-rate": "Meets a lower rate", "depends": "Depends on offer", "below": "Below threshold", "unknown": "Pay not stated" };
+export const HOURS = { fits: "Fits 20 hours a week", full: "Full-time", check: "Ask about hours", unknown: "Hours not stated" };
+export const POSTED = { any: ["Any time", Infinity], "1h": ["Last hour", 3600e3], "24h": ["Last 24 hours", 864e5], "7d": ["Last 7 days", 6048e5] };
+export const CLOSING = { any: ["Any time", Infinity], "7d": ["Within 7 days", 7], "30d": ["Within 30 days", 30] };
+export const SORTS = { best: "Best match", new: "Newest", closing: "Closing soon", conf: "Most confident", pay: "Pay listed first", org: "Organisation A–Z" };
 
-const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
-
-function terms(q) { return q.toLowerCase().split(/\s+/).filter(Boolean); }
-
-export function matches(it, skip = "", now = Date.now()) {
-  if (skip !== "cat" && F.cat !== "all" && it.category !== F.cat) return false;
-  if (skip !== "regions" && F.regions.length) {
-    const ok = F.regions.some((r) => (r === "Remote" ? it.remote : it.region === r));
-    if (!ok) return false;
+// ---------------------------------------------------------------- state: address bar first, then this browser, then defaults
+function migrate(s) {
+  // filters saved by earlier versions of the site
+  const out = { ...s };
+  if (out.who === undefined && "intl" in out) out.who = out.intl === false ? "all" : "intl";
+  if (Array.isArray(out.badges) && out.badges.length === 1 && out.badges[0] === "Verified") out.who = "confirmed";
+  if (!out.loc && Array.isArray(out.regions)) {
+    const map = { UK: ["UK"], EU: ["Netherlands", "Ireland", "Rest of Europe"], US: ["US & Canada"], Canada: ["US & Canada"], "Asia-Pacific": ["Asia-Pacific"], Remote: ["Remote"], Other: ["Rest of world"] };
+    out.loc = [...new Set(out.regions.flatMap((r) => map[r] || []))];
   }
-  if (skip !== "fields" && F.fields.length && !F.fields.includes(it.field)) return false;
-  if (skip !== "badges" && F.badges.length && !F.badges.includes(it.badge)) return false;
-  if (skip !== "posted" && F.posted !== "any" && now - when(it) > POSTED[F.posted][1]) return false;
-  if (skip !== "visa" && F.visa.length && !F.visa.includes(it.visa_pay?.status)) return false;
-  if (skip !== "intl" && F.intl && !intlOk(it)) return false;
-  if (skip !== "salary" && F.salary && !it.salary) return false;
-  if (skip !== "strong" && F.strong && !((it.fit ?? 0) >= 60)) return false;
-  if (F.q) {
-    const hay = `${it.title} ${it.org} ${it.location} ${it.field} ${it.team || ""} ${it.summary || ""}`.toLowerCase();
-    if (!terms(F.q).every((t) => hay.includes(t))) return false;
+  for (const k of ["intl", "badges", "regions", "fields"]) delete out[k];
+  return out;
+}
+function fromURL() {
+  const p = new URLSearchParams(location.search), out = {};
+  if (![...p.keys()].some((k) => k in DEFAULTS)) return null;
+  for (const [k, v] of p) {
+    if (!(k in DEFAULTS)) continue;
+    if (LISTS.includes(k)) out[k] = v ? v.split(",") : [];
+    else if (typeof DEFAULTS[k] === "boolean") out[k] = v === "1";
+    else out[k] = v;
+  }
+  return out;
+}
+export const F = { ...DEFAULTS, ...migrate(store.get("filters", {})), ...(fromURL() || {}) };
+for (const k of LISTS) if (!Array.isArray(F[k])) F[k] = [];
+if (!WHO[F.who]) F.who = "intl";
+if (!SORTS[F.sort]) F.sort = "best";
+
+export function queryString(f = F) {
+  const p = new URLSearchParams();
+  for (const [k, d] of Object.entries(DEFAULTS)) {
+    const v = f[k];
+    if (LISTS.includes(k)) { if (v.length) p.set(k, v.join(",")); }
+    else if (typeof d === "boolean") { if (v) p.set(k, "1"); }
+    else if (v !== d && v !== "") p.set(k, v);
+  }
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}
+function syncURL() {
+  try { history.replaceState(history.state, "", `${location.pathname}${queryString()}${location.hash}`); } catch { /* file:// or sandboxed */ }
+}
+export function setFilter(patch) { Object.assign(F, patch); store.set("filters", F); syncURL(); emit("filters:change"); }
+export function resetFilters() { Object.assign(F, DEFAULTS, { sort: F.sort, who: F.who }); store.set("filters", F); syncURL(); emit("filters:change"); }
+export function toggleIn(key, value) {
+  const set = new Set(F[key]);
+  set.has(value) ? set.delete(value) : set.add(value);
+  setFilter({ [key]: [...set] });
+}
+export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + (F.posted !== "any") + (F.closing !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0);
+
+// ---------------------------------------------------------------- matching
+const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
+const terms = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
+
+export function matches(it, skip = "", now = Date.now(), f = F) {
+  if (skip !== "cat" && f.cat !== "all" && it.category !== f.cat) return false;
+  if (skip !== "who" && !WHO[f.who].test(it)) return false;
+  if (skip !== "loc" && f.loc.length && !locs(it).some((l) => f.loc.includes(l))) return false;
+  if (skip !== "roles" && f.roles.length && !f.roles.includes(roleOf(it))) return false;
+  if (skip !== "visa" && f.visa.length && !f.visa.includes(it.visa_pay?.status)) return false;
+  if (skip !== "hours" && f.hours.length && !f.hours.includes(it.hours?.status)) return false;
+  if (skip !== "posted" && f.posted !== "any" && now - when(it) > POSTED[f.posted][1]) return false;
+  if (skip !== "closing" && f.closing !== "any") {
+    const d = daysLeft(it.deadline);
+    if (d === null || d < 0 || d > CLOSING[f.closing][1]) return false;
+  }
+  if (skip !== "salary" && f.salary && !it.salary) return false;
+  if (skip !== "strong" && f.strong && !((it.fit ?? 0) >= 60)) return false;
+  if (skip !== "q" && f.q) {
+    const hay = `${it.title} ${it.org} ${it.location} ${it.role || ""} ${it.field} ${it.team || ""} ${it.summary || ""} ${(it.variants || []).map((v) => v.location).join(" ")}`.toLowerCase();
+    if (!terms(f.q).every((t) => hay.includes(t))) return false;
   }
   return true;
 }
 
+const SORT_FNS = {
+  best: (a, b) => (b.fit ?? -1) - (a.fit ?? -1) || (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || when(b) - when(a),
+  new: (a, b) => when(b) - when(a),
+  closing: (a, b) => (a.deadline || "9999") .localeCompare(b.deadline || "9999") || (b.fit ?? -1) - (a.fit ?? -1),
+  conf: (a, b) => (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || (b.fit ?? -1) - (a.fit ?? -1),
+  pay: (a, b) => (b.salary ? 1 : 0) - (a.salary ? 1 : 0) || (b.fit ?? -1) - (a.fit ?? -1),
+  org: (a, b) => (a.org || "").localeCompare(b.org || "") || a.title.localeCompare(b.title),
+};
 export function apply(items) {
   const now = Date.now();
-  const out = items.filter((it) => matches(it, "", now));
-  const by = {
-    best: (a, b) => (b.fit ?? -1) - (a.fit ?? -1) || (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || when(b) - when(a),
-    new: (a, b) => when(b) - when(a),
-    conf: (a, b) => (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || when(b) - when(a),
-    pay: (a, b) => (b.salary ? 1 : 0) - (a.salary ? 1 : 0) || when(b) - when(a),
-    org: (a, b) => a.org.localeCompare(b.org) || a.title.localeCompare(b.title),
-  }[F.sort] || ((a, b) => when(b) - when(a));
-  return out.sort(by);
+  return items.filter((it) => matches(it, "", now)).sort(SORT_FNS[F.sort] || SORT_FNS.best);
 }
+export const count = (items, f) => { const now = Date.now(); let n = 0; for (const it of items) if (matches(it, "", now, f)) n++; return n; };
 
 // counts for each option, given every other active filter (so the numbers predict the result)
 export function facetCounts(items, facet, keyFn) {
@@ -59,4 +138,28 @@ export function facetCounts(items, facet, keyFn) {
     for (const k of [].concat(keyFn(it))) if (k) c[k] = (c[k] || 0) + 1;
   }
   return c;
+}
+
+// ---------------------------------------------------------------- active filters as removable chips, and ways out of an empty result
+export function activeChips() {
+  const chips = [];
+  const label = { job: "Jobs", internship: "Internships", fellowship: "Fellowships", phd: "Funded PhDs" };
+  if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all" } });
+  for (const v of F.loc) chips.push({ text: v, patch: { loc: F.loc.filter((x) => x !== v) } });
+  for (const v of F.roles) chips.push({ text: v, patch: { roles: F.roles.filter((x) => x !== v) } });
+  for (const v of F.visa) chips.push({ text: `Visa pay: ${VISA[v] || v}`, patch: { visa: F.visa.filter((x) => x !== v) } });
+  for (const v of F.hours) chips.push({ text: `Hours: ${HOURS[v] || v}`, patch: { hours: F.hours.filter((x) => x !== v) } });
+  if (F.posted !== "any") chips.push({ text: `Posted: ${POSTED[F.posted][0].toLowerCase()}`, patch: { posted: "any" } });
+  if (F.closing !== "any") chips.push({ text: `Closing ${CLOSING[F.closing][0].toLowerCase()}`, patch: { closing: "any" } });
+  if (F.strong) chips.push({ text: "Strong matches", patch: { strong: false } });
+  if (F.salary) chips.push({ text: "Pay listed", patch: { salary: false } });
+  if (F.q) chips.push({ text: `“${F.q}”`, patch: { q: "" } });
+  return chips;
+}
+export function suggestions(items) {
+  // each active filter, and how many more listings removing it would show
+  const base = count(items, F), out = [];
+  if (F.who !== "all") out.push({ text: "Show everything", patch: { who: "all" } });
+  for (const c of activeChips()) out.push({ text: `Remove ${c.text}`, patch: c.patch });
+  return out.map((s) => ({ ...s, gain: count(items, { ...F, ...s.patch }) - base })).filter((s) => s.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 4);
 }

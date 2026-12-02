@@ -40,11 +40,24 @@ def test_sponsorship_badges():
     assert classifier.classify(l, {"sponsor_history": True})[0] and l["badge"] == "Likely"
     c = item("Engineer")
     assert classifier.classify(c, {})[0] and c["badge"] == "Check Description"
-    for neg in ["Applicants must be authorized to work in the US.", "We are unable to sponsor visas.",
-                "US citizenship required.", "You must already have the right to work in the UK.",
-                "This role does not offer visa sponsorship."]:
+    for neg in ["We are unable to sponsor visas.", "US citizenship required.", "This role does not offer visa sponsorship."]:
         n = item("Engineer", neg)
         assert classifier.classify(n, {"sponsor_history": True}) == (False, "advert rules out sponsorship"), neg
+    for rtw in ["Applicants must be authorized to work in the US.", "You must already have the right to work in the UK."]:
+        n = item("Engineer", rtw)
+        assert classifier.classify(n, {"sponsor_history": True}) == (False, "asks for existing right to work"), rtw
+    # an advert that offers sponsorship but also asks for existing right to work is contradictory: never confirmed
+    x = item("Editor", "Visa sponsorship is available. You must have the right to work in the UK.")
+    x["on_register"] = True
+    assert classifier.classify(x, {"sponsor_history": True})[0] and x["badge"] == "Likely" and x["contradiction"]
+    assert "Advert states visa sponsorship" not in x["checks"]
+    # UK internships: a Student or Graduate visa covers 'right to work' and 'no sponsorship' lines
+    i = item("Editorial Intern", "We cannot offer visa sponsorship. You must have the right to work in the UK.")
+    i["country"] = "GB"
+    assert classifier.classify(i, {})[0] and i["visa_route"] and i["badge"] == "Check Description"
+    j = item("Editorial Intern", "We cannot offer visa sponsorship.")
+    j["country"] = "US"
+    assert classifier.classify(j, {}) == (False, "advert rules out sponsorship")
 
 
 def test_blue_card_and_h1b_signals():
@@ -491,7 +504,7 @@ def test_watchlist_and_archive(pipeline, monkeypatch):
     pipeline.HEALTH.clear()
     pipeline.run()
     prog = json.loads((pipeline.DATA / "watchlist.json").read_text())["programmes"][0]
-    assert prog["status"] == "closed" and prog["changed_at"]
+    assert prog["status"] == "upcoming" and prog["opens"] == "September" and prog["changed_at"]   # closed, next round announced
     arch = json.loads((pipeline.DATA / "archive.json").read_text())["items"]
     gone = [a for a in arch if a["title"] == "Backend Engineer"]
     assert gone and gone[0]["last_seen"] and gone[0]["first_seen"]
@@ -505,3 +518,78 @@ def test_phd_gate_follows_the_dissertation():
     assert prof.relevant(phd("ESRC studentship in digital inequality and consumer protection"))[0]
     assert not prof.relevant(phd("PhD in robotics: language models for warehouse automation"))[0]
     assert not prof.relevant(phd("PhD in soil chemistry and crop yield"))[0]
+
+
+def test_spam_language_and_blocked_advertisers():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    base = lambda **kw: dict({"title": "Data Analyst Trainee", "org": "Acme", "category": "job", "country": "GB", "badge": "Check Description",
+                              "text": "Analyse newsroom audience data with SQL."}, **kw)
+    assert prof.relevant(base(org="ITOL Recruit")) == (False, "blocked advertiser (course seller)")
+    spam = base(text="No experience needed (Ref: 6901). Our training provider will fund your course fees.")
+    classifier.classify(spam, {})
+    assert spam["spam"] and prof.relevant(spam) == (False, "training-course advert, not a job")
+    ko = base(title="Producer", text="Fluent Korean is essential.")
+    classifier.classify(ko, {})
+    assert ko["langs"] == ["Korean"] and prof.relevant(ko) == (False, "needs a language you don't speak")
+    bn = base(title="Journalist, BBC Bengali", text="Report for BBC Bengali audiences.")
+    classifier.classify(bn, {})
+    plain = base(title="Journalist", text="Report for BBC audiences.")
+    classifier.classify(plain, {})
+    assert bn["langs"] == ["Bengali"] and prof.relevant(bn)[0] and prof.match(bn)[0] > prof.match(plain)[0]
+    fr = base(title="Stage en Communication", text=("Nous recherchons un stagiaire pour notre équipe. Vous êtes curieux et motivé, et vous avez une bonne "
+                                                     "maîtrise des outils. La mission est basée à Paris avec une équipe dynamique pour les clients et les marques du groupe."))
+    classifier.classify(fr, {})
+    assert prof.relevant(fr) == (False, "advert not in English")
+
+
+def test_world_locations():
+    assert geo.parse_location("Riga, GB", "GB")[:2] == ("LV", "EU")           # BBC writes 'GB' after foreign bureaux
+    assert geo.parse_location("Abuja, NG")[:2] == ("NG", "Other")
+    assert geo.parse_location("Jerusalem") == ("", "Other", False)
+    assert geo.parse_location("Dublin, Ohio, United States")[0] == "US"
+    assert geo.parse_location("LU12BQ", "GB")[0] == "GB"
+
+
+def test_programme_pages_listings_hours_and_collapse(pipeline, monkeypatch):
+    monkeypatch.setenv("REED_API_KEY", "test")
+    pipeline.run()
+    items = {i["title"]: i for i in json.loads((pipeline.DATA / "opportunities.json").read_text())["items"]}
+    f = items["Example Fellowship"]
+    assert f["category"] == "fellowship" and f["badge"] == "Verified" and f["source_key"].startswith("prog-") and f["intl"]
+    assert "Applications are now open" in f["evidence"]
+    court = items["Court Reporter"]
+    assert court["also"] == 1 and {v["location"] for v in court["variants"]} == {"Leeds", "Birmingham"}
+    intern = items["Editorial Intern"]
+    assert intern["visa_route"] and intern["hours"]["status"] == "full" and "Sept 2027" not in intern["hours"]["label"]   # permissive profile
+    remote = items["Remote Research Intern"]
+    assert remote["remote"] and remote["hours"]["status"] == "fits"
+    # the programme closes: its listing goes, and Coming up shows it as closed
+    closed = "<html><body><h1>Example Fellowship</h1><p>Applications have now closed. The next round opens in September.</p></body></html>"
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"fellowship.example.org/apply": closed}))
+    monkeypatch.setenv("GOR_RUN_ALL", "1")
+    pipeline.HEALTH.clear()
+    pipeline.run()
+    titles = {i["title"] for i in json.loads((pipeline.DATA / "opportunities.json").read_text())["items"]}
+    assert "Example Fellowship" not in titles
+    prog = json.loads((pipeline.DATA / "watchlist.json").read_text())["programmes"][0]
+    assert prog["status"] == "upcoming" and prog["opens"] == "September"
+
+
+def test_programme_status_reads_dates(pipeline):
+    nxt = pipeline.NOW.year + 1
+    st = pipeline.programme_status(f"The 2027 fellowship is open. The deadline for applications is 15 January {nxt}.")
+    assert st["status"] == "open" and st["deadline"] == f"{nxt}-01-15"
+    st = pipeline.programme_status(f"Applications closed on 1 March {pipeline.NOW.year - 1}. Applications will open in January.")
+    assert st["status"] == "upcoming" and st["opens"].startswith("January") and st["last_deadline"]
+    st = pipeline.programme_status("Applications are now closed.")
+    assert st["status"] == "closed"
+
+
+def test_hours_rules():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    h = lambda text, cat="internship": prof.hours_check({"category": cat, "hours_raw": classifier.hours_of("Intern", text)})
+    assert h("Paid internship, 37.5 hours per week")["status"] == "full" and "Sept 2027" in h("37.5 hours per week")["label"]
+    assert h("Part-time, 16 hours a week")["status"] == "fits"
+    assert h("Two days per week")["status"] == "fits" and h("3 days a week")["status"] == "check"
+    assert h("Full-time summer internship")["status"] == "full" and h("Flexible")["status"] == "unknown"
+    assert h("Full-time role", cat="job") is None and h("Part-time, 12 hours a week", cat="job")["status"] == "fits"
