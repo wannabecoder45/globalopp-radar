@@ -7,7 +7,8 @@ import { initApproach, renderApproach } from "./approach.js";
 import { initTracker, renderTracker } from "./tracker.js";
 import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js";
 
-const VIEWS = ["radar", "approach", "tracker"];
+import { renderDiscovery } from "./discovery.js";
+const VIEWS = ["radar", "approach", "tracker", "sources"];
 
 function theme() {
   const root = document.documentElement;
@@ -29,6 +30,7 @@ function route() {
   $$(".tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.view === v ? "page" : "false"));
   if (v === "approach") renderApproach();
   if (v === "tracker") renderTracker();
+  if (v === "sources") renderDiscovery();
   closeAll();
 }
 
@@ -64,7 +66,7 @@ function openHealth() {
 async function refresh(first = false) {
   try {
     const changed = await loadData();
-    if (first || changed) { render(); if (location.hash === "#approach") renderApproach(); if (!first) toast("New listings loaded"); }
+    if (first || changed) { render(); if (location.hash === "#sources") renderDiscovery(); if (location.hash === "#approach") renderApproach(); if (!first) toast("New listings loaded"); }
     live();
   } catch (e) {
     if (first) $("#list").innerHTML = `<div class="empty"><h3>No data yet</h3><p>Run the "Hourly sync" workflow once on GitHub, or check that config.js points at your data folder.</p></div>`;

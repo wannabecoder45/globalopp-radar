@@ -39,6 +39,7 @@ import classifier  # noqa: E402
 import geo  # noqa: E402
 import scoring  # noqa: E402
 import targeting  # noqa: E402
+import expansion  # noqa: E402
 
 ROOT = Path(os.getenv("GOR_ROOT", HERE.parent))
 SOURCES_FILE = Path(os.getenv("GOR_SOURCES", HERE / "sources.json"))
@@ -339,6 +340,26 @@ def fetch_jobicy(src):
     return base, out
 
 
+def fetch_himalayas(src):
+    base = "https://himalayas.app/jobs/api/search"
+    out = []
+    for term in src["terms"]:
+        rows = polite_get(base, tries=1, params={"q": term, "country": "GB", "sort": "recent"}).json()["jobs"]
+        for j in rows:
+            restrictions = j.get("locationRestrictions") or []
+            allowed = [x.get("alpha2", "") if isinstance(x, dict) else str(x) for x in restrictions]
+            if allowed and not any(x.upper() in ("GB", "UK", "UNITED KINGDOM") for x in allowed):
+                continue
+            lo, hi = j.get("minSalary"), j.get("maxSalary")
+            raw_kind = j.get("employmentType") or ""
+            out.append(new_item(src, j.get("title"), j.get("applicationLink"), org=j.get("companyName", ""),
+                                location="United Kingdom (Remote)" if allowed else "Worldwide remote; UK eligibility to check",
+                                text=text_of(j.get("description") or j.get("excerpt") or ""), posted=j.get("pubDate"),
+                                salary=money(j.get("currency") or "", lo, hi, j.get("salaryPeriod") or "") if lo else "",
+                                deadline=iso(j.get("expiryDate"))[:10], job_types=str(raw_kind), default_country="GB"))
+    return base, out
+
+
 def fetch_adzuna(src):
     app_id, key = os.getenv("ADZUNA_APP_ID"), os.getenv("ADZUNA_APP_KEY")
     if not (app_id and key):
@@ -593,7 +614,7 @@ def fetch_smartrecruiters(src):
     return base, out
 
 
-FETCHERS = {"jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+FETCHERS = {"himalayas": fetch_himalayas, "jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "rss": fetch_feed, "page": fetch_page}
 
@@ -726,6 +747,19 @@ def run():
     fresh, carry_keys, dropped = [], set(), {}
     blocked = False
 
+    if SET.get("expansion_enabled"):
+        try:
+            postings = expansion.discover(DATA, polite_get, S, health, NOW, NOW_ISO)
+            for row in postings:
+                source = {"name":row["org"] + " official careers", "key":"discovered-" + make_id(row["org"]), "kind":"page", "country":row["default_country"]}
+                it = new_item(source, **row)
+                keep, why = normalise(it, source, registers)
+                if keep: fresh.append(it)
+                else: dropped[why] = dropped.get(why, 0) + 1
+            expansion.research(DATA, polite_get, health, NOW, NOW_ISO)
+        except Exception as e:
+            health("Expanded discovery", "directory", False, 0, e)
+
     for src in build_sources():
         if src.get("enabled") is False:
             health(src["name"], src["kind"], True, 0, src.get("off_reason", "switched off in sources.json"), status="off")
@@ -788,7 +822,7 @@ def run():
         if pid in by_id or p.get("source_key", "").startswith("preview-"):
             continue
         kind = p.get("source_key", "").split("-")[0]
-        if p.get("source_key") in carry_keys or kind in ("feed", "page"):
+        if p.get("source_key") in carry_keys or kind in ("feed", "page", "discovered"):
             items.append(p)
         # board/API listings missing from a successful fetch were closed by the employer: dropped
 

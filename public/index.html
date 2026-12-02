@@ -44,6 +44,7 @@
   <nav class="tabs" aria-label="Views">
     <a href="#radar" data-view="radar">Opportunity Radar</a>
     <a href="#approach" data-view="approach">Who to Approach</a>
+    <a href="#sources" data-view="sources">Discovery &amp; Sources</a>
     <a href="#tracker" data-view="tracker">My Tracker <span class="count" id="trackCount"></span></a>
   </nav>
   <div class="top-right">
@@ -83,6 +84,8 @@
     </div>
   </section>
 
+  <!-- DISCOVERY -->
+  <section class="view" id="view-sources" aria-label="Discovery and sources"><div class="page"><div class="page-head"><h1>Discovery &amp; research intelligence</h1><p class="lede">Real institutions, useful contacts and targeted source links. Research leads are not open positions.</p></div><div id="discoveryStats" class="card"></div><div class="card"><h2>Priority search sources</h2><p>Free to search. Manual sources are not claimed as automatically monitored.</p><div id="sourceCatalog"></div></div><div class="card"><h2>Research leads</h2><p>Public research records and active grants, not confirmed supervisor availability.</p><div id="researchLeads"></div></div><div class="card"><h2>Institution discovery queue</h2><input class="input" id="institutionSearch" type="search" placeholder="Search institutions or countries"><div id="institutions"></div></div></div></section>
   <!-- WHO TO APPROACH -->
   <section class="view" id="view-approach" aria-label="Who to Approach">
     <div class="page">
@@ -117,7 +120,7 @@
 <footer class="foot">
   <button type="button" class="linkish" id="footStats" aria-haspopup="dialog" title="See which sources worked on the last run"></button>
   <span>Subscribe: <a href="data/feed.xml" id="rssAll">new listings (RSS)</a> · <a href="data/feed-best-matches.xml" id="rssBest">strong matches (RSS)</a></span>
-  <span>Role categories do not guarantee sponsorship or funding. Listings from employer job boards, university feeds, <a href="https://www.arbeitnow.com/" rel="noopener">Arbeitnow</a>, Reed, Jooble and JSearch, checked against the UK and Dutch sponsor registers. Badges and pay checks are signals, not guarantees: confirm with the employer.</span>
+  <span>Additional job data from <a href="https://himalayas.app/" rel="noopener">Himalayas</a>. Role categories do not guarantee sponsorship or funding. Listings from employer job boards, university feeds, <a href="https://www.arbeitnow.com/" rel="noopener">Arbeitnow</a>, Reed, Jooble and JSearch, checked against the UK and Dutch sponsor registers. Badges and pay checks are signals, not guarantees: confirm with the employer.</span>
 </footer>
 
 <div class="scrim" id="scrim" hidden></div>

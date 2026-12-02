@@ -51,7 +51,8 @@
   },
   "register_nl": true,
   "site_url": "",
-  "personal_targeting": true
+  "personal_targeting": true,
+  "expansion_enabled": true
  },
  "ats": [
   {
@@ -569,6 +570,42 @@
    "field": "Data & Journalism",
    "country": "GB",
    "org": "University of Southampton"
+  },
+  {
+   "name": "Royal Holloway Media Arts",
+   "url": "https://jobs.royalholloway.ac.uk/RSS/rss.aspx?cat=1456&type=10",
+   "org": "Royal Holloway, University of London",
+   "country": "GB",
+   "category": "job",
+   "field": "Data & Journalism",
+   "every_hours": 6
+  },
+  {
+   "name": "University of Derby Journalism and Media",
+   "url": "https://jobs.derby.ac.uk/rss/rss.aspx?cat=2409&type=6",
+   "org": "University of Derby",
+   "country": "GB",
+   "category": "job",
+   "field": "Data & Journalism",
+   "every_hours": 6
+  },
+  {
+   "name": "University of Sunderland vacancies",
+   "url": "https://jobs.sunderland.ac.uk/RSS/rss.aspx",
+   "org": "University of Sunderland",
+   "country": "GB",
+   "category": "job",
+   "field": "Data & Journalism",
+   "every_hours": 6
+  },
+  {
+   "name": "Lancaster University research vacancies",
+   "url": "https://hr-jobs.lancaster.ac.uk/RSS/rss.aspx?cat=232",
+   "org": "Lancaster University",
+   "country": "GB",
+   "category": "job",
+   "field": "Data & Journalism",
+   "every_hours": 6
   }
  ],
  "pages": [
@@ -665,6 +702,17 @@
    "category": "phd",
    "field": "Academia & PhDs",
    "country": "",
+   "enrich": true,
+   "every_hours": 6
+  },
+  {
+   "name": "CNN / WBD UK early careers",
+   "url": "https://careers.wbd.com/global/en/uk-early-careers/",
+   "link_regex": "careers\\.wbd\\.com/global/en/job/R\\d+/",
+   "country": "GB",
+   "org": "CNN / Warner Bros. Discovery",
+   "category": "internship",
+   "field": "Data & Journalism",
    "enrich": true,
    "every_hours": 6
   }
@@ -791,6 +839,19 @@
     "journalist",
     "editorial",
     "policy analyst"
+   ]
+  },
+  {
+   "name": "Himalayas – UK remote editorial and research",
+   "type": "himalayas",
+   "country": "gb",
+   "every_hours": 24,
+   "terms": [
+    "journalist",
+    "editorial intern",
+    "news producer",
+    "policy researcher",
+    "research assistant"
    ]
   }
  ]
