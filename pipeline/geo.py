@@ -89,7 +89,8 @@ US_STATES = {"AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "
              "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "DC"}
 CA_PROVINCES = {"ON", "BC", "QC", "AB", "MB", "SK", "NS", "NB", "NL", "PE"}
 
-REMOTE_RX = re.compile(r"\bremote\b|\banywhere\b|\bwork from home\b|\bdistributed\b", re.I)
+REMOTE_RX = re.compile(r"\bremote\b|\banywhere\b|\bwork(ing)? from home\b|\bwfh\b|\bhome[- ]based\b|\bhomeworking\b|\bdistributed\b|"
+                       r"\bvirtual (internship|role|position)\b|\bonline internship\b|\btelecommut", re.I)
 _word = lambda w: re.compile(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", re.I)
 _COUNTRY_RX = sorted(((k, v, _word(k)) for k, v in COUNTRIES.items()), key=lambda x: -len(x[0]))
 _CITY_RX = sorted(((k, v, _word(k)) for k, v in CITIES.items()), key=lambda x: -len(x[0]))

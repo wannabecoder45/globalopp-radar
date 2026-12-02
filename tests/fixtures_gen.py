@@ -155,6 +155,19 @@ def write(dest: Path):
                  "programmes": [{"name": "Example Fellowship", "title": "Example Fellowship", "org": "Example Institute", "type": "fellowship",
                                  "category": "fellowship", "group": "Fellowships", "listing": True, "country": "GB", "location": "London, UK",
                                  "url": "https://fellowship.example.org/apply", "why": "A test programme for journalists."}]}
+    remotive = {"jobs": [
+        {"id": 1, "url": "https://remotive.com/remote-jobs/writing/content-writing-intern-1", "title": "Content Writing Intern", "company_name": "Newsroom Co",
+         "category": "Writing", "job_type": "internship", "publication_date": d(1)[:19], "candidate_required_location": "Worldwide",
+         "salary": "", "description": "<p>Write explainers for our newsletter. 15 hours a week.</p>"},
+        {"id": 2, "url": "https://remotive.com/remote-jobs/writing/editorial-intern-2", "title": "Editorial Intern", "company_name": "US Daily",
+         "category": "Writing", "job_type": "internship", "publication_date": d(1)[:19], "candidate_required_location": "USA Only",
+         "salary": "", "description": "<p>US residents only.</p>"},
+        {"id": 3, "url": "https://remotive.com/remote-jobs/writing/senior-editor-3", "title": "Senior Editor", "company_name": "Newsroom Co",
+         "category": "Writing", "job_type": "full_time", "publication_date": d(1)[:19], "candidate_required_location": "Worldwide",
+         "salary": "", "description": "<p>Lead the desk.</p>"}]}
+    remoteok = [{"legal": "API terms"},
+                {"id": "9", "slug": "research-intern-9", "position": "Research Intern", "company": "Data Desk", "tags": ["research", "intern"],
+                 "location": "Europe", "date": d(2), "url": "https://remoteok.com/remote-jobs/research-intern-9", "description": "<p>Help our data journalists.</p>"}]
     filler = "".join(f"<tr><td>Filler Company {i} B.V.</td><td>{10000000 + i}</td></tr>" for i in range(60))
     ind = f"<html><body><h1>Public register Work</h1><table><tr><th>Organisation</th><th>KVK number</th></tr><tr><td>Adyen N.V.</td><td>34259528</td></tr>{filler}</table></body></html>"
     files = {"gh_stripe.json": json.dumps(gh_stripe), "gh_ft.json": json.dumps(gh_ft), "lever_spotify.json": json.dumps(lever_spotify),
@@ -163,7 +176,8 @@ def write(dest: Path):
              "reed.json": json.dumps(reed), "ind_register.html": ind, "arbeitnow_uk.json": json.dumps(arbeitnow_uk),
              "jooble_uk.json": json.dumps(jooble_uk), "jsearch.json": json.dumps(jsearch), "sr_list.json": json.dumps(sr_list),
              "sr_detail.json": json.dumps(sr_detail), "bbc.xml": bbc, "journo.html": journo, "w4mp.html": w4mp,
-             "govuk_skilled.json": json.dumps(govuk), "prog_open.html": prog_open, "watchlist.json": json.dumps(watchlist)}
+             "govuk_skilled.json": json.dumps(govuk), "prog_open.html": prog_open, "watchlist.json": json.dumps(watchlist),
+             "remotive.json": json.dumps(remotive), "remoteok.json": json.dumps(remoteok)}
     for k, v in files.items():
         (dest / k).write_text(v)
     sources = {"user_agent": "test", "settings": {"max_per_board": 150, "max_total": 6000, "prune_days": 30, "request_delay_s": 0,
@@ -175,7 +189,9 @@ def write(dest: Path):
                         {"name": "Reed (UK)", "type": "reed", "terms": ["data journalist"]},
                         {"name": "Arbeitnow UK (visa-sponsored jobs)", "type": "arbeitnow", "base": "https://www.arbeitnow.co.uk/api/job-board-api", "country": "gb", "pages": 2},
                         {"name": "Jooble (UK)", "type": "jooble", "host": "uk.jooble.org", "country": "gb", "terms": ["data journalist", "policy analyst"]},
-                        {"name": "JSearch (Google for Jobs)", "type": "jsearch", "country": "gb", "queries": ["data journalist visa sponsorship in United Kingdom"]}],
+                        {"name": "JSearch (Google for Jobs)", "type": "jsearch", "country": "gb", "queries": ["data journalist visa sponsorship in United Kingdom"]},
+                        {"name": "Remotive (remote internships)", "type": "remote", "provider": "remotive", "searches": ["intern"]},
+                        {"name": "Remote OK (remote internships)", "type": "remote", "provider": "remoteok"}],
                "ats": [{"org": "Stripe", "ats": "greenhouse", "slug": "stripe", "field": "Software & AI", "domain": "stripe.com", "sponsor_history": True},
                        {"org": "Reach plc", "ats": "smartrecruiters", "slug": "ReachPLC", "field": "Data & Journalism", "domain": "reachplc.com", "sponsor_history": False},
                        {"org": "Financial Times", "ats": "greenhouse", "slug": "financialtimes33", "eu": True, "field": "Data & Journalism", "domain": "ft.com", "sponsor_history": False},

@@ -593,3 +593,15 @@ def test_hours_rules():
     assert h("Two days per week")["status"] == "fits" and h("3 days a week")["status"] == "check"
     assert h("Full-time summer internship")["status"] == "full" and h("Flexible")["status"] == "unknown"
     assert h("Full-time role", cat="job") is None and h("Part-time, 12 hours a week", cat="job")["status"] == "fits"
+
+
+def test_remote_internship_boards(pipeline):
+    pipeline.run()
+    items = {i["title"]: i for i in json.loads((pipeline.DATA / "opportunities.json").read_text())["items"]}
+    w = items["Content Writing Intern"]
+    assert w["remote"] and w["category"] == "internship" and w["hours"]["status"] == "fits" and "Worldwide" in w["location"]
+    assert items["Research Intern"]["remote"] and "Europe" in items["Research Intern"]["location"]
+    assert "Senior Editor" not in items                        # remote boards: internships only
+    assert not any(i["title"] == "Editorial Intern" and "USA" in i["location"] for i in items.values())   # US-only roles dropped
+    assert pipeline.remote_geo_ok("Worldwide") and pipeline.remote_geo_ok("") and pipeline.remote_geo_ok("Americas, Europe")
+    assert not pipeline.remote_geo_ok("USA Only") and not pipeline.remote_geo_ok("LATAM")

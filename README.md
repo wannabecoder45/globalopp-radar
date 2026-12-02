@@ -70,6 +70,8 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 
 **Filters.** Category tabs (including Remote internships), a "Who can apply" switch (International-friendly, Confirmed by 2+ checks, Everything), Location, Role type, Work hours, Visa pay, Deadline and Posted. Active filters show as removable chips, and the whole search lives in the page address, so a filtered view can be bookmarked or shared.
 
+**Remote / WFH internships.** Remotive, Remote OK, Jobicy and Working Nomads (free public feeds, credited and linked back) are searched for internships, traineeships and fellowships; roles limited to other countries ("USA only", "LATAM") are dropped, and Reed, JSearch and the employer boards add remote internships too. They have their own tab on the radar.
+
 **Work hours (Student visa).** Internships and part-time roles are checked against the 20-hours-a-week term-time limit: stated hours, "3 days a week", full-time or part-time. Settings are in `profile.json` under `student_visa`.
 
 **Cleaning.** Course sellers' "trainee" adverts are dropped (`blocked_orgs` plus wording such as "course fees"), roles that need a language you don't speak are dropped (`languages`), the same role posted in many towns is one row listing every place, and foreign bureaux are placed in the right country.

@@ -763,10 +763,72 @@ def fetch_programmes(src):
     return src.get("url", ""), out
 
 
+# ======================================================================== remote / work-from-home internships
+INTERNISH_RX = re.compile(r"\b(intern|interns|internship|internships|trainee|traineeship|apprentice(ship)?|fellow|fellowship|graduate (scheme|programme|program))\b", re.I)
+REMOTE_GEO_OK = re.compile(r"worldwide|anywhere|global|international|europe|emea|\buk\b|united kingdom|britain|england|wales|\bgmt\b|\bbst\b|\bcet\b|\butc\b|\beu\b|european", re.I)
+REMOTE_GEO_BAD = re.compile(r"\b(usa?|united states|u\.s\.|canada|north america|americas|latam|latin america|brazil|mexico|argentina|colombia|apac|asia|"
+                            r"australia|new zealand|india|philippines|pakistan|africa|nigeria|kenya|south africa|israel)\b", re.I)
+
+
+def remote_geo_ok(where):
+    """Can someone living in the UK take this remote role? 'USA only' or 'LATAM' can't; 'Worldwide', 'Europe', 'UK' or nothing stated can."""
+    where = (where or "").strip()
+    return not where or bool(REMOTE_GEO_OK.search(where)) or not REMOTE_GEO_BAD.search(where)
+
+
+def fetch_remote(src):
+    """Remote job boards with free public feeds (credited and linked back on every listing): Remotive, Remote OK, Jobicy,
+    Working Nomads. Only internships, traineeships and fellowships that someone in the UK may take are kept."""
+    p = src["provider"]
+    out, url = [], src.get("url", "")
+
+    def add(title, link, org, where, text, posted, intern_type=False, salary=""):
+        if not (intern_type or INTERNISH_RX.search(title or "")):
+            return
+        if not remote_geo_ok(where):
+            return
+        out.append(new_item(src, title, link, org=org, location=f"Remote ({one_line(where, 60)})" if where else "Remote",
+                            text=text, posted=posted, salary=salary, category_hint="internship" if intern_type and not INTERNISH_RX.search(title or "") else None))
+
+    if p == "remotive":
+        for q in src.get("searches", ["intern"]):
+            url = "https://remotive.com/api/remote-jobs"
+            for j in polite_get(url, params={"search": q, "limit": 200}).json().get("jobs", []):
+                add(j.get("title"), j.get("url"), j.get("company_name", ""), j.get("candidate_required_location", ""), text_of(j.get("description", "")),
+                    j.get("publication_date"), intern_type=(j.get("job_type") or "").lower() == "internship", salary=j.get("salary") or "")
+    elif p == "remoteok":
+        url = "https://remoteok.com/api"
+        for j in polite_get(url).json():
+            if not isinstance(j, dict) or not j.get("position"):
+                continue
+            tags = " ".join(j.get("tags") or [])
+            add(j.get("position"), j.get("url") or j.get("apply_url"), j.get("company", ""), j.get("location", ""), text_of(j.get("description", "")),
+                j.get("date") or j.get("epoch"), intern_type=bool(re.search(r"\bintern", tags, re.I)))
+    elif p == "jobicy":
+        url = "https://jobicy.com/api/v2/remote-jobs"
+        for q in src.get("searches", ["intern"]):
+            for j in polite_get(url, params={"count": 50, "tag": q}).json().get("jobs", []):
+                types = " ".join(j.get("jobType") or []) if isinstance(j.get("jobType"), list) else str(j.get("jobType") or "")
+                lo, hi, cur = j.get("annualSalaryMin"), j.get("annualSalaryMax"), j.get("salaryCurrency") or ""
+                add(j.get("jobTitle"), j.get("url"), j.get("companyName", ""), j.get("jobGeo", ""), text_of(j.get("jobDescription") or j.get("jobExcerpt") or ""),
+                    j.get("pubDate"), intern_type=bool(re.search(r"intern", types, re.I)), salary=money(cur, lo, hi, "a year") if lo and cur else "")
+    elif p == "workingnomads":
+        url = "https://www.workingnomads.com/api/exposed_jobs/"
+        for j in polite_get(url).json():
+            add(j.get("title"), j.get("url"), j.get("company_name", ""), j.get("location", ""), text_of(j.get("description", "")), j.get("pub_date"),
+                intern_type=bool(re.search(r"\bintern", str(j.get("tags") or ""), re.I)))
+    else:
+        raise RuntimeError(f"unknown remote provider {p}")
+    for it in out:
+        if it.get("category_hint") is None:
+            it.pop("category_hint", None)
+    return url, out
+
+
 FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
-            "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes}
+            "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes, "remote": fetch_remote}
 
 
 # ======================================================================== sponsor registers (cached daily)
@@ -882,7 +944,7 @@ def build_sources():
     for s in CFG.get("ats", []):
         out.append(dict(s, key=f"{s['ats']}-{s['slug']}", name=s["org"], kind=s["ats"]))
     for s in CFG.get("apis", []):
-        out.append(dict(s, key=f"api-{s['type']}-{s.get('country', 'x')}", kind=s["type"]))
+        out.append(dict(s, key=f"api-{s['type']}-{s.get('provider') or s.get('country', 'x')}", kind=s["type"]))
     for s in CFG.get("feeds", []):
         out.append(dict(s, key="feed-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="rss"))
     for s in CFG.get("pages", []):

@@ -162,7 +162,7 @@ function renderPills() {
   const total = Object.values(c).reduce((a, b) => a + b, 0);
   const remote = count(state.items, { ...F, cat: "internship", loc: ["Remote"] });
   const pills = [["all", "All", total], ["job", CAT.job.plural, c.job], ["internship", CAT.internship.plural, c.internship],
-    ["remote-intern", "Remote internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship], ["phd", CAT.phd.plural, c.phd]];
+    ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship], ["phd", CAT.phd.plural, c.phd]];
   const on = (k) => (k === "remote-intern" ? remoteInterns() : F.cat === k && !(k === "internship" && remoteInterns()));
   $("#pills").innerHTML = pills.map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${l}<small>${n(x)}</small></button>`).join("");
 }
