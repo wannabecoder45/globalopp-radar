@@ -88,7 +88,13 @@ SPAM_RX = re.compile(r"no experience (needed|required)\W{0,3}\(ref|course fees?|
 STOP = {"en": {"the", "and", "of", "to", "in", "for", "with", "you", "our", "we", "will", "is", "are", "on", "as", "your", "this"},
         "fr": {"le", "la", "les", "des", "et", "pour", "avec", "vous", "nous", "une", "est", "dans", "sur", "du", "au", "vos"},
         "de": {"der", "die", "das", "und", "für", "mit", "sie", "wir", "ist", "ein", "eine", "im", "zu", "von", "auf", "bei"},
-        "nl": {"het", "een", "en", "van", "voor", "met", "je", "wij", "jij", "ons", "zijn", "op", "bij", "naar", "ook", "jouw"}}
+        "nl": {"het", "een", "en", "van", "voor", "met", "je", "wij", "jij", "ons", "zijn", "op", "bij", "naar", "ook", "jouw"},
+        "sv": {"och", "att", "som", "är", "vi", "du", "på", "av", "ett", "till", "om", "inom", "vid", "har", "kommer", "ska", "eller", "dig", "oss", "vår"},
+        "no": {"og", "å", "som", "er", "vi", "du", "på", "av", "et", "til", "om", "innen", "ved", "har", "skal", "eller", "ein", "eit", "ikkje", "deg", "oss", "vår"},
+        "da": {"og", "at", "som", "er", "vi", "du", "på", "af", "et", "til", "om", "inden", "ved", "har", "skal", "eller", "ikke", "dig", "os", "vores"},
+        "fi": {"ja", "on", "tai", "sekä", "että", "kanssa", "tehtävä", "tehtävään", "hakemus", "yliopisto", "olet", "meillä", "voit", "joka",
+               "jotka", "myös", "sinun", "ovat", "tutkimus", "työ"}}
+OTHER_LANGS = ("fr", "de", "nl", "sv", "no", "da", "fi")
 
 
 HOURS_RX = re.compile(r"(\d{1,2}(?:\.\d{1,2})?)\s*(?:(?:-|–|to)\s*(\d{1,2}(?:\.\d{1,2})?)\s*)?(?:hours|hrs|hr|h)\b\s*(?:per|a|each|every|/)\s*week|"
@@ -126,7 +132,7 @@ def advert_language(text):
     if len(words) < 25:
         return "en"
     n = {k: sum(1 for w in words if w in v) for k, v in STOP.items()}
-    other = max(("fr", "de", "nl"), key=lambda k: n[k])
+    other = max(OTHER_LANGS, key=lambda k: n[k])
     return other if n[other] >= 8 and n[other] > 1.5 * n["en"] else "en"
 
 
@@ -190,6 +196,7 @@ INTL_RX = re.compile(r"international (students?|applicants?|candidates?) (are |i
                      r"(help|assist|support) (you )?with (the |your )?visa (application|process)", re.I)
 ELIG_RX = re.compile(r"(open to|eligible|eligibility|applicants from|journalists from|citizens of|nationals of|based in)[^.]{0,80}"
                      r"\b(india|indian|south asia|global south|developing (countries|nations)|low[- ] and middle[- ]income|lmics?|commonwealth)", re.I)
+POSTDOC_RX = re.compile(r"post-?doctoral|postdoktor|post-?doc", re.I)
 PHD_RX = re.compile(r"\bph\.?d\b|doctoral|doctorate|studentship|promovend|doktorand|research student|stipendiat|"
                     r"ph\.?d\.?-(stipend|studerende)|v[äa]it[öo]skirjatutkija|tohtorikoulutettava", re.I)
 FELLOW_RX = re.compile(r"\bfellow(s|ship|ships)?\b|\bresidenc(y|ies)\b", re.I)
@@ -222,8 +229,10 @@ def category_of(title, default="job"):
     t = title or ""
     if INTERN_RX.search(t):
         return "internship"
-    if PHD_RX.search(t):
+    if PHD_RX.search(POSTDOC_RX.sub(" ", t)):    # 'Doctoral Researcher or Postdoctoral Researcher' is still a PhD post
         return "phd"
+    if POSTDOC_RX.search(t):                     # 'Postdoctoral' contains 'doctoral' but is a job after the PhD
+        return "job"
     if default == "phd" and not ACADEMIC_JOB_RX.search(t):   # PhD sites also list staff jobs
         return "phd"
     if is_fellowship(t) or default == "fellowship":

@@ -66,10 +66,18 @@ class NotConfigured(Exception):
 
 
 # ======================================================================== http
+SLOW_HOSTS = {"myworkdayjobs.com": 2.5, "avature.net": 1.5}    # career platforms that rate-limit quickly (seen: Workday 429)
+
+
 def polite(method, url, tries=3, **kw):
-    """GET/POST with a per-host delay and exponential backoff on 429/5xx."""
+    """GET/POST with a per-host delay and exponential backoff on 429/5xx. Platforms in SLOW_HOSTS share one, slower
+    pace across all their employer sites, because they rate-limit by caller rather than by site."""
     host = urlparse(url).netloc
-    wait = SET.get("request_delay_s", 0.6) - (time.time() - _last_hit.get(host, 0))
+    delay = SET.get("request_delay_s", 0.6)
+    for dom, d in SLOW_HOSTS.items():
+        if host.endswith(dom):
+            host, delay = dom, d
+    wait = delay - (time.time() - _last_hit.get(host, 0))
     if wait > 0:
         time.sleep(wait)
     last = None
@@ -80,7 +88,7 @@ def polite(method, url, tries=3, **kw):
             _last_hit[host] = time.time()
             if r.status_code == 429 or r.status_code >= 500:
                 retry = r.headers.get("Retry-After", "")
-                time.sleep(min(int(retry), 60) if retry.isdigit() else 2 ** attempt * 2)
+                time.sleep(min(int(retry), 60) if retry.isdigit() else 2 ** attempt * 5)
                 last = requests.HTTPError(f"HTTP {r.status_code}")
                 continue
             r.raise_for_status()
@@ -620,6 +628,54 @@ def fetch_w4mp(src):
 
 
 # ======================================================================== feeds and pages
+DL_KEYS = (r"deadline|due date|closing date|application period ends|applications? close[sd]?|closes|apply by|apply before|"
+           r"søknadsfrist|ansøgningsfrist|sista ansökningsdag|sista dag för ansökan|ansökan senast|hakuaika päättyy|haku päättyy|frist")
+MON = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "mai": 5, "maj": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10,
+       "okt": 10, "nov": 11, "dec": 12, "des": 12}
+MON_PAT = r"(?:jan|feb|mar|apr|may|mai|maj|jun|jul|aug|sep|oct|okt|nov|dec|des)[a-zæøåä]*\.?"
+CARD_DATE = (rf"(?P<d1>\d{{1,2}})\.(?P<m1>\d{{1,2}})\.(?P<y1>\d{{4}})|(?P<y2>\d{{4}})-(?P<m2>\d{{2}})-(?P<d2>\d{{2}})|"
+             rf"(?P<d3>\d{{1,2}})(?:st|nd|rd|th)?\.?\s+(?:of\s+)?(?P<m3>{MON_PAT}),?\s+(?P<y3>\d{{4}})|"
+             rf"(?P<m4>{MON_PAT})\s+(?P<d4>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y4>\d{{4}})")
+CARD_DL_RX = re.compile(rf"(?:{DL_KEYS})\b[^0-9\n]{{0,40}}?(?:{CARD_DATE})", re.I)
+
+
+def deadline_in(text):
+    """The application deadline written in an advert or a listing card ('Deadline: 13.04.2026', 'Application period ends:
+    2027-01-18', 'Søknadsfrist: 24. mai 2026', 'closing date 1 March 2027'), as YYYY-MM-DD, or ''."""
+    for m in CARD_DL_RX.finditer(text or ""):
+        g = m.groupdict()
+        try:
+            if g["d1"]:
+                d = dt.date(int(g["y1"]), int(g["m1"]), int(g["d1"]))
+            elif g["y2"]:
+                d = dt.date(int(g["y2"]), int(g["m2"]), int(g["d2"]))
+            elif g["d3"]:
+                d = dt.date(int(g["y3"]), MON[g["m3"][:3].lower()], int(g["d3"]))
+            else:
+                d = dt.date(int(g["y4"]), MON[g["m4"][:3].lower()], int(g["d4"]))
+        except (ValueError, KeyError):
+            continue
+        return d.isoformat()
+    return ""
+
+
+EN_HINT = re.compile(r"\b(the|and|of|in|for|with|on|doctoral|researcher|research|position|positions|assistant|associate|professor|fellow|"
+                     r"postdoctoral|university|lecturer|coordinator|specialist|manager|engineer|officer|studies|science|sciences)\b", re.I)
+
+
+def english_half(title):
+    """'Doctoral Researcher (X) / Väitöskirjatutkija (Y)': the English half of a bilingual Finnish or Swedish title."""
+    parts = [p.strip() for p in re.split(r"\s+/\s+", title or "") if p.strip()]
+    if len(parts) < 2:
+        return title
+    best = max(parts, key=lambda p: (len(EN_HINT.findall(p)), -len(re.findall(r"[äöåÄÖÅ]", p))))
+    if "(" not in best:                    # 'Doctoral Researcher / Väitöskirjatutkija (IC Design)': keep the topic
+        topic = next((m.group(0) for p in parts if p is not best for m in [re.search(r"\([^()]*\)", p)] if m), "")
+        if topic and not re.search(r"[äöåÄÖÅ]", topic):
+            best = f"{best} {topic}"
+    return best if len(best) >= 15 else title
+
+
 def fetch_feed(src):
     raw = polite_get(src["url"]).text
     start = min([i for i in (raw.find("<rss"), raw.find("<feed"), raw.find("<rdf")) if i >= 0] or [0])
@@ -646,9 +702,9 @@ def fetch_feed(src):
             if m:
                 title, where = m.group(1), ", ".join(m.group(2).split(", ")[:2])
         it = new_item(src, title, link, text=text, posted=g("pubDate") or g("published") or g("updated"), location=where)
-        m = re.search(r"closing date:?\s*(\d{1,2} \w{3,9} \d{4})", text, re.I)
-        if m:
-            it["deadline"] = iso(m.group(1))[:10]
+        dl = deadline_in(text)
+        if dl:
+            it["deadline"] = dl
         out.append(it)
     return src["url"], out
 
@@ -667,9 +723,9 @@ def loose_feed(src, raw):
         link = link if link.startswith("http") else ""
         text = text_of(html.unescape(g("content:encoded", "description", "summary", "content")))
         it = new_item(src, html.unescape(g("title")), link, text=text, posted=g("pubdate", "published", "updated", "dc:date"), location=src.get("location", ""))
-        m = re.search(r"closing date:?\s*(\d{1,2} \w{3,9} \d{4})", text, re.I)
-        if m:
-            it["deadline"] = iso(m.group(1))[:10]
+        dl = deadline_in(text)
+        if dl:
+            it["deadline"] = dl
         out.append(it)
     if not out:
         raise RuntimeError("feed is not valid RSS/Atom and no items could be read")
@@ -682,7 +738,7 @@ def fetch_page(src):
         raise RuntimeError("robots.txt disallows this page")
     soup = BeautifulSoup(polite_get(url).text, "html.parser")
     rx = re.compile(src["link_regex"])
-    out, seen = [], set()
+    out, seen, budget = [], set(), src.get("detail_limit", 25)
     for a in soup.find_all("a", href=True):
         href = urljoin(url, a["href"]).split("#")[0]
         if not rx.search(href) or href in seen:
@@ -696,17 +752,95 @@ def fetch_page(src):
             slug = urlparse(href).path.rstrip("/").split("/")[-1]
             if re.search(r"[a-z]{3,}-[a-z]{2,}", slug):
                 title = slug.replace("-", " ").strip().capitalize()
+        title = re.sub(r"\s*\((www\.)?[a-z0-9-]+\.(no|se|dk|fi|com|org)[^)]*\)\s*$", "", title, flags=re.I)   # '(jobbnorge.no)'
+        if src.get("bilingual_titles"):
+            title = english_half(title)
         if len(title) < 15:
             continue
         seen.add(href)
         ctx = text_of(str(card))[:1200] if card else ""
+        dl = deadline_in(ctx)
+        if src.get("details") and budget > 0 and (classifier.PHD_RX.search(title) or worth_reading(title)):
+            budget -= 1                      # the full advert: its deadline, funding and topic
+            try:
+                full = page_text(href)
+                ctx, dl = full[:SET.get("max_detail_chars", 5000)], dl or deadline_in(full)
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception:
+                pass
         org = ""
         m = re.search(r"\n\s*([^\n]*(?:Universit|College|Institute|School|Centre|Center)[^\n]{0,80})", ctx)
         if m:
             org = one_line(m.group(1), 100)
-        out.append(new_item(src, title, href, org=org or src.get("org", ""), text=ctx, location=src.get("location", "")))
+        it = new_item(src, title, href, org=org or src.get("org", ""), text=ctx, location=src.get("location", ""))
+        if dl:
+            it["deadline"] = dl
+        out.append(it)
     if not out:
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    return url, out
+
+
+# ======================================================================== WordPress vacancy posts (NordMedia network)
+APPLY_HOST_RX = re.compile(r"jobbnorge\.no/.*job/\d+|varbi\.com/.*job|jobs\.helsinki\.fi/job/|rekrytointi\.com/paikat/|vacancies\.aau\.dk/.*vacancyid|"
+                           r"au\.dk/.*(vacant-positions/job|phd-call)|employment\.ku\.dk/|oslomet\.no/(en/)?(work/job-openings|jobb)/|"
+                           r"euraxess\.ec\.europa\.eu/jobs/\d+|academicpositions\.\w+/ad/|hr-manager\.net|emply\.(com|net)|reachmee\.com|"
+                           r"easycruit\.com|webcruiter|jobs\.ac\.uk/job/|myworkdayjobs\.com/|successfactors|/job(s)?/\d{4,}", re.I)
+ORG_RX = re.compile(r"(University of [A-ZÅÄÖØÆ][\w-]+(?: [A-ZÅÄÖØÆ][\w-]+)?|(?:[A-ZÅÄÖØÆ][\w&'-]+ ){1,3}University|[A-ZÅÄÖØÆ][\w-]+ [Uu]niversitet)")
+
+
+def wp_items(src, rows, names=None):
+    """Posts from the WordPress REST API: title, date, full text; the link is the employer's own advert when the post gives
+    one, otherwise the post about this one vacancy."""
+    out, names = [], names or {}
+    for r in rows if isinstance(rows, list) else []:
+        title = one_line(html.unescape(text_of((r.get("title") or {}).get("rendered", ""))), 200)
+        body = (r.get("content") or {}).get("rendered", "")
+        text = text_of(body)
+        if len(title) < 10 or not r.get("link"):
+            continue
+        apply = next((a["href"] for a in BeautifulSoup(body, "html.parser").find_all("a", href=True)
+                      if APPLY_HOST_RX.search(a["href"]) and deep_link(a["href"])), "")
+        m = ORG_RX.search(text)
+        where = ", ".join(names[i] for i in (r.get(src.get("taxonomy", ""), []) or []) if i in names)
+        it = new_item(src, title, apply or r["link"], org=m.group(1) if m else "", location=where, text=text[:SET.get("max_detail_chars", 5000)],
+                      posted=(r.get("date_gmt") or "") + ("Z" if r.get("date_gmt") else ""))
+        dl = deadline_in(text)
+        if dl:
+            it["deadline"] = dl
+        out.append(it)
+    return out
+
+
+def fetch_wp_json(src):
+    """A WordPress site's vacancy posts through its public REST API (NordMedia network: 'vacant positions' in media and
+    communication research across the Nordic countries)."""
+    last, rows, base = None, None, ""
+    for base in src["bases"]:
+        url = f"{base}/wp-json/wp/v2/{src['post_type']}?per_page={src.get('per_page', 40)}"
+        try:
+            if not robots_ok(url):
+                raise RuntimeError("robots.txt disallows this page")
+            rows = polite_get(url).json()
+            break
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            last = e
+    if rows is None:
+        raise last or RuntimeError("no answer from the API")
+    names = {}
+    if src.get("taxonomy"):
+        try:
+            names = {x["id"]: x["name"] for x in polite_get(f"{base}/wp-json/wp/v2/{src['taxonomy']}?per_page=100").json()}
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            pass
+    out = wp_items(src, rows, names)
+    if not out:
+        raise RuntimeError("the API answered but listed no posts")
     return url, out
 
 
@@ -755,6 +889,31 @@ def evidence_of(text, m):
     return one_line(text[start:(end + 1 if end != -1 else m.end() + 120)], 220)
 
 
+YEARLESS_RX = re.compile(rf"(closing|deadline|closes|applications? close)[^.\n]{{0,40}}?((?:\d{{1,2}}(?:st|nd|rd|th)?\s+(?:{MONTHS})[a-z]*\b(?!\s*,?\s*\d{{4}})[,; and]*)+)", re.I)
+RECURRING_RX = re.compile(r"each year|every year|annually|per year|rounds?\b|times a year", re.I)
+
+
+def recurring_deadlines(text):
+    """Annual rounds written without a year: the next date each one falls on."""
+    today, out = NOW.date(), []
+    for m in YEARLESS_RX.finditer(text):
+        sent_start = max(text.rfind(".", 0, m.start()), text.rfind("\n", 0, m.start())) + 1
+        ends = [i for i in (text.find(".", m.end()), text.find("\n", m.end())) if i != -1]
+        sentence = text[sent_start:min(ends + [m.end() + 80])]
+        if re.search(r"domestic", sentence, re.I) and not re.search(r"international", sentence, re.I):
+            continue
+        dates = re.findall(rf"\d{{1,2}}(?:st|nd|rd|th)?\s+(?:{MONTHS})[a-z]*", m.group(2), re.I)
+        if not (RECURRING_RX.search(sentence) or len(dates) >= 2):
+            continue
+        for dstr in dates:
+            for year in (today.year, today.year + 1):
+                d = parse_day(f"{dstr} {year}")
+                if d and d >= today:
+                    out.append((d, m))
+                    break
+    return sorted(out, key=lambda x: x[0])
+
+
 def programme_status(text):
     """Read an official programme page: status open / upcoming / closed / unknown, the next deadline, when the next round
     opens, the last deadline seen, and the sentence that shows it."""
@@ -762,6 +921,8 @@ def programme_status(text):
     dls = [(parse_day(m.group("date")), m) for m in DEADLINE_RX.finditer(text)]
     dls = [(d, m) for d, m in dls if d]
     future = sorted([x for x in dls if x[0] >= today], key=lambda x: x[0])
+    if not future:
+        future = recurring_deadlines(text)
     past = sorted([x for x in dls if x[0] < today], key=lambda x: x[0])
     o, c = OPEN_RX.search(text), CLOSED_RX.search(text)
     op = OPENS_RX.search(text)
@@ -909,22 +1070,31 @@ def fetch_workday(src):
         raise
     except Exception:
         pass
-    rows, seen_paths, total = [], set(), 0
+    rows, seen_paths, total, stopped = [], set(), 0, ""
     for search in src.get("searches", [src.get("search", "")]):     # big employers: one search per keyword
         offset, found = 0, None
-        while offset < src.get("max_jobs", 2500):
-            data = polite_post(f"{api}/jobs", headers=hdrs,
-                               json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": search}).json()
-            if found is None:
-                found = data.get("total") or 0       # Workday only reports the total on the first page
-                total += found
-            page = data.get("jobPostings") or []
-            rows += [p for p in page if p.get("externalPath") not in seen_paths]
-            seen_paths.update(p.get("externalPath") for p in page)
-            offset += 20
-            if not page or offset >= found:
-                break
-    out, budget = [], src.get("detail_limit", 120)
+        try:
+            while offset < src.get("max_jobs", 2500):
+                data = polite_post(f"{api}/jobs", headers=hdrs,
+                                   json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": search}).json()
+                if found is None:
+                    found = data.get("total") or 0       # Workday only reports the total on the first page
+                    total += found
+                page = data.get("jobPostings") or []
+                rows += [p for p in page if p.get("externalPath") not in seen_paths]
+                seen_paths.update(p.get("externalPath") for p in page)
+                offset += 20
+                if not page or offset >= found:
+                    break
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            if not rows:
+                raise
+            stopped = f"; the site refused more requests at the '{search}' search ({scrub(e)}), so the rest wait for the next run"
+            break
+    rows.sort(key=lambda p: 0 if INTERNISH_RX.search(p.get("title") or "") else 1)    # internships read first
+    out, budget, refused = [], src.get("detail_limit", 120), 0
     for p in rows:
         title, path = p.get("title") or "", p.get("externalPath") or ""
         if not title or not path:
@@ -932,7 +1102,7 @@ def fetch_workday(src):
         where = (path.split("/")[2] if path.count("/") >= 3 else "").replace("-", " ")
         it = new_item(src, title, f"https://{host}/{site}{path}", org=src["org"], location=p.get("locationsText") or where,
                       posted=wd_posted(p.get("postedOn")))
-        if budget > 0 and worth_reading(title):
+        if budget > 0 and refused < 2 and worth_reading(title):
             budget -= 1
             try:
                 info = polite_get(f"{api}{path}", headers=hdrs).json().get("jobPostingInfo") or {}
@@ -941,11 +1111,11 @@ def fetch_workday(src):
             except requests.exceptions.ProxyError:
                 raise
             except Exception:
-                pass
+                refused += 1                 # stop reading adverts once the site starts refusing
         out.append(it)
     if total and not out:
         raise RuntimeError("the site reported jobs but none could be read")
-    src["_diag"] = f"listed {len(rows)} of {total} postings"
+    src["_diag"] = f"listed {len(rows)} of {total} postings{stopped}"
     return f"https://{host}/{site}", out
 
 
@@ -994,7 +1164,7 @@ FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
             "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes, "remote": fetch_remote,
-            "workday": fetch_workday, "avature": fetch_avature}
+            "workday": fetch_workday, "avature": fetch_avature, "wp_json": fetch_wp_json}
 
 
 # ======================================================================== sponsor registers (cached daily)
@@ -1087,6 +1257,10 @@ def normalise(item, src, registers):
     if not src["key"].startswith("prog-") and not deep_link(item.get("url")):
         return False, "link goes to a homepage, not the opening"
     item.update({"country": cc, "region": region, "remote": remote})
+    if not item.get("deadline"):
+        dl = deadline_in((item.get("text") or "")[:6000])
+        if dl:
+            item["deadline"] = dl
     if not item["domain"]:
         item["domain"] = host_domain(item["url"]) if src["kind"] in ("rss", "page") else ""
     reg = registers.get(cc)

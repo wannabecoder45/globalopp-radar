@@ -658,3 +658,56 @@ def test_phd_breadth_and_scholarship_rounds():
     general = mk("University of Auckland Doctoral Scholarships", "NZ", general_scholarship=True)
     assert prof.relevant(general)[0]                       # a scholarship round open to all fields
     assert classifier.category_of("Stipendiat i medievitenskap", "job") == "phd"
+
+
+def test_phd_quality_rules(pipeline):
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    keep = lambda title: (lambda it: classifier.classify(it, {"category": "phd"})[0] and prof.relevant(it)[0])(
+        {"title": title, "text": "", "org": "X", "country": "GB", "badge": "Verified"})
+    assert classifier.category_of("Postdoctoral Research Associate in AI", "phd") == "job"
+    assert not keep("AI-Guided Design of Molecular Interfaces for Next-Generation Solar Cells")
+    assert not keep("Fully Funded PhDs in Secure Networks, AI & Cybersecurity")
+    assert keep("PhD Studentship: Human Contact, AI, and the New Digital Inequalities")
+    assert keep("Doctoral student in Organisational implications of artificial intelligence")
+    nxt = pipeline.recurring_deadlines("Closing date: 1 February, 1 May, 1 August, 1 November")
+    assert nxt and nxt[0][0] >= pipeline.NOW.date()
+    assert pipeline.recurring_deadlines("Round 1 International: Closing 31 August each year")
+    assert not pipeline.recurring_deadlines("Applications closed on 1 March.")
+
+
+def test_nordic_adverts_and_deadlines(pipeline):
+    sv = ("Vi söker en doktorand som vill arbeta med oss inom medie- och kommunikationsvetenskap. Du kommer att ingå i en forskargrupp "
+          "som är internationell och har ett starkt fokus på journalistik. Anställningen är på fyra år och du ska ha en examen på avancerad nivå "
+          "eller ha fullgjort kurser om minst 240 högskolepoäng. Vi erbjuder en stimulerande miljö vid universitetet och vår avdelning.")
+    assert classifier.advert_language(sv) == "sv"
+    en = ("We are looking for a doctoral student in media and communication studies. You will join a research group with a strong focus on "
+          "journalism and the platforms that shape the news. The position is for four years and you will be employed on the doctoral salary scale.")
+    assert classifier.advert_language(en) == "en"
+    assert classifier.category_of("Doctoral Researcher or Postdoctoral Researcher, SUSCON project") == "phd"
+    assert classifier.category_of("Postdoktor i sociologi med inriktning mot AI") == "job"
+    assert pipeline.deadline_in("Aalborg Deadline: 13.04.2027 Department of Culture and Communication") == "2027-04-13"
+    assert pipeline.deadline_in("Application period ends: 2027-01-18 23:59") == "2027-01-18"
+    assert pipeline.deadline_in("Søknadsfrist: 24. mai 2027") == "2027-05-24"
+    assert pipeline.deadline_in("Deadline 24 Aug 23:59 CEST") == ""
+    assert pipeline.english_half("Väitöskirjatutkija / Doctoral Researcher (Media and Platforms)") == "Doctoral Researcher (Media and Platforms)"
+    assert not pipeline.recurring_deadlines("Round 1 (for Domestic applicants only) | Closing 31 October each year")
+
+
+def test_wordpress_vacancy_posts(pipeline):
+    src = {"name": "NordMedia", "key": "page-nordmedia", "taxonomy": "country"}
+    rows = [{"date_gmt": "2026-11-20T10:00:00", "link": "https://nordmedianetwork.org/latest/vacant-positions/phd-fellowship-in-journalism/",
+             "title": {"rendered": "PhD Fellowship in Journalism &amp; Media Studies"}, "country": [24],
+             "content": {"rendered": "<p>Oslo Metropolitan University invites applications. Application deadline: 15 January 2027.</p>"
+                                     "<p><a href='https://www.jobbnorge.no/en/available-jobs/job/301234/phd-fellowship'>Apply here</a></p>"}},
+            {"date_gmt": "2026-11-21T10:00:00", "link": "https://nordmedianetwork.org/latest/vacant-positions/lecturer/",
+             "title": {"rendered": "Lecturer in Media and Communication"}, "content": {"rendered": "<p>Aarhus University is hiring.</p>"}}]
+    a, b = pipeline.wp_items(src, rows, {24: "Norway"})
+    assert a["title"] == "PhD Fellowship in Journalism & Media Studies" and a["deadline"] == "2027-01-15"
+    assert "jobbnorge.no" in a["url"] and a["location"] == "Norway" and a["org"] == "Oslo Metropolitan University"
+    assert b["url"].startswith("https://nordmedianetwork.org/") and b["org"] == "Aarhus University" and not b.get("deadline")
+
+
+def test_deadline_in_any_advert(pipeline):
+    assert pipeline.deadline_in("The deadline for applications is Friday 11th December 2026 at 1700GMT") == "2026-12-11"
+    assert pipeline.deadline_in("Closes: 12th January 2027") == "2027-01-12"
+    assert pipeline.deadline_in("You will thrive in a deadline-driven newsroom and meet tight deadlines.") == ""

@@ -666,7 +666,7 @@
    "url": "https://lu.varbi.com/what:rssfeed/",
    "org": "Lund University",
    "country": "SE",
-   "category": "phd",
+   "category": "job",
    "salaried": true,
    "every_hours": 12
   },
@@ -675,7 +675,7 @@
    "url": "https://uu.varbi.com/what:rssfeed/",
    "org": "Uppsala University",
    "country": "SE",
-   "category": "phd",
+   "category": "job",
    "salaried": true,
    "every_hours": 12
   },
@@ -684,16 +684,7 @@
    "url": "https://su.varbi.com/what:rssfeed/",
    "org": "Stockholm University",
    "country": "SE",
-   "category": "phd",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "Linköping University vacancies (Varbi)",
-   "url": "https://liu.varbi.com/what:rssfeed/",
-   "org": "Linköping University",
-   "country": "SE",
-   "category": "phd",
+   "category": "job",
    "salaried": true,
    "every_hours": 12
   },
@@ -702,7 +693,7 @@
    "url": "https://umu.varbi.com/what:rssfeed/",
    "org": "Umeå University",
    "country": "SE",
-   "category": "phd",
+   "category": "job",
    "salaried": true,
    "every_hours": 12
   },
@@ -711,43 +702,7 @@
    "url": "https://kth.varbi.com/what:rssfeed/",
    "org": "KTH Royal Institute of Technology",
    "country": "SE",
-   "category": "phd",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "Chalmers University of Technology vacancies (Varbi)",
-   "url": "https://chalmers.varbi.com/what:rssfeed/",
-   "org": "Chalmers University of Technology",
-   "country": "SE",
-   "category": "phd",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "Malmö University vacancies (Varbi)",
-   "url": "https://mau.varbi.com/what:rssfeed/",
-   "org": "Malmö University",
-   "country": "SE",
-   "category": "phd",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "Linnaeus University vacancies (Varbi)",
-   "url": "https://lnu.varbi.com/what:rssfeed/",
-   "org": "Linnaeus University",
-   "country": "SE",
-   "category": "phd",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "Örebro University vacancies (Varbi)",
-   "url": "https://oru.varbi.com/what:rssfeed/",
-   "org": "Örebro University",
-   "country": "SE",
-   "category": "phd",
+   "category": "job",
    "salaried": true,
    "every_hours": 12
   },
@@ -756,7 +711,7 @@
    "url": "https://kau.varbi.com/what:rssfeed/",
    "org": "Karlstad University",
    "country": "SE",
-   "category": "phd",
+   "category": "job",
    "salaried": true,
    "every_hours": 12
   },
@@ -765,16 +720,7 @@
    "url": "https://miun.varbi.com/what:rssfeed/",
    "org": "Mid Sweden University",
    "country": "SE",
-   "category": "phd",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "Södertörn University vacancies (Varbi)",
-   "url": "https://sh.varbi.com/what:rssfeed/",
-   "org": "Södertörn University",
-   "country": "SE",
-   "category": "phd",
+   "category": "job",
    "salaried": true,
    "every_hours": 12
   },
@@ -783,7 +729,7 @@
    "url": "https://ju.varbi.com/what:rssfeed/",
    "org": "Jönköping University",
    "country": "SE",
-   "category": "phd",
+   "category": "job",
    "salaried": true,
    "every_hours": 12
   },
@@ -792,7 +738,7 @@
    "url": "https://ki.varbi.com/what:rssfeed/",
    "org": "Karolinska Institutet",
    "country": "SE",
-   "category": "phd",
+   "category": "job",
    "salaried": true,
    "every_hours": 12
   }
@@ -953,7 +899,7 @@
   },
   {
    "name": "jobs.ac.uk search: studentship misinformation",
-   "url": "https://www.jobs.ac.uk/search/?keywords=studentship+misinformation",
+   "url": "https://www.jobs.ac.uk/search/?keywords=misinformation",
    "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
    "category": "phd",
    "every_hours": 6
@@ -973,61 +919,11 @@
    "every_hours": 6
   },
   {
-   "name": "University of Oslo vacancies",
-   "url": "https://www.uio.no/english/about/vacancies/",
-   "link_regex": "jobbnorge\\.no/(en/)?(available-jobs|ledige-stillinger)/job/\\d+",
-   "org": "University of Oslo",
-   "country": "NO",
-   "category": "job",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "University of Bergen vacancies",
-   "url": "https://www.uib.no/en/vacancies",
-   "link_regex": "jobbnorge\\.no/(en/)?(available-jobs|ledige-stillinger)/job/\\d+",
-   "org": "University of Bergen",
-   "country": "NO",
-   "category": "job",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
    "name": "NTNU vacancies",
    "url": "https://www.ntnu.edu/vacancies",
    "link_regex": "jobbnorge\\.no/(en/)?(available-jobs|ledige-stillinger)/job/\\d+",
    "org": "NTNU",
    "country": "NO",
-   "category": "job",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "University of Copenhagen PhD vacancies",
-   "url": "https://employment.ku.dk/phd/",
-   "link_regex": "employment\\.ku\\.dk/phd/\\?show=\\d+",
-   "org": "University of Copenhagen",
-   "country": "DK",
-   "category": "phd",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "DTU vacancies",
-   "url": "https://www.dtu.dk/english/about/job-and-career/vacant-positions",
-   "link_regex": "dtu\\.dk/.*vacant-positions/job\\?id=\\d+",
-   "org": "Technical University of Denmark",
-   "country": "DK",
-   "category": "job",
-   "salaried": true,
-   "every_hours": 12
-  },
-  {
-   "name": "University of Helsinki jobs",
-   "url": "https://jobs.helsinki.fi/",
-   "link_regex": "jobs\\.helsinki\\.fi/job/[A-Za-z0-9-]+",
-   "org": "University of Helsinki",
-   "country": "FI",
    "category": "job",
    "salaried": true,
    "every_hours": 12
@@ -1041,6 +937,86 @@
    "category": "job",
    "salaried": true,
    "every_hours": 12
+  },
+  {
+   "name": "NordMedia network: vacant positions in media and communication (Nordic countries)",
+   "parser": "wp_json",
+   "bases": [
+    "https://nordmedianetwork.org",
+    "https://nordmedianetwork.org/sv"
+   ],
+   "post_type": "vacant-positions",
+   "taxonomy": "country",
+   "per_page": 40,
+   "category": "job",
+   "salaried": true,
+   "field": "Media & communication research",
+   "every_hours": 6
+  },
+  {
+   "name": "Tampere University open positions",
+   "url": "https://www.tuni.fi/en/tau/work-with-us/open-positions",
+   "link_regex": "tuni\\.rekrytointi\\.com/paikat/\\?.*\\bjid=\\d+",
+   "org": "Tampere University",
+   "country": "FI",
+   "location": "Tampere, Finland",
+   "category": "job",
+   "salaried": true,
+   "bilingual_titles": true,
+   "every_hours": 12
+  },
+  {
+   "name": "University of Helsinki: doctoral researcher posts",
+   "url": "https://jobs.helsinki.fi/search/?q=doctoral&locale=en_US",
+   "link_regex": "jobs\\.helsinki\\.fi/job/[^/?#]+/\\d+/?$",
+   "org": "University of Helsinki",
+   "country": "FI",
+   "location": "Helsinki, Finland",
+   "category": "job",
+   "salaried": true,
+   "details": true,
+   "detail_limit": 25,
+   "every_hours": 12
+  },
+  {
+   "name": "Aarhus University: PhD calls at the Faculty of Arts (media, communication, journalism)",
+   "url": "https://phd.arts.au.dk/applicants/open-and-specific-calls/",
+   "link_regex": "phd\\.arts\\.au\\.dk/applicants/open-and-specific-calls/phd-call-[a-z0-9-]+",
+   "org": "Aarhus University",
+   "country": "DK",
+   "location": "Aarhus, Denmark",
+   "category": "phd",
+   "salaried": true,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "jobs.ac.uk search: AHRC doctoral landscape award",
+   "url": "https://www.jobs.ac.uk/search/?keywords=AHRC+doctoral+landscape+award",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "GB",
+   "every_hours": 6
+  },
+  {
+   "name": "jobs.ac.uk search: ESRC studentship",
+   "url": "https://www.jobs.ac.uk/search/?keywords=ESRC+studentship",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "GB",
+   "every_hours": 6
+  },
+  {
+   "name": "jobs.ac.uk search: studentship media",
+   "url": "https://www.jobs.ac.uk/search/?keywords=studentship+media",
+   "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "GB",
+   "every_hours": 6
   }
  ],
  "apis": [
@@ -1277,7 +1253,21 @@
     "Reuters",
     "Thomson Reuters"
    ],
-   "_note": "Includes the Reuters News Internship Programme and Reuters newsroom jobs."
+   "_note": "Includes the Reuters News Internship Programme and Reuters newsroom jobs.",
+   "detail_limit": 30,
+   "searches": [
+    "intern",
+    "internship",
+    "journalist",
+    "reporter",
+    "correspondent",
+    "editor",
+    "producer",
+    "graphics",
+    "trainee",
+    "data journalist"
+   ],
+   "max_jobs": 100
   },
   {
    "name": "Dow Jones / WSJ careers (Workday)",
@@ -1288,7 +1278,18 @@
    "site": "Dow_Jones_Career",
    "every_hours": 6,
    "domain": "dowjones.com",
-   "register_name": "Dow Jones"
+   "register_name": "Dow Jones",
+   "detail_limit": 40,
+   "searches": [
+    "intern",
+    "reporter",
+    "editor",
+    "journalist",
+    "producer",
+    "data",
+    "news"
+   ],
+   "max_jobs": 100
   },
   {
    "name": "Bloomberg careers (Avature)",
@@ -1319,22 +1320,21 @@
    "tenant": "warnerbros",
    "site": "global",
    "searches": [
-    "intern",
+    "CNN intern",
     "CNN",
     "news",
     "journalist",
-    "producer",
-    "editor",
-    "research"
+    "producer"
    ],
-   "max_jobs": 300,
+   "max_jobs": 100,
    "every_hours": 6,
    "register_name": [
     "Warner Bros. Discovery",
     "Turner Broadcasting System Europe",
     "Cable News International"
    ],
-   "_note": "Includes the CNN London internships (news desk, digital video, business, sports, style)."
+   "_note": "Includes the CNN London internships (news desk, digital video, business, sports, style).",
+   "detail_limit": 40
   }
  ]
 }
