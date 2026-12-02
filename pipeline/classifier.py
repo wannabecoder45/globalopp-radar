@@ -45,7 +45,7 @@ FUND_NEG_RX = re.compile("|".join(FUNDING_NEG), re.I)
 
 # ---------------------------------------------------------------- categories and fields
 INTERN_RX = re.compile(r"\b(intern|interns|internship|internships|placement year|industrial placement|summer analyst|"
-                       r"work experience|co-?op|apprentice(ship)?|working student|werkstudent)\b", re.I)
+                       r"work experience|co-?op|apprentice(ship)?|working student|werkstudent|trainee|traineeship|praktikum)\b", re.I)
 PHD_RX = re.compile(r"\bph\.?d\b|doctoral|doctorate|studentship|promovend|doktorand|research student", re.I)
 FELLOW_RX = re.compile(r"\bfellowship\b", re.I)
 

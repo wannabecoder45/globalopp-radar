@@ -400,18 +400,32 @@ def fetch_reed(src):
     if not key:
         raise NotConfigured("needs a free key: add the REED_API_KEY secret (see README)")
     out, errors = [], 0
+    details, seen = 0, set()
     for term in src["terms"]:
         try:
-            r = polite_get("https://www.reed.co.uk/api/1.0/search", params={"keywords": term, "resultsToTake": 100}, auth=(key, ""))
+            params={"keywords":term,"resultsToTake":100}
+            if src.get("part_time"): params["partTime"]="true"
+            r=polite_get("https://www.reed.co.uk/api/1.0/search",params=params,auth=(key,""))
         except requests.exceptions.ProxyError:
             raise
         except Exception:
             errors += 1
             continue
         for j in r.json().get("results", []):
+            ident=j.get("jobId")
+            if src.get("enrich") and not targeting.candidate_title(j.get("jobTitle"),j.get("employerName") or ""): continue
+            if ident and ident in seen: continue
+            if ident: seen.add(ident)
             lo, hi = j.get("minimumSalary"), j.get("maximumSalary")
-            out.append(new_item(src, j.get("jobTitle"), j.get("jobUrl"), org=j.get("employerName", ""), location=j.get("locationName", ""),
-                                text=text_of(j.get("jobDescription", "")), posted=iso(j.get("date")),
+            description=j.get("jobDescription") or ""
+            if src.get("enrich") and ident and details<int(src.get("detail_limit",20)):
+                details+=1
+                try:
+                    full=polite_get("https://www.reed.co.uk/api/1.0/jobs/"+str(ident),tries=1,auth=(key,"")).json()
+                    description=full.get("jobDescription") or description
+                except requests.RequestException: pass
+            out.append(new_item(src,j.get("jobTitle"),j.get("jobUrl"),org=j.get("employerName",""),location=j.get("locationName",""),
+                                text=text_of(description),posted=iso(j.get("date")),
                                 salary=money("GBP", lo, hi, "a year") if lo else "", salary_min=lo, salary_max=hi,
                                 deadline=(iso(j.get("expirationDate")) or "")[:10], default_country="GB"))
     if errors == len(src["terms"]):
@@ -725,7 +739,165 @@ def fetch_recruitee(src):
     return url,out
 
 
-FETCHERS = {"workable": fetch_workable, "recruitee": fetch_recruitee, "workday": fetch_workday, "pinpoint": fetch_pinpoint, "himalayas": fetch_himalayas, "jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+
+def fetch_personio(src):
+    """Official public Personio XML feed."""
+    base="https://"+src["slug"]+".jobs.personio.de"
+    url=base+"/xml"
+    root=ET.fromstring(polite_get(url,tries=1,params={"language":"en"}).content)
+    if root.tag not in ("workzag-jobs","positions"):
+        raise ValueError("unexpected Personio XML root")
+    out=[]
+    for row in root.findall(".//position"):
+        g=lambda k:row.findtext(k) or ""
+        title=g("name")
+        if not targeting.candidate_title(title,src["org"]) or not g("id").isdigit(): continue
+        body="\n".join(text_of(x.findtext("value") or "") for x in row.findall(".//jobDescription"))
+        out.append(new_item(src,title,base+"/job/"+g("id"),location=g("office"),text=body,
+            posted=g("createdAt"),job_types=" ".join([g("employmentType"),g("schedule"),g("seniority")]),team=g("department")))
+    return url,out
+
+def fetch_jobtech(src):
+    """Official Swedish public JobSearch API."""
+    url="https://jobsearch.api.jobtechdev.se/search"
+    out,seen,errors=[],set(),0
+    for term in src["terms"]:
+        try:
+            rows=polite_get(url,tries=1,params={"q":term,"limit":50,"offset":0}).json()["hits"]
+        except requests.exceptions.ProxyError: raise
+        except Exception:
+            errors+=1
+            continue
+        for j in rows:
+            if j.get("removed") or j.get("id") in seen: continue
+            seen.add(j.get("id"))
+            title=j.get("headline") or ""
+            employer=j.get("employer") or {}
+            org=employer.get("name") or employer.get("workplace") or ""
+            if not targeting.candidate_title(title,org): continue
+            addr=j.get("workplace_address") or {}
+            desc=j.get("description") or {}
+            out.append(new_item(src,title,j.get("webpage_url") or "",org=org,
+                location=", ".join(filter(None,[addr.get("municipality"),addr.get("region"),addr.get("country")])),
+                text=text_of(desc.get("text_formatted") or desc.get("text") or ""),
+                posted=j.get("publication_date"),deadline=iso(j.get("application_deadline"))[:10],
+                job_types=(j.get("working_hours_type") or {}).get("label",""),default_country="SE"))
+    if errors==len(src["terms"]): raise RuntimeError("all JobTech searches failed")
+    return url,out
+
+def yub_rows(payload):
+    if isinstance(payload,list): return payload
+    if isinstance(payload,dict):
+        for k in ("jobs","results","items","data"):
+            v=payload.get(k)
+            if isinstance(v,list): return v
+            if isinstance(v,dict):
+                for sub in ("jobs","results","items"):
+                    if isinstance(v.get(sub),list): return v[sub]
+    raise ValueError("YubHub response missing results")
+
+def yub_text(v):
+    if isinstance(v,str): return v
+    if isinstance(v,dict): return str(v.get("name") or v.get("label") or v.get("value") or "")
+    return ""
+
+def fetch_yubhub(src):
+    """Public CC BY 4.0 API, attributed in source name."""
+    url="https://api.yubhub.co/search"
+    out,seen,errors,details=[],set(),0,0
+    for term in src["terms"]:
+        try:
+            rows=yub_rows(polite_get(url,tries=1,params={"q":term,"country":src["country"],"perPage":50,"page":1}).json())
+        except requests.exceptions.ProxyError: raise
+        except Exception:
+            errors+=1
+            continue
+        for j in rows:
+            if not isinstance(j,dict): continue
+            title=yub_text(j.get("title") or j.get("jobTitle") or j.get("job_title"))
+            org=yub_text(j.get("company") or j.get("companyName") or j.get("company_name") or j.get("employer"))
+            if not targeting.candidate_title(title,org): continue
+            ident=str(j.get("id") or "")
+            if ident and ident in seen: continue
+            body=yub_text(j.get("description") or j.get("jobDescription") or j.get("job_description"))
+            if ident and re.fullmatch(r"[A-Za-z0-9_-]{1,100}",ident) and details<15 and len(body)<500:
+                details+=1
+                try:
+                    d=polite_get("https://api.yubhub.co/stats/job/"+ident,tries=1).json()
+                    d=d.get("data",d)
+                    if isinstance(d,dict):
+                        d=d.get("job",d)
+                        if isinstance(d,dict): j={**j,**d}
+                except requests.RequestException: pass
+            link=yub_text(j.get("applyUrl") or j.get("apply_url") or j.get("sourceUrl") or j.get("source_url") or j.get("url"))
+            body=yub_text(j.get("description") or j.get("jobDescription") or j.get("job_description")) or body
+            if not link.startswith(("https://","http://")) or link in seen or not body: continue
+            seen.add(link)
+            if ident: seen.add(ident)
+            loc=yub_text(j.get("location")) or ", ".join(filter(None,[yub_text(j.get("city")),yub_text(j.get("country"))]))
+            out.append(new_item(src,title,link,org=org,location=loc,text=text_of(body),
+                posted=j.get("firstSeen") or j.get("first_seen") or j.get("datePosted") or "",
+                deadline=iso(j.get("validThrough") or j.get("closingDate"))[:10],
+                salary=yub_text(j.get("salary")),job_types=yub_text(j.get("employmentType") or j.get("employment_type")),default_country=src["country"]))
+    if errors==len(src["terms"]): raise RuntimeError("all YubHub searches failed")
+    return url,out
+
+def fetch_targeted_page(src):
+    """Follow public advert links; extract evidence from the original detail page."""
+    url=src["url"]
+    if not robots_ok(url): raise RuntimeError("robots.txt disallows listing")
+    soup=BeautifulSoup(polite_get(url,tries=1).text,"html.parser")
+    pattern=re.compile(src["link_regex"],re.I)
+    links={}
+    for a in soup.select("a[href]"):
+        href=urljoin(url,a["href"]).split("#")[0]
+        if not pattern.search(href) or host_domain(href)!=host_domain(url): continue
+        title=one_line(a.get_text(" ",strip=True),200)
+        if title.isdigit() or title.lower().startswith("look at full"):
+            p=a.parent
+            for _ in range(3):
+                if not p: break
+                txt=one_line(p.get_text(" ",strip=True),300)
+                if targeting.candidate_title(txt):
+                    title=txt
+                    break
+                p=p.parent
+        if targeting.candidate_title(title) or src.get("all_details"):
+            links[href]=title
+    out=[]
+    for href,title in list(links.items())[:src.get("detail_limit",12)]:
+        if not robots_ok(href): continue
+        try:
+            doc=BeautifulSoup(polite_get(href,tries=1).text,"html.parser")
+        except requests.RequestException: continue
+        node=doc.select_one("main, [role=main], article") or doc
+        for n in node.select("script,style,nav,footer,header,aside"): n.decompose()
+        body=text_of(str(node))
+        if re.search(r"this job has expired|applications are closed|this vacancy has closed|this advertisement is no longer available",body,re.I): continue
+        def field(names):
+            m=re.search(r"(?im)^\s*(?:"+names+r")\s*:\s*(?:\n\s*)?([^\n]+)",body)
+            return m.group(1).strip() if m else ""
+        h=node.find("h1")
+        title=field("job title") or (h.get_text(" ",strip=True) if h else title)
+        if not targeting.candidate_title(title): continue
+        org=field("working for|company|employer|organisation|organization")
+        if not org and src.get("creative_access"):
+            a=node.select_one('a[href*="/company/"]')
+            if a: org=a.get_text(" ",strip=True)
+        deadline=extract_deadline(body)
+        if not deadline:
+            exp=re.search(r"(?i)(?:expires|closing date)\s*:\s*(\d{1,2}/\d{1,2}/20\d{2})",body)
+            if exp: deadline=iso(exp.group(1))[:10]
+        if not deadline:
+            exp=re.search(r"(?i)closes on\s+(\d{1,2}\s+\w+\s+20\d{2})",body)
+            if exp: deadline=iso(exp.group(1))[:10]
+        out.append(new_item(src,title,href,org=org,location=field("location|job location"),
+            text=body[:30000],salary=field("salary|compensation"),deadline=deadline,default_country="GB"))
+    if not links: raise RuntimeError("no candidate advert links; layout may have changed")
+    return url,out
+
+
+FETCHERS = {"personio":fetch_personio,"jobtech":fetch_jobtech,"yubhub":fetch_yubhub,"targeted_page":fetch_targeted_page,"workable": fetch_workable, "recruitee": fetch_recruitee, "workday": fetch_workday, "pinpoint": fetch_pinpoint, "himalayas": fetch_himalayas, "jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "rss": fetch_feed, "page": fetch_page}
 
@@ -814,7 +986,7 @@ def normalise(item, src, registers):
     cc, region, remote = geo.parse_location(item["location"], item.pop("default_country", "") or src.get("country", ""))
     item.update({"country": cc, "region": region, "remote": remote})
     if not item["domain"]:
-        item["domain"] = host_domain(item["url"]) if src["kind"] in ("rss", "page") else ""
+        item["domain"] = host_domain(item["url"]) if src["kind"] in ("rss", "page", "targeted_page") else ""
     reg = registers.get(cc)
     item["on_register"] = bool(reg and on_register(item["org"], reg))
     item["register_label"] = {"GB": "On the UK licensed sponsor register", "NL": "On the Dutch IND recognised sponsor register"}.get(cc, "")
@@ -845,7 +1017,7 @@ def build_sources():
     for s in CFG.get("feeds", []):
         out.append(dict(s, key="feed-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="rss"))
     for s in CFG.get("pages", []):
-        out.append(dict(s, key="page-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="page"))
+        out.append(dict(s, key="page-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind=s.get("type","page")))
     return out
 
 
@@ -978,7 +1150,7 @@ def run():
         when = it.get("posted_at") or it.get("first_seen_at") or NOW_ISO
         # Current authoritative ATS boards list open jobs even if first posted more than a month ago.
         # Never extend the life of a stale listing solely because it had an old verification.
-        active_board = SET.get("personal_targeting") and it.get("last_verified_at") == NOW_ISO and it.get("source_key", "").split("-")[0] in {"greenhouse","lever","ashby","smartrecruiters","pinpoint","workday","bulk"}
+        active_board = SET.get("personal_targeting") and it.get("last_verified_at") == NOW_ISO and it.get("source_key", "").split("-")[0] in {"greenhouse","lever","ashby","smartrecruiters","pinpoint","workday","personio","bulk"}
         if when < cutoff and not active_board:
             dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
         elif it.get("deadline") and it["deadline"] < today:

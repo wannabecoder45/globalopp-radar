@@ -545,6 +545,55 @@
       "field": "Data & Journalism",
       "domain": "thomsonreuters.com",
       "every_hours": 6
+    },
+    {
+      "org": "Technopolis Group",
+      "slug": "technopolis-group",
+      "ats": "personio",
+      "field": "Data & Journalism",
+      "every_hours": 24
+    },
+    {
+      "org": "The Pioneer",
+      "slug": "media-pioneer-publishing-ag",
+      "ats": "personio",
+      "field": "Data & Journalism",
+      "every_hours": 24
+    },
+    {
+      "org": "SEEK Development",
+      "slug": "seek-development",
+      "ats": "personio",
+      "field": "Data & Journalism",
+      "every_hours": 24
+    },
+    {
+      "org": "FSC International",
+      "slug": "fsc",
+      "ats": "personio",
+      "field": "Data & Journalism",
+      "every_hours": 24
+    },
+    {
+      "org": "OMMAX",
+      "slug": "ommax",
+      "ats": "personio",
+      "field": "Data & Journalism",
+      "every_hours": 24
+    },
+    {
+      "org": "TRUSTEQ",
+      "slug": "trusteq-gmbh",
+      "ats": "personio",
+      "field": "Data & Journalism",
+      "every_hours": 24
+    },
+    {
+      "org": "The DO School",
+      "slug": "thedo-school-careers",
+      "ats": "personio",
+      "field": "Data & Journalism",
+      "every_hours": 24
     }
   ],
   "feeds": [
@@ -893,6 +942,164 @@
       "detail_limit": 8,
       "every_hours": 6,
       "org": "ITV"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 20,
+      "every_hours": 12,
+      "name": "w4mp paid policy and media jobs",
+      "url": "https://www.w4mpjobs.org/SearchJobs.aspx?search=nmwandabove",
+      "link_regex": "w4mpjobs\\.org/JobDetails\\.aspx\\?jobid=\\d+",
+      "all_details": true
+    },
+    {
+      "category": "internship",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 12,
+      "every_hours": 12,
+      "name": "Creative Access paid internships and traineeships",
+      "url": "https://opportunities.creativeaccess.org.uk/jobs/internship-traineeship",
+      "link_regex": "creativeaccess\\.org\\.uk/job/[^/?]+-\\d+",
+      "all_details": true,
+      "creative_access": true
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 12,
+      "every_hours": 12,
+      "name": "Creative Access all media openings",
+      "url": "https://opportunities.creativeaccess.org.uk/jobs",
+      "link_regex": "creativeaccess\\.org\\.uk/job/[^/?]+-\\d+",
+      "creative_access": true
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — journalist",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=journalist&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — editorial intern",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=editorial%20intern&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — journalism internship",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=journalism%20internship&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — policy intern",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=policy%20intern&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — research intern",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=research%20intern&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — data analyst visa sponsorship",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=data%20analyst%20visa%20sponsorship&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — research analyst visa sponsorship",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=research%20analyst%20visa%20sponsorship&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — policy analyst visa sponsorship",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=policy%20analyst%20visa%20sponsorship&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — journalist visa sponsorship",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=journalist%20visa%20sponsorship&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — media and communications",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=media%20and%20communications&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
+    },
+    {
+      "category": "job",
+      "field": "Data & Journalism",
+      "country": "GB",
+      "type": "targeted_page",
+      "detail_limit": 8,
+      "every_hours": 24,
+      "name": "UK Work Hub — news producer",
+      "url": "https://www.jobs.service.gov.uk/jobs/search?keywords=news%20producer&location=",
+      "link_regex": "jobs\\.service\\.gov\\.uk/jobs/[a-f0-9]{24}(?:$|\\?)"
     }
   ],
   "apis": [
@@ -957,7 +1164,9 @@
         "research officer",
         "communications officer",
         "audience editor"
-      ]
+      ],
+      "enrich": true,
+      "detail_limit": 18
     },
     {
       "name": "Arbeitnow UK – all jobs",
@@ -1052,6 +1261,143 @@
       "_note": "Free public API; filter for role relevance and hours, not employer licence.",
       "sponsored_only": true,
       "key": "api-arbeitnow-gb-sponsored"
+    },
+    {
+      "key": "api-yubhub-gb",
+      "name": "Data by YubHub — GB",
+      "type": "yubhub",
+      "country": "GB",
+      "every_hours": 12,
+      "terms": [
+        "journalist",
+        "reporter",
+        "editorial",
+        "news producer",
+        "research assistant",
+        "policy analyst",
+        "research intern",
+        "editorial intern",
+        "data analyst",
+        "AI governance",
+        "doctoral researcher"
+      ]
+    },
+    {
+      "key": "api-yubhub-nl",
+      "name": "Data by YubHub — NL",
+      "type": "yubhub",
+      "country": "NL",
+      "every_hours": 12,
+      "terms": [
+        "journalist",
+        "reporter",
+        "editorial",
+        "news producer",
+        "research assistant",
+        "policy analyst",
+        "research intern",
+        "editorial intern",
+        "data analyst",
+        "AI governance",
+        "doctoral researcher"
+      ]
+    },
+    {
+      "key": "api-yubhub-de",
+      "name": "Data by YubHub — DE",
+      "type": "yubhub",
+      "country": "DE",
+      "every_hours": 12,
+      "terms": [
+        "journalist",
+        "reporter",
+        "editorial",
+        "news producer",
+        "research assistant",
+        "policy analyst",
+        "research intern",
+        "editorial intern",
+        "data analyst",
+        "AI governance",
+        "doctoral researcher"
+      ]
+    },
+    {
+      "key": "api-yubhub-be",
+      "name": "Data by YubHub — BE",
+      "type": "yubhub",
+      "country": "BE",
+      "every_hours": 12,
+      "terms": [
+        "journalist",
+        "reporter",
+        "editorial",
+        "news producer",
+        "research assistant",
+        "policy analyst",
+        "research intern",
+        "editorial intern",
+        "data analyst",
+        "AI governance",
+        "doctoral researcher"
+      ]
+    },
+    {
+      "key": "api-jobtech-se",
+      "name": "Swedish JobSearch",
+      "type": "jobtech",
+      "country": "SE",
+      "every_hours": 24,
+      "terms": [
+        "journalist",
+        "reporter",
+        "research assistant",
+        "doctoral researcher",
+        "policy analyst",
+        "data analyst",
+        "editorial intern",
+        "AI governance"
+      ]
+    },
+    {
+      "key": "api-reed-uk-sponsor",
+      "name": "Reed UK sponsorship-specific searches",
+      "type": "reed",
+      "country": "gb",
+      "every_hours": 12,
+      "enrich": true,
+      "detail_limit": 20,
+      "terms": [
+        "journalist visa sponsorship",
+        "editor visa sponsorship",
+        "reporter visa sponsorship",
+        "research analyst visa sponsorship",
+        "policy analyst visa sponsorship",
+        "data analyst visa sponsorship",
+        "research assistant skilled worker sponsorship",
+        "communications visa sponsorship"
+      ]
+    },
+    {
+      "key": "api-reed-uk-internships",
+      "name": "Reed UK part-time internships",
+      "type": "reed",
+      "country": "gb",
+      "every_hours": 12,
+      "enrich": true,
+      "part_time": true,
+      "detail_limit": 20,
+      "terms": [
+        "editorial intern",
+        "journalism intern",
+        "research intern",
+        "policy intern",
+        "data analyst intern",
+        "media intern",
+        "communications intern",
+        "news trainee",
+        "research assistant"
+      ]
     }
   ]
 }
