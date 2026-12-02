@@ -7,8 +7,7 @@ import { initApproach, renderApproach } from "./approach.js";
 import { initTracker, renderTracker } from "./tracker.js";
 import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js";
 
-import { renderDiscovery } from "./discovery.js";
-const VIEWS = ["radar", "approach", "tracker", "sources"];
+const VIEWS = ["radar", "approach", "tracker"];
 
 function theme() {
   const root = document.documentElement;
@@ -30,23 +29,20 @@ function route() {
   $$(".tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.view === v ? "page" : "false"));
   if (v === "approach") renderApproach();
   if (v === "tracker") renderTracker();
-  if (v === "sources") renderDiscovery();
   closeAll();
 }
 
 function live() {
   if (!state.generatedAt) return;
   const mins = (Date.now() - Date.parse(state.generatedAt)) / 60000;
-  $("#liveText").textContent = `Updated ${ago(state.generatedAt)} · ${state.items.some(i => i.target_status) ? `${state.items.filter(i => i.target_status === "ready").length.toLocaleString("en-GB")} priority · ${state.items.filter(i => i.target_status === "review").length} review · ${state.items.filter(i => i.target_status === "career").length} career leads` : `${state.items.length.toLocaleString("en-GB")} live`}`;
+  $("#liveText").textContent = `Updated ${ago(state.generatedAt)} · ${state.items.length.toLocaleString("en-GB")} live`;
   $("#live").classList.toggle("stale", mins > 150);
   $("#live").title = mins > 150 ? "The hourly update hasn't run for a while. Check the Actions tab on GitHub." : `Data generated ${new Date(state.generatedAt).toLocaleString("en-GB")}`;
   const s = state.stats;
   if (s) {
     const src = (s.sources || []).filter((x) => x.status !== "off");
     const failed = src.filter((x) => !x.ok).length, needKey = src.filter((x) => x.status === "disabled").length;
-    const checked = src.filter(x => x.ok && x.status === "ok" && !["directory","register","research"].includes(x.type)).length;
-    const scheduled = src.filter(x => x.status === "scheduled").length;
-    $("#footStats").textContent = `${checked} vacancy feeds checked successfully · ${scheduled} scheduled later` +
+    $("#footStats").textContent = `${src.length - failed - needKey} of ${src.length} sources working on the last run` +
       (failed ? ` · ${failed} failed` : "") + (needKey ? ` · ${needKey} need a free key` : "") + ` · ${s.new_this_run} new`;
   }
 }
@@ -60,7 +56,7 @@ function openHealth() {
     .sort((a, b) => (H_ORDER[a.st] ?? 9) - (H_ORDER[b.st] ?? 9) || a.name.localeCompare(b.name));
   $("#healthSum").textContent = `Last run ${ago(s.generated_at)}, took ${s.run_seconds}s: ${s.total.toLocaleString("en-GB")} listings, ${s.new_this_run} new. Failed sources keep their earlier listings until they recover.`;
   $("#healthList").innerHTML = src.map((x) => `<div class="hrow ${esc(x.st)}"><span class="hdot" aria-hidden="true"></span><div><b>${esc(x.name)}</b>` +
-    `<small>${esc(x.type)} · ${esc(H_LABEL[x.st] || x.st)}${x.st === "ok" || x.st === "scheduled" ? ` · ${x.count.toLocaleString("en-GB")} ${x.type === "register" ? "organisations" : x.type === "directory" ? "directory records / checks" : x.type === "research" ? "research leads" : x.count === 1 ? "matching listing" : "matching listings"}` : ""}</small>` +
+    `<small>${esc(x.type)} · ${esc(H_LABEL[x.st] || x.st)}${x.st === "ok" || x.st === "scheduled" ? ` · ${x.count.toLocaleString("en-GB")} ${x.type === "register" ? "organisations" : x.count === 1 ? "listing" : "listings"}` : ""}</small>` +
     `${x.error ? `<p>${esc(x.error)}</p>` : ""}</div></div>`).join("");
   $("#health").showModal();
 }
@@ -68,7 +64,7 @@ function openHealth() {
 async function refresh(first = false) {
   try {
     const changed = await loadData();
-    if (first || changed) { render(); if (location.hash === "#sources") renderDiscovery(); if (location.hash === "#approach") renderApproach(); if (!first) toast("New listings loaded"); }
+    if (first || changed) { render(); if (location.hash === "#approach") renderApproach(); if (!first) toast("New listings loaded"); }
     live();
   } catch (e) {
     if (first) $("#list").innerHTML = `<div class="empty"><h3>No data yet</h3><p>Run the "Hourly sync" workflow once on GitHub, or check that config.js points at your data folder.</p></div>`;

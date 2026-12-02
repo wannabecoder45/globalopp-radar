@@ -64,8 +64,8 @@ def test_feed_and_live_indicator(page):
     assert rows(page).count() == N
     assert "Updated" in page.inner_text("#liveText") and f"{N} live" in page.inner_text("#liveText")
     pills = page.inner_text("#pills")
-    assert "Jobs" in pills and "Internships" in pills and "PhDs" in pills
-    assert "vacancy feeds checked successfully" in page.inner_text("#footStats")
+    assert "Sponsored Jobs" in pills and "Internships" in pills and "Funded PhDs" in pills
+    assert "sources working" in page.inner_text("#footStats")
 
 
 def test_category_pills_and_facets(page):
@@ -162,9 +162,9 @@ def test_command_palette(page):
     assert "Policy Analyst" in page.inner_text("#dTitle")
     page.keyboard.press("Escape")
     page.keyboard.press("Control+k")
-    page.fill("#palInput", "show phds")
+    page.fill("#palInput", "funded phds")
     page.keyboard.press("Enter")
-    assert all("PhD" in r for r in rows(page).all_inner_texts())
+    assert all("Funded PhD" in r for r in rows(page).all_inner_texts())
 
 
 def test_who_to_approach(page):

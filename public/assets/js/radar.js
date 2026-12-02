@@ -41,7 +41,6 @@ function onFacetChange(e) {
     setFilter({ [key]: [...set] });
   } else if (t.name === "posted") setFilter({ posted: t.value });
   else if (t.id === "fSalary") setFilter({ salary: t.checked });
-  else if (t.id === "fReview") setFilter({ review: t.checked });
   else if (t.id === "fStrong") setFilter({ strong: t.checked });
 }
 
@@ -64,15 +63,11 @@ export function render() {
   shown = 0; sel = -1;
   $("#list").innerHTML = "";
   if (!rows.length) {
-    $("#list").innerHTML = `<div class="empty"><h3>No matches in this scan</h3><p>Clear filters or include review leads. No vacancy is invented to fill this list.</p><button class="btn" id="emptyClear">Clear filters</button></div>`;
+    $("#list").innerHTML = `<div class="empty"><h3>No matches</h3><p>Try fewer filters or a broader search.</p><button class="btn" id="emptyClear">Clear filters</button></div>`;
     $("#emptyClear").onclick = () => { $("#q").value = ""; resetFilters(); };
   } else more();
   const n = rows.length.toLocaleString("en-GB");
   $("#resultCount").textContent = `${n} ${n === "1" ? "listing" : "listings"}${F.q ? ` for "${F.q}"` : ""}`;
-  const ready = rows.filter(i => i.target_status === "ready").length;
-  const review = rows.filter(i => i.target_status === "review").length;
-  const career = rows.filter(i => i.target_status === "career").length;
-  if (review || ready || career) $("#resultCount").textContent += ` · ${ready} priority · ${review} to verify · ${career} future career leads`;
   const ac = activeCount();
   $("#filterCount").textContent = ac || "";
 }
@@ -94,7 +89,7 @@ function rowHTML(it) {
     <div><h3>${esc(it.title)}</h3>
       <div class="meta"><span class="org">${esc(it.org)}</span><span>${flag(it.country)} ${esc(it.location || it.country || "Location not stated")}${it.remote && !/remote/i.test(it.location) ? " · Remote" : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}</div></div>
     <div class="right">
-      <div class="badges">${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.fellowship && it.category === "job" ? "Fellowship" : CAT[it.category]?.label || it.category)}</span><span class="b ${BADGE[it.badge] || "check"}">${esc(it.target_label || it.badge)}</span>${it.category === "job" && ["Confirmed","Employer marked","Licensed employer"].includes(it.sponsorship_status) ? `<span class="b ${it.sponsorship_status === "Confirmed" ? "verified" : "check"}">${esc(it.sponsorship_status === "Confirmed" ? "Sponsorship stated" : it.sponsorship_status === "Employer marked" ? "Sponsorship flagged" : "Licensed employer only")}</span>` : ""}</div>
+      <div class="badges">${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.fellowship && it.category === "job" ? "Fellowship" : CAT[it.category]?.label || it.category)}</span><span class="b ${BADGE[it.badge] || "check"}">${esc(it.badge)}</span></div>
       <div class="sub">${visaChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}${dl !== null && dl >= 0 && dl <= 14 ? `<span style="color:var(--accent-ink);font-weight:600">Closes in ${dl}d</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
@@ -111,9 +106,7 @@ function visaChip(it) {
 function renderPills() {
   const c = facetCounts(state.items, "cat", (it) => it.category);
   const total = Object.values(c).reduce((a, b) => a + b, 0);
-  const sp = facetCounts(state.items,"cat",it => it.category === "job" && ["Confirmed","Employer marked"].includes(it.sponsorship_status) ? "sponsored" : null);
-  const lic = facetCounts(state.items,"cat",it => it.category === "job" && it.sponsorship_status === "Licensed employer" ? "licensed" : null);
-  const pills = [["all", "All", total], ["internship", "Internships", c.internship || 0], ["job", "Jobs", c.job || 0], ["sponsored","Sponsorship stated / flagged",sp.sponsored || 0],["licensed","Licensed employers",lic.licensed || 0],["phd", "PhDs", c.phd || 0]];
+  const pills = [["all", "All", total], ["job", "Sponsored Jobs", c.job || 0], ["internship", "Internships", c.internship || 0], ["phd", "Funded PhDs", c.phd || 0]];
   $("#pills").innerHTML = pills.map(([k, l, n]) => `<button class="pill" role="tab" data-cat="${k}" aria-selected="${F.cat === k}">${l}<small>${n.toLocaleString("en-GB")}</small></button>`).join("");
 }
 
@@ -131,7 +124,6 @@ function renderFacets() {
   $("#fVisa").innerHTML = checks("visa", Object.keys(VISA), vc, F.visa, (v) => VISA[v]);
   $("#fSalary").checked = F.salary;
   $("#fStrong").checked = F.strong;
-  $("#fReview").checked = F.review;
 }
 
 // ---------------------------------------------------------------- keyboard selection

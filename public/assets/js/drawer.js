@@ -76,7 +76,7 @@ export async function openDrawer(it) {
 
   d.innerHTML = `
     <div class="d-head">
-      <div class="badges"><span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.fellowship && it.category === "job" ? "Fellowship" : CAT[it.category]?.label)}</span><span class="b ${BADGE[it.badge] || "check"}">${esc(it.target_label || it.badge)}</span></div>
+      <div class="badges"><span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.fellowship && it.category === "job" ? "Fellowship" : CAT[it.category]?.label)}</span><span class="b ${BADGE[it.badge] || "check"}">${esc(it.badge)}</span></div>
       <button class="iconbtn" data-close aria-label="Close details"><svg><use href="#i-x"/></svg></button>
     </div>
     <div class="d-body">
@@ -98,7 +98,6 @@ export async function openDrawer(it) {
         <p class="hint">Thresholds are set by the government and change, usually each spring. Confirm with the employer before applying.</p></section>` : ""}
       ${it.fit != null ? `<section class="sec"><h3>Match for you: ${esc(it.fit)} / 100</h3>
         <p class="hint" style="margin:0">${(it.fit_terms || []).length ? `Matches your profile on ${it.fit_terms.map(esc).join(", ")}.` : "Few overlaps with your profile."} Edit pipeline/profile.json to change what counts.</p></section>` : ""}
-      ${it.target_reason ? `<section class="sec"><h3>Personal eligibility check</h3><p>${esc(it.target_reason)}</p><p class="hint">Visa sponsorship: ${esc(it.sponsorship_status)} · Funding: ${esc(it.funding_status)}</p></section>` : ""}
       <section class="sec"><h3>Why "${esc(it.badge)}"</h3>
         <div class="why ${BADGE[it.badge] || "check"}">${esc((it.signals || []).filter((s) => s !== "Remote").join(" · ") || "No sponsorship or funding statement found. Read the advert or ask the employer before applying.")}
           ${(it.clauses || []).length ? `<ul>${it.clauses.map((c) => `<li>${highlight(c)}</li>`).join("")}</ul>` : ""}</div>
