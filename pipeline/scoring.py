@@ -101,7 +101,7 @@ class Profile:
         for group, weight in w.items():
             for term in self.data.get(group, []):
                 if term.strip():
-                    self.terms.append((weight, term.strip(), _rx(term.strip())))
+                    self.terms.append((weight, term.strip(), _rx(term.strip()), group == "avoid_title"))
         self.countries = self.data.get("countries", {})
         self.categories = self.data.get("categories", {})
         self.gate = self.data.get("gate") or {}
@@ -109,24 +109,70 @@ class Profile:
         self.phd_rx = re.compile("|".join(_rx(t).pattern for t in topics), re.I) if topics else None
         avoid = [t for t in self.data.get("phd_avoid", []) if t.strip()]
         self.phd_avoid_rx = re.compile("|".join(re.escape(t) for t in avoid), re.I) if avoid else None
+        ftopics = [t for t in self.data.get("fellowship_topics", []) if t.strip()]
+        self.fellow_rx = re.compile("|".join(_rx(t).pattern for t in ftopics), re.I) if ftopics else None
+        favoid = [t for t in self.data.get("fellowship_avoid", []) if t.strip()]
+        self.fellow_avoid_rx = re.compile("|".join(re.escape(t) for t in favoid), re.I) if favoid else None
+        self.blocked = [b.lower() for b in self.data.get("blocked_orgs", []) if b.strip()]
+        langs = self.data.get("languages", {})
+        self.speaks = {l.lower() for l in langs.get("speaks", [])}
+        self.lang_ok = self.speaks | {l.lower() for l in langs.get("also_ok", [])}
 
     def relevant(self, item, score=None, title_hit=None):
         """The gate: (keep, reason). Only applies when the profile has a 'gate' section."""
         if not self.gate or not self.terms:
             return True, ""
+        org = (item.get("org") or "").lower()
+        if org and any(b in org for b in self.blocked):
+            return False, "blocked advertiser (course seller)"
+        if item.get("spam"):
+            return False, "training-course advert, not a job"
+        if self.lang_ok:
+            if item.get("advert_lang", "en") != "en":
+                return False, "advert not in English"
+            missing = [l for l in item.get("langs") or [] if l.lower() not in self.lang_ok]
+            if missing:
+                return False, "needs a language you don't speak"
         if score is None or title_hit is None:
             score, _, title_hit = self.match(item)
+        head = item.get("title", "") + " " + (item.get("text") or item.get("summary") or "")[:600]
         if item.get("category") == "phd":
-            blob = item.get("title", "") + " " + (item.get("text") or item.get("summary") or "")[:400]
-            if self.phd_rx and not self.phd_rx.search(blob):
+            if self.phd_rx and not self.phd_rx.search(head[:len(item.get("title", "")) + 400]):
                 return False, "PhD topic outside your fields"
             if self.phd_avoid_rx and self.phd_avoid_rx.search(item.get("title", "")):
                 return False, "PhD topic outside your fields"
+        elif item.get("category") == "fellowship":
+            if self.fellow_rx and not self.fellow_rx.search(head):
+                return False, "fellowship outside your fields"
+            if self.fellow_avoid_rx and self.fellow_avoid_rx.search(item.get("title", "")):
+                return False, "fellowship outside your fields"
         elif not title_hit:
             return False, "job title doesn't match your profile"
         if score is not None and score < self.gate.get("min_score", 0):
             return False, "weak match for your profile"
         return True, ""
+
+    def hours_check(self, item):
+        """Student visa work-hour check for internships (and part-time roles): does the stated workload fit the
+        term-time limit? Settings in profile.json 'student_visa'."""
+        sv = self.data.get("student_visa") or {}
+        limit = sv.get("term_time_hours", 20)
+        if not (item.get("category") == "internship" or (item.get("hours_raw") or {}).get("part_time")):
+            return None
+        h = item.get("hours_raw") or {}
+        ends = sv.get("course_ends", "")
+        after = f" or after your course ends ({ends})" if ends else " or after your course ends"
+        pw = h.get("per_week")
+        if h.get("days") and limit < pw <= limit + 3:
+            return {"status": "check", "h": pw, "label": f"{h['days']} days a week: may be just over the {limit}-hour limit, so ask about daily hours"}
+        if pw is not None and pw <= limit:
+            return {"status": "fits", "h": pw, "label": f"{pw:g} hours a week: fits the Student visa limit of {limit}"}
+        if pw is not None or h.get("full_time"):
+            what = f"{pw:g} hours a week" if pw is not None else "Full-time"
+            return {"status": "full", "h": pw, "label": f"{what}: over the {limit}-hour term-time limit, so only in official vacations{after}"}
+        if h.get("part_time"):
+            return {"status": "check", "h": None, "label": f"Part-time, hours not given: ask whether it can stay within {limit} hours a week"}
+        return {"status": "unknown", "h": None, "label": f"Hours not stated: your Student visa allows up to {limit} hours a week in term time"}
 
     def score(self, item):
         s, hits, _ = self.match(item)
@@ -138,9 +184,9 @@ class Profile:
             return None, [], True
         title, text = item.get("title", ""), (item.get("text") or item.get("summary") or "")[:4000]
         raw, hits, title_hit = 0, [], False
-        for weight, term, rx in self.terms:
+        for weight, term, rx, title_only in self.terms:
             in_title = bool(rx.search(title))
-            if in_title or rx.search(text):
+            if in_title or (not title_only and rx.search(text)):
                 raw += weight * (2 if in_title else 1)
                 if weight > 0:
                     hits.append(term)
@@ -157,6 +203,10 @@ class Profile:
         s += {"Verified": 12, "Likely": 6}.get(item.get("badge"), 0)   # international students first
         if item.get("intl"):
             s += 8
+        own = [l for l in item.get("langs") or [] if l.lower() in self.speaks and l.lower() != "english"]
+        if own:                     # a role that needs a language you speak (BBC Bengali)
+            s += 10
+            hits = own + hits
         if (item.get("visa_pay") or {}).get("status") == "below":
             s -= 12
         if not title_hit:          # a strong match needs something relevant in the title itself

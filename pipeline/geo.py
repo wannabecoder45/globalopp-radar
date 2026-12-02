@@ -5,7 +5,15 @@ REGIONS = ["UK", "EU", "US", "Canada", "Asia-Pacific", "Remote", "Other"]
 
 EU_EEA = {"AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT",
           "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "NO", "IS", "LI", "CH"}
-APAC = {"AU", "NZ", "SG", "JP", "KR", "CN", "HK", "TW", "IN", "ID", "MY", "PH", "TH", "VN", "BD", "LK", "PK"}
+APAC = {"AU", "NZ", "SG", "JP", "KR", "CN", "HK", "TW", "IN", "ID", "MY", "PH", "TH", "VN", "BD", "LK", "PK", "NP", "MM", "KH", "LA",
+        "MN", "BN", "FJ", "PG", "MV", "BT", "TL", "MO"}
+# every ISO 3166-1 alpha-2 code, so a trailing ", NG" or ", LV" is read as a country
+ISO2 = set("""AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG
+CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP
+GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS
+LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH
+PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM
+TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW""".split())
 
 COUNTRIES = {
     "united kingdom": "GB", "uk": "GB", "u.k.": "GB", "great britain": "GB", "england": "GB", "scotland": "GB",
@@ -51,14 +59,38 @@ CITIES = {
     "dubai": "AE", "abu dhabi": "AE", "são paulo": "BR", "sao paulo": "BR", "mexico city": "MX",
     "buenos aires": "AR", "bogotá": "CO", "bogota": "CO", "cape town": "ZA", "johannesburg": "ZA",
     "lagos": "NG", "nairobi": "KE", "istanbul": "TR",
+    # media hubs and bureaux (BBC World Service, wire agencies)
+    "riga": "LV", "vilnius": "LT", "abuja": "NG", "accra": "GH", "dakar": "SN", "kigali": "RW", "kampala": "UG", "addis ababa": "ET",
+    "dar es salaam": "TZ", "kinshasa": "CD", "harare": "ZW", "lusaka": "ZM", "cairo": "EG", "beirut": "LB", "amman": "JO",
+    "baghdad": "IQ", "erbil": "IQ", "tehran": "IR", "kabul": "AF", "islamabad": "PK", "karachi": "PK", "lahore": "PK", "dhaka": "BD",
+    "kathmandu": "NP", "colombo": "LK", "yangon": "MM", "hanoi": "VN", "ho chi minh city": "VN", "phnom penh": "KH", "doha": "QA",
+    "riyadh": "SA", "jeddah": "SA", "muscat": "OM", "kuwait city": "KW", "manama": "BH", "ankara": "TR", "tbilisi": "GE", "yerevan": "AM",
+    "baku": "AZ", "tashkent": "UZ", "almaty": "KZ", "astana": "KZ", "bishkek": "KG", "dushanbe": "TJ", "kyiv": "UA", "kiev": "UA",
+    "lviv": "UA", "chisinau": "MD", "minsk": "BY", "moscow": "RU", "belgrade": "RS", "sarajevo": "BA", "skopje": "MK", "tirana": "AL",
+    "sofia": "BG", "zagreb": "HR", "ljubljana": "SI", "bratislava": "SK", "valletta": "MT", "nicosia": "CY", "bern": "CH", "basel": "CH",
+    "lausanne": "CH", "bagnolet": "FR", "marseille": "FR", "toulouse": "FR", "bordeaux": "FR", "lille": "FR", "strasbourg": "FR",
+    "düsseldorf": "DE", "dusseldorf": "DE", "leipzig": "DE", "dresden": "DE", "bonn": "DE", "gothenburg": "SE", "malmö": "SE",
+    "bergen": "NO", "antwerp": "BE", "ghent": "BE", "leuven": "BE", "haarlem": "NL", "nijmegen": "NL", "maastricht": "NL",
+    "tilburg": "NL", "arnhem": "NL", "wageningen": "NL", "enschede": "NL", "limerick": "IE", "canberra": "AU", "perth": "AU",
+    "adelaide": "AU", "wellington": "NZ", "osaka": "JP", "busan": "KR", "guangzhou": "CN", "ahmedabad": "IN", "jaipur": "IN",
+    "lucknow": "IN", "kochi": "IN", "guwahati": "IN", "chandigarh": "IN", "lima": "PE", "santiago": "CL", "quito": "EC",
+    "caracas": "VE", "havana": "CU", "montevideo": "UY", "rio de janeiro": "BR", "brasília": "BR", "brasilia": "BR",
+    "johannesburg": "ZA", "windhoek": "NA", "gaborone": "BW", "maputo": "MZ", "juba": "SS", "khartoum": "SD", "mogadishu": "SO",
+    "tunis": "TN", "algiers": "DZ", "rabat": "MA", "casablanca": "MA", "abidjan": "CI", "freetown": "SL", "monrovia": "LR",
+    "yaoundé": "CM", "douala": "CM", "luanda": "AO", "ramallah": "PS", "gaza": "PS",
+    "salford": "GB", "media city": "GB", "mediacityuk": "GB", "plymouth": "GB", "hull": "GB", "milton keynes": "GB", "norwich": "GB",
+    "aberdeen": "GB", "dundee": "GB", "inverness": "GB", "derry": "GB", "londonderry": "GB", "leicester": "GB", "bournemouth": "GB",
+    "canary wharf": "GB", "westminster": "GB", "euston": "GB", "stratford": "GB", "wolverhampton": "GB", "stoke": "GB",
 }
+REGION_ONLY = {"jerusalem": "Other"}       # places whose country the radar shouldn't decide
 
 US_STATES = {"AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY",
              "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND",
              "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "DC"}
 CA_PROVINCES = {"ON", "BC", "QC", "AB", "MB", "SK", "NS", "NB", "NL", "PE"}
 
-REMOTE_RX = re.compile(r"\bremote\b|\banywhere\b|\bwork from home\b|\bdistributed\b", re.I)
+REMOTE_RX = re.compile(r"\bremote\b|\banywhere\b|\bwork(ing)? from home\b|\bwfh\b|\bhome[- ]based\b|\bhomeworking\b|\bdistributed\b|"
+                       r"\bvirtual (internship|role|position)\b|\bonline internship\b|\btelecommut", re.I)
 _word = lambda w: re.compile(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", re.I)
 _COUNTRY_RX = sorted(((k, v, _word(k)) for k, v in COUNTRIES.items()), key=lambda x: -len(x[0]))
 _CITY_RX = sorted(((k, v, _word(k)) for k, v in CITIES.items()), key=lambda x: -len(x[0]))
@@ -78,25 +110,24 @@ def region_of(cc):
     return "Other" if cc else ""
 
 
+_SHORT = [(k, v) for k, v in COUNTRIES.items() if len(k) <= 4 and k.replace(".", "").isalpha()]
+_LONG = [(k, v, rx) for k, v, rx in _COUNTRY_RX if (k, v) not in _SHORT]
+
+
 def parse_location(text, default_country=""):
-    """Return (country_code, region, remote)."""
+    """Return (country_code, region, remote). Order: US state / Canadian province codes, country names,
+    known cities, short codes in capitals (UK, US, GB), any trailing ISO code (', NG'), then the source's default.
+    A known city beats a short code, so BBC's 'Riga, GB' is Latvia."""
     t = (text or "").strip()
     remote = bool(REMOTE_RX.search(t))
     cc = ""
-    # "City, ST" (US state) or "City, ON" (Canadian province)
     m = re.search(r",\s*([A-Z]{2})\b(?!\w)", t)
     if m and m.group(1) in CA_PROVINCES and m.group(1) not in ("NL",):
         cc = "CA"
-    elif m and m.group(1) in US_STATES and not re.search(r"\bcanada\b", t, re.I):
+    elif m and m.group(1) in US_STATES and not re.search(r"\bcanada\b", t, re.I) and m.group(1) not in ("GB",):
         cc = "US"
     if not cc:
-        for name, code, rx in _COUNTRY_RX:
-            # two-letter words like "us"/"uk" only count when written in capitals
-            if len(name) <= 3 and name.replace(".", "").isalpha():
-                if re.search(r"(?<![A-Za-z])" + re.escape(name.upper()) + r"(?![A-Za-z])", t):
-                    cc = code
-                    break
-                continue
+        for name, code, rx in _LONG:
             if rx.search(t):
                 cc = code
                 break
@@ -105,6 +136,19 @@ def parse_location(text, default_country=""):
             if rx.search(t):
                 cc = code
                 break
+    if not cc:
+        for name, code in sorted(_SHORT, key=lambda x: -len(x[0])):
+            if re.search(r"(?<![A-Za-z])" + re.escape(name.upper()) + r"(?![A-Za-z])", t):
+                cc = code
+                break
+    if not cc:
+        m = re.search(r"(?:,|\(|\s)\s*([A-Z]{2})\s*\)?\s*$", t)
+        if m and m.group(1) in ISO2:
+            cc = m.group(1)
+    if not cc:
+        for name, region in REGION_ONLY.items():
+            if _word(name).search(t):
+                return "", region, remote
     if not cc:
         cc = default_country or ""
     return cc, region_of(cc), remote

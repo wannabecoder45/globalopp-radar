@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GlobalOpp Radar</title>
-<meta name="description" content="Journalism and data jobs, internships and funded PhDs picked for one profile, updated every hour, with a playbook for who to approach.">
+<meta name="description" content="Journalism and data jobs, internships, fellowships and funded PhDs picked for one profile, updated every hour, with a playbook for who to approach.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23f25f1c' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23f25f1c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,10 +42,10 @@
     <span>GlobalOpp Radar</span>
   </a>
   <nav class="tabs" aria-label="Views">
-    <a href="#radar" data-view="radar">Opportunity Radar</a>
+    <a href="#radar" data-view="radar"><span class="hide-s">Opportunity </span>Radar</a>
     <a href="#upcoming" data-view="upcoming">Coming up</a>
-    <a href="#approach" data-view="approach">Who to Approach</a>
-    <a href="#tracker" data-view="tracker">My Tracker <span class="count" id="trackCount"></span></a>
+    <a href="#approach" data-view="approach"><span class="hide-s">Who to </span>Approach</a>
+    <a href="#tracker" data-view="tracker"><span class="hide-s">My </span>Tracker <span class="count" id="trackCount"></span></a>
   </nav>
   <div class="top-right">
     <span class="live" id="live" title="When the data was last refreshed"><i class="pulse" aria-hidden="true"></i><span id="liveText">Loading…</span></span>
@@ -60,10 +60,11 @@
     <div class="radar">
       <aside class="filters" id="filters" aria-label="Filters">
         <div class="filters-head"><h2>Filters</h2><button class="link" id="clearFilters">Clear all</button><button class="iconbtn only-m" id="closeFilters" aria-label="Close filters"><svg><use href="#i-x"/></svg></button></div>
-        <fieldset><legend>Region</legend><div id="fRegion" class="checks"></div></fieldset>
-        <fieldset><legend>Field</legend><div id="fField" class="checks"></div></fieldset>
-        <fieldset><legend>Sponsorship / funding</legend><div id="fBadge" class="checks"></div></fieldset>
-        <fieldset><legend title="UK Skilled Worker and Dutch highly skilled migrant salary rules">Visa pay check (UK, NL)</legend><div id="fVisa" class="checks"></div></fieldset>
+        <fieldset><legend>Location</legend><div id="fLoc" class="checks"></div></fieldset>
+        <fieldset><legend>Role type</legend><div id="fRole" class="checks"></div></fieldset>
+        <fieldset id="fsHours"><legend title="UK Student visa: up to 20 hours of work a week in term time">Work hours (Student visa)</legend><div id="fHours" class="checks"></div></fieldset>
+        <fieldset id="fsVisa"><legend title="UK Skilled Worker and Dutch highly skilled migrant salary rules">Visa pay check (UK, NL)</legend><div id="fVisa" class="checks"></div></fieldset>
+        <fieldset><legend>Deadline</legend><div id="fClosing" class="radios"></div></fieldset>
         <fieldset><legend>Posted within</legend><div id="fPosted" class="radios"></div></fieldset>
         <fieldset><legend>More</legend><label class="switch"><input type="checkbox" id="fStrong"><span>Strong matches for me (60+)</span></label><label class="switch"><input type="checkbox" id="fSalary"><span>Salary or stipend listed</span></label></fieldset>
         <div class="filters-foot only-m"><button class="btn pri" id="applyFilters">Show results</button></div>
@@ -71,13 +72,14 @@
       <div class="feed">
         <div class="feed-head">
           <div class="pills" id="pills" role="tablist" aria-label="Category"></div>
-          <label class="switch intl" title="Jobs that state sponsorship or come from a licensed sponsor, UK internships, and funded PhDs"><input type="checkbox" id="fIntl"><span>International-friendly only</span><small id="intlHint"></small></label>
+          <div class="who" id="who" role="radiogroup" aria-label="Who can apply"></div>
           <div class="searchrow">
             <label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search roles, organisations, places" aria-label="Search listings" autocomplete="off"><kbd>/</kbd></label>
-            <select id="sort" class="select" aria-label="Sort"><option value="best">Best match</option><option value="new">Newest</option><option value="conf">Most confident</option><option value="pay">Pay listed first</option><option value="org">Organisation A–Z</option></select>
+            <select id="sort" class="select" aria-label="Sort"></select>
             <button class="btn only-m" id="openFilters"><svg><use href="#i-filter"/></svg>Filters <span id="filterCount" class="count"></span></button>
           </div>
-          <div class="resultline"><span id="resultCount" aria-live="polite"></span><button class="link" id="shortcutsBtn"><svg><use href="#i-keyboard"/></svg>J / K to move, Enter to open, S to save</button></div>
+          <div class="chips" id="chips" aria-label="Active filters"></div>
+          <div class="resultline"><span id="resultCount" aria-live="polite"></span><span id="whoHint" class="whohint"></span><button class="link" id="shortcutsBtn"><svg><use href="#i-keyboard"/></svg>J / K to move, Enter to open, S to save</button></div>
         </div>
         <div id="list" class="list" role="list"></div>
         <div id="sentinel" class="sentinel" aria-hidden="true"></div>
@@ -107,7 +109,7 @@
   <!-- COMING UP -->
   <section class="view" id="view-upcoming" aria-label="Coming up">
     <div class="page">
-      <div class="page-head"><div><h1>Coming up</h1><p class="lede">Visa rules, recurring schemes, fellowships and PhD funding to keep an eye on. Checked automatically every day.</p></div></div>
+      <div class="page-head"><div><h1>Coming up</h1><p class="lede">Fellowships, PhD funding, training schemes and visa rules to keep an eye on, with deadlines and opening dates read from each official page every day.</p></div></div>
       <div id="upcoming"><p class="hint">Loading…</p></div>
     </div>
   </section>
@@ -127,7 +129,7 @@
 <footer class="foot">
   <button type="button" class="linkish" id="footStats" aria-haspopup="dialog" title="See which sources worked on the last run"></button>
   <span>Subscribe: <a href="data/feed.xml" id="rssAll">new listings (RSS)</a> · <a href="data/feed-best-matches.xml" id="rssBest">strong matches (RSS)</a></span>
-  <span>Listings from employer job boards, university feeds, <a href="https://www.arbeitnow.com/" rel="noopener">Arbeitnow</a>, Reed, Jooble and JSearch, checked against the UK and Dutch sponsor registers. Badges and pay checks are signals, not guarantees: confirm with the employer.</span>
+  <span>Listings from employer job boards, university feeds, <a href="https://www.arbeitnow.com/" rel="noopener">Arbeitnow</a>, Reed, Jooble, JSearch and the remote boards <a href="https://remotive.com/" rel="noopener">Remotive</a>, <a href="https://remoteok.com/" rel="noopener">Remote OK</a>, <a href="https://jobicy.com/" rel="noopener">Jobicy</a> and <a href="https://www.workingnomads.com/" rel="noopener">Working Nomads</a>, checked against the UK and Dutch sponsor registers. Badges and pay checks are signals, not guarantees: confirm with the employer.</span>
 </footer>
 
 <div class="scrim" id="scrim" hidden></div>

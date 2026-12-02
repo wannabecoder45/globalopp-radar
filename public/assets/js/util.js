@@ -9,11 +9,12 @@ export const on = (name, fn) => document.addEventListener(name, (e) => fn(e.deta
 export const CAT = {
   job: { label: "Job", plural: "Jobs", color: "var(--c-job)" },
   internship: { label: "Internship", plural: "Internships", color: "var(--c-internship)" },
+  fellowship: { label: "Fellowship", plural: "Fellowships", color: "var(--c-fellowship)" },
   phd: { label: "Funded PhD", plural: "Funded PhDs", color: "var(--c-phd)" },
 };
 export const BADGE = { "Verified": "verified", "Likely": "likely", "Check Description": "check" };
 export const BADGE_ORDER = { "Verified": 0, "Likely": 1, "Check Description": 2 };
-// What each badge means, in plain words. Jobs and internships are about visa sponsorship; PhDs about funding.
+// What each badge means, in plain words. Jobs and internships are about visa sponsorship; fellowships and PhDs about funding.
 export const BADGE_LABEL = {
   job: { "Verified": "Sponsorship confirmed", "Likely": "One sponsorship signal", "Check Description": "Sponsorship not stated" },
   phd: { "Verified": "Funding confirmed", "Likely": "One funding signal", "Check Description": "Funding not stated" },
@@ -29,10 +30,20 @@ export const BADGE_HELP = {
     "Likely": "Only one funding check passed (below). Confirm the funding with the supervisor or graduate school.",
     "Check Description": "The advert doesn't say how the PhD is funded. Check before applying.",
   },
+  fellowship: {
+    "Verified": "At least two independent checks agree (listed below): for example, the page says fellows are paid and gives the stipend or names the funder.",
+    "Likely": "Only one funding check passed (below). Confirm what the fellowship pays before you rely on it.",
+    "Check Description": "The page doesn't say whether the fellowship is paid. Check before applying.",
+  },
 };
-const kind = (it) => (it.category === "phd" ? "phd" : "job");
-export const badgeLabel = (it) => BADGE_LABEL[kind(it)][it.badge] || it.badge;
-export const badgeHelp = (it) => BADGE_HELP[kind(it)][it.badge] || "";
+BADGE_LABEL.fellowship = BADGE_LABEL.phd;
+const kind = (it) => (it.category === "phd" || it.category === "fellowship" ? it.category : "job");
+const ROUTE = "Student or Graduate visa route";
+export const badgeLabel = (it) => (it.visa_route && it.badge === "Check Description" ? ROUTE : BADGE_LABEL[kind(it)][it.badge] || it.badge);
+export const badgeClass = (it) => (it.visa_route && it.badge === "Check Description" ? "route" : BADGE[it.badge] || "check");
+export const badgeHelp = (it) => (it.visa_route && it.badge === "Check Description"
+  ? "The employer won't sponsor a visa or asks for existing right to work. A Student visa (up to 20 hours a week in term time, full-time in official vacations and after your course ends) or a Graduate visa gives you that right in the UK."
+  : BADGE_HELP[kind(it)][it.badge] || "");
 export const REGIONS = ["UK", "EU", "US", "Canada", "Asia-Pacific", "Remote", "Other"];
 export const FIELDS = ["Software & AI", "Data & Journalism", "Finance & Econ", "Policy & Think Tanks", "Biotech & Healthcare", "Academia & PhDs", "Design & Product"];
 
@@ -52,6 +63,7 @@ export function ago(iso, now = Date.now()) {
   return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 export const fmtDate = (iso) => (iso ? new Date(iso.length <= 10 ? iso + "T00:00:00Z" : iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+export const fmtShort = (d) => (d ? new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
 export function daysLeft(dateStr) {
   if (!dateStr) return null;
   const d = new Date(dateStr + "T23:59:59Z"), n = new Date();
@@ -94,7 +106,7 @@ export function download(name, text, type = "text/csv") {
 export const fill = (tpl, vars) => tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => (vars[k] ? vars[k] : m));
 
 // sponsorship / funding phrases highlighted in descriptions (mirrors pipeline/classifier.py)
-const POS = /(visa sponsorship|sponsorship (is )?available|(we|will|can|able to) (offer |provide )?(visa )?sponsor(ship)?|skilled worker (visa|route|sponsorship)|\bh-?1b\b|eu blue card|blue card|relocation (assistance|support|package)|work permit|certificate of sponsorship|highly skilled migrant|immigration (support|assistance)|visa support|fully[- ]funded|stipend|tuition (fee )?waiver|fees? (are |will be )?(covered|paid|waived)|marie (sk[lł]odowska-)?curie|\bmsca\b|salary scale|studentship|scholarship|\bukri\b|\besrc\b|\bepsrc\b|\bahrc\b|\bdfg\b|\bnwo\b)/gi;
+const POS = /(visa sponsorship|sponsorship (is )?available|(we|will|can|able to) (offer |provide )?(visa )?sponsor(ship)?|skilled worker (visa|route|sponsorship)|\bh-?1b\b|eu blue card|blue card|work permit|certificate of sponsorship|highly skilled migrant|visa support|fully[- ]funded|stipend|tuition (fee )?waiver|fees? (are |will be )?(covered|paid|waived)|marie (sk[lł]odowska-)?curie|\bmsca\b|salary scale|studentship|scholarship|\bukri\b|\besrc\b|\bepsrc\b|\bahrc\b|\bdfg\b|\bnwo\b)/gi;
 const NEG = /((no|not able to|unable to|cannot|can't|will not|won't|do not|does not) (offer |provide )?(visa )?sponsor\w*|sponsorship (is )?not (available|offered)|without (visa )?sponsorship|must (already )?have (the )?right to work|must be (legally )?authori[sz]ed to work|citizenship (is )?required|self[- ]funded|home students only|uk students only)/gi;
 const BOTH = new RegExp(`(${NEG.source})|(${POS.source})`, "gi");
 export function highlight(text) {

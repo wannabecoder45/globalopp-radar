@@ -1,6 +1,6 @@
 // Slide-over detail drawer: facts, why the badge, the advert text with sponsorship/funding
 // phrases highlighted, and the "Who to Approach" playbook for this exact role.
-import { $, esc, safeUrl, ago, fmtDate, flag, CAT, BADGE, highlight, copy, fill, store, daysLeft, toast, badgeLabel, badgeHelp } from "./util.js";
+import { $, esc, safeUrl, ago, fmtDate, flag, CAT, BADGE, highlight, copy, fill, store, daysLeft, toast, badgeLabel, badgeHelp, badgeClass } from "./util.js";
 import { state, loadDetail, tracker, STAGES } from "./store.js";
 
 let lastFocus = null, openId = null;
@@ -76,7 +76,7 @@ export async function openDrawer(it) {
 
   d.innerHTML = `
     <div class="d-head">
-      <div class="badges"><span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.fellowship && it.category === "job" ? "Fellowship" : CAT[it.category]?.label)}</span><span class="b ${BADGE[it.badge] || "check"}">${esc(badgeLabel(it))}</span></div>
+      <div class="badges"><span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
       <button class="iconbtn" data-close aria-label="Close details"><svg><use href="#i-x"/></svg></button>
     </div>
     <div class="d-body">
@@ -84,7 +84,8 @@ export async function openDrawer(it) {
       <p class="d-org"><b>${esc(it.org)}</b>${it.team ? ` · ${esc(it.team)}` : ""}</p>
       <dl class="facts">
         <div><dt>Location</dt><dd>${flag(it.country)} ${esc(it.location || it.country || "Not stated")}${it.remote ? " · Remote" : ""}</dd></div>
-        <div><dt>${it.category === "phd" ? "Stipend / salary" : "Pay"}</dt><dd>${esc(it.salary || "Not listed")}</dd></div>
+        <div><dt>${it.category === "phd" || it.category === "fellowship" ? "Stipend / salary" : "Pay"}</dt><dd>${esc(it.salary || "Not listed")}</dd></div>
+        ${it.hours ? `<div class="wide"><dt>Work hours (Student visa)</dt><dd>${esc(it.hours.label)}</dd></div>` : ""}
         <div><dt>Posted</dt><dd>${esc(ago(time))}</dd></div>
         ${it.deadline ? `<div><dt>Deadline</dt><dd>${esc(fmtDate(it.deadline))}${dl !== null && dl >= 0 ? ` (${dl}d)` : ""}</dd></div>` : `<div><dt>Field</dt><dd>${esc(it.field)}</dd></div>`}
       </dl>
@@ -93,6 +94,9 @@ export async function openDrawer(it) {
         <select class="select" id="dStage" aria-label="Tracker stage"><option value="">Not saved</option>${STAGES.map((s) => `<option ${tr?.stage === s ? "selected" : ""}>${s}</option>`).join("")}</select>
       </div>
 
+      ${(it.variants || []).length > 1 ? `<section class="sec"><h3>Posted in ${it.variants.length} places</h3>
+        <ul class="places">${it.variants.map((v) => `<li><a href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">${esc(v.location || "Location not stated")}</a></li>`).join("")}</ul></section>` : ""}
+      ${(it.langs || []).length ? `<section class="sec"><h3>Languages</h3><p class="hint" style="margin:0">This role needs ${esc(it.langs.join(", "))}.</p></section>` : ""}
       ${it.visa_pay && it.visa_pay.status !== "n/a" && it.visa_pay.label ? `<section class="sec"><h3>Visa pay check: ${esc(it.visa_pay.rule)}</h3>
         <div class="why ${{ meets: "", "lower-rate": "likely", depends: "check", unknown: "check", below: "bad" }[it.visa_pay.status] ?? ""}">${esc(it.visa_pay.label)}</div>
         <p class="hint">Thresholds are set by the government and change, usually each spring. Confirm with the employer before applying.</p></section>` : ""}
@@ -100,7 +104,8 @@ export async function openDrawer(it) {
         <p class="hint" style="margin:0">${(it.fit_terms || []).length ? `Matches your profile on ${it.fit_terms.map(esc).join(", ")}.` : "Few overlaps with your profile."} Edit pipeline/profile.json to change what counts.</p></section>` : ""}
       <section class="sec"><h3>${esc(badgeLabel(it))}</h3>
         <p class="hint" style="margin:0 0 8px">${esc(badgeHelp(it))}</p>
-        <div class="why ${BADGE[it.badge] || "check"}">${esc((it.signals || []).filter((s) => s !== "Remote").join(" · ") || "Nothing in the advert about sponsorship or funding.")}
+        <div class="why ${badgeClass(it)}">${esc((it.signals || []).filter((s) => s !== "Remote").join(" · ") || "Nothing in the advert about sponsorship or funding.")}
+          ${it.evidence ? `<p class="note">From the official page: “${esc(it.evidence)}”</p>` : ""}
           ${(it.clauses || []).length ? `<ul>${it.clauses.map((c) => `<li>${highlight(c)}</li>`).join("")}</ul>` : ""}</div>
       </section>
 

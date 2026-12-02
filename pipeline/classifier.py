@@ -14,16 +14,19 @@ SPONSOR_POS = [
     r"work permit (support|assistance|sponsorship)", r"certificate of sponsorship", r"highly skilled migrant", r"kennismigrant",
     r"immigration (support|assistance)", r"visa support", r"sponsor (your |a )?visa",
 ]
-SPONSOR_NEG = [
+SPONSOR_NEG = [          # the employer refuses sponsorship outright
     r"(no|not able to|unable to|cannot|can't|can not|will not|won't|do not|don't|does not|doesn't|are not able to) (offer |provide )?(visa |immigration )?sponsor",
     r"sponsorship (is )?not (available|offered|provided|possible)", r"without (the need for )?(current or future )?(visa )?sponsorship",
-    r"must (already )?have (the |an )?(existing |current |full )?right to work", r"must be (legally )?authori[sz]ed to work",
     r"(us|u\.s\.) citizenship (is )?required", r"citizenship (is )?required", r"must be a (us|u\.s\.|uk|british) citizen",
     r"(active |current )?security clearance (is )?required", r"eligible to work in the [a-z .]+ without (visa )?sponsorship",
     r"sponsorship (cannot|can't|can not|will not|won't) be (offered|provided|given|considered)", r"\bno (visa )?sponsorship",
     r"not (in a position|able) to (offer|provide|support) (visa |any )?sponsorship", r"we do not (offer )?sponsor",
     r"(candidates|applicants) (who|that) (will )?require (visa )?sponsorship (will not|won't|cannot|can't) be considered",
-    r"unable to consider (candidates|applicants) (who|that) require (visa )?sponsorship", r"right to work in the uk (is )?(required|essential)",
+    r"unable to consider (candidates|applicants) (who|that) require (visa )?sponsorship",
+]
+RIGHT_TO_WORK = [         # asks for existing work rights: a Student or Graduate visa can meet this in the UK
+    r"must (already )?have (the |an )?(existing |current |full )?right to work", r"must be (legally )?authori[sz]ed to work",
+    r"right to work in the uk (is )?(required|essential)", r"(proof of|evidence of) (your )?right to work",
 ]
 FUNDING_STRONG = [
     r"fully[- ]funded", r"\bstipend\b", r"tuition (fee )?waiver", r"(tuition )?fees? (are |will be )?(covered|paid|waived)",
@@ -41,8 +44,129 @@ FUNDING_NEG = [
     r"only (open|available) to (uk|home)", r"eligible for home fees? only",
 ]
 
+FELLOW_PAID = [
+    r"fully[- ]funded", r"\bfunded (fellowship|programme|program|position|placement|opportunity|residency)", r"\bstipends?\b",
+    r"\bsalar(y|ied|ies)\b", r"\bhonorari(um|a)\b", r"\bbursar(y|ies)\b", r"living allowance", r"\bpaid (fellowship|position|placement|role|programme|program|residency)",
+    r"(travel|accommodation|tuition|housing|flights?)[a-z ,]{0,40}(costs |expenses |fees )?(are |is |will be )?(covered|paid for|provided|reimbursed|included)",
+    r"all expenses", r"cover(s|ed)? (all |the )?(costs|travel|accommodation|tuition|expenses)",
+    r"(fellows|participants|recipients|successful applicants) (will )?receive (a |an )?(monthly |annual |one-off )?(stipend|grant|salary|award|allowance|honorarium|payment)",
+    r"grants? of (up to )?[£€$]", r"\bcompensat(ed|ion)\b",
+]
+FELLOW_NEG = [
+    r"\bunpaid\b", r"\bno (stipend|salary|compensation|honorarium|funding)\b", r"(is|are) not (paid|funded)", r"self[- ]funded",
+    r"volunteer (role|position|basis)", r"(only|exclusively) (open|available) to (us|u\.s\.|american|uk|british|eu) (citizens|nationals|residents)",
+    r"\b(us|u\.s\.|american) citizens (only|or (lawful )?permanent residents)", r"must be (a )?(us|u\.s\.) (citizen|national|resident)s?",
+]
+FUNDERS = re.compile(r"(?i:funded|supported|sponsored|made possible|financed|backed) by (the )?[A-Z]|"
+                     r"\b(Knight Foundation|Google News Initiative|Open Society|Ford Foundation|Gates Foundation|MacArthur|Luminate|Omidyar|"
+                     r"Mozilla Foundation|Wellcome|Leverhulme|British Academy|UKRI|ESRC|AHRC|Rockefeller|Carnegie|Fulbright|Chevening|"
+                     r"Commonwealth Scholarship|DAAD|Erasmus|European Commission|Horizon Europe|Marie Sk)")
+# languages a role may require; profile.json lists the ones the user speaks
+LANGS = ["French", "German", "Dutch", "Spanish", "Italian", "Portuguese", "Russian", "Ukrainian", "Polish", "Turkish", "Arabic", "Persian",
+         "Farsi", "Pashto", "Dari", "Urdu", "Hindi", "Bengali", "Bangla", "Tamil", "Telugu", "Marathi", "Gujarati", "Punjabi", "Nepali",
+         "Sinhala", "Burmese", "Thai", "Vietnamese", "Indonesian", "Malay", "Korean", "Japanese", "Mandarin", "Cantonese", "Chinese",
+         "Hausa", "Swahili", "Somali", "Amharic", "Tigrinya", "Oromo", "Afaan Oromoo", "Igbo", "Yoruba", "Pidgin", "Kyrgyz", "Uzbek", "Azeri",
+         "Serbian", "Kinyarwanda", "Hebrew", "Greek", "Swedish", "Danish", "Norwegian", "Finnish", "Czech", "Hungarian", "Romanian", "Welsh"]
+_L = "|".join(sorted(LANGS, key=len, reverse=True))
+LANG_TITLE_RX = re.compile(rf"\b({_L})\b", re.I)
+LANG_TITLE_CTX = re.compile(r"\bBBC\b|\bservice\b|language|speak|translat|interpret|\bdars\b|\bdesk\b|bilingual|\bnative\b", re.I)
+LANG_REQ_RX = re.compile(rf"(fluen(t|cy)|native|proficien(t|cy)|business[- ]level|excellent|strong|good|written and (spoken|oral)|spoken and written|"
+                         rf"command of|ability to (speak|write|read))\s+(\w+\s+){{0,3}}?(in |of )?(?P<l1>{_L})\b|"
+                         rf"\b(?P<l2>{_L})\b[^.;]{{0,30}}\b(essential|required|mandatory|is a must)|\b(?P<l3>{_L})[- ](speaking|speaker)s?\b", re.I)
+SOFT_LANG = re.compile(r"desirable|advantage|a plus|nice to have|preferred|bonus|beneficial|welcome", re.I)
+# course sellers posting 'trainee' adverts that are really paid training
+SPAM_RX = re.compile(r"no experience (needed|required)\W{0,3}\(ref|course fees?|pay for (the|your) (course|training)|"
+                     r"(funded|free) training (and|then) (a )?guaranteed|guaranteed (job|interview)|career (change|switch) programme|"
+                     r"training provider|kick-?start your (new )?career in (it|data|tech|digital)|"
+                     r"(complete|study) (our|an online) (course|qualification) (and|then)|(our|we) (partner|work) with (hundreds of )?employers to place", re.I)
+STOP = {"en": {"the", "and", "of", "to", "in", "for", "with", "you", "our", "we", "will", "is", "are", "on", "as", "your", "this"},
+        "fr": {"le", "la", "les", "des", "et", "pour", "avec", "vous", "nous", "une", "est", "dans", "sur", "du", "au", "vos"},
+        "de": {"der", "die", "das", "und", "für", "mit", "sie", "wir", "ist", "ein", "eine", "im", "zu", "von", "auf", "bei"},
+        "nl": {"het", "een", "en", "van", "voor", "met", "je", "wij", "jij", "ons", "zijn", "op", "bij", "naar", "ook", "jouw"}}
+
+
+HOURS_RX = re.compile(r"(\d{1,2}(?:\.\d{1,2})?)\s*(?:(?:-|–|to)\s*(\d{1,2}(?:\.\d{1,2})?)\s*)?(?:hours|hrs|hr|h)\b\s*(?:per|a|each|every|/)\s*week|"
+                      r"hours\W{0,4}(?:of\s+work\W{0,3})?(\d{1,2}(?:\.\d{1,2})?)\s*(?:per|a|/)\s*week|(?:working|work) week of (\d{1,2}(?:\.\d{1,2})?) hours", re.I)
+DAYS_RX = re.compile(r"\b([1-5]|one|two|three|four|five)\s*days?\s*(?:per|a|each|/)\s*week", re.I)
+FT_RX = re.compile(r"\bfull[- ]time\b", re.I)
+PT_RX = re.compile(r"\bpart[- ]time\b", re.I)
+WORDNUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+
+
+def hours_of(title, text):
+    """Weekly hours stated in the advert: {'per_week': float or None, 'full_time': bool, 'part_time': bool, 'phrase': str}."""
+    blob = f"{title}\n{text}"
+    out = {"per_week": None, "full_time": bool(FT_RX.search(blob)), "part_time": bool(PT_RX.search(blob)), "phrase": ""}
+    m = HOURS_RX.search(blob)
+    if m:
+        nums = [float(g) for g in m.groups() if g]
+        if nums and 1 <= max(nums) <= 60:
+            out["per_week"], out["phrase"] = max(nums), one_phrase(m.group(0))
+    if out["per_week"] is None:
+        d = DAYS_RX.search(blob)
+        if d:
+            n = WORDNUM.get(d.group(1).lower()) or int(d.group(1))
+            out["per_week"], out["phrase"], out["days"] = n * 7.0, one_phrase(d.group(0)), n
+    return out
+
+
+def one_phrase(s):
+    return re.sub(r"\s+", " ", s).strip()[:60]
+
+
+def advert_language(text):
+    """'en', or the code of another language when the opening of the advert is clearly written in it."""
+    words = re.findall(r"[a-zà-ÿ]+", (text or "")[:900].lower())
+    if len(words) < 25:
+        return "en"
+    n = {k: sum(1 for w in words if w in v) for k, v in STOP.items()}
+    other = max(("fr", "de", "nl"), key=lambda k: n[k])
+    return other if n[other] >= 8 and n[other] > 1.5 * n["en"] else "en"
+
+
+def languages_required(title, text):
+    """Languages the role needs (title of a language service, or 'fluent in X' / 'X essential' in the advert)."""
+    out = set()
+    if LANG_TITLE_CTX.search(title or ""):
+        out |= {m.group(1).title() for m in LANG_TITLE_RX.finditer(title or "")}
+    for sent in re.split(r"(?<=[.!?;])\s+|\n+", text or ""):
+        if SOFT_LANG.search(sent):
+            continue
+        for m in LANG_REQ_RX.finditer(sent):
+            lang = m.group("l1") or m.group("l2") or m.group("l3") or ""
+            if lang:
+                out.add(lang.title())
+    return sorted(out)
+
+
+ROLE_RULES = [
+    ("Journalism", r"journalis|reporter|editor\b|editors\b|editorial|newsroom|correspondent|producer|presenter|sub-?editor|fact[- ]?check|"
+                   r"osint|\bwriter\b|podcast|broadcast|\bnews\b|newsletter|copy ?editor|columnist|anchor|investigat|video journalist|researcher, .*(series|bbc|news)"),
+    ("Comms & policy", r"communications?|press officer|media (officer|relations|manager|executive)|\bpr\b|public (affairs|relations)|policy|campaign|"
+                       r"advocacy|social media|content (officer|manager|executive|lead)|engagement|parliament|government affairs"),
+    ("Data & research", r"\bdata\b|analyst|analytics|insight|research|statistic|visuali[sz]ation|graphics|dashboard|evaluation|osint analyst"),
+    ("Academia & PhDs", r"\bph\.?d\b|doctoral|studentship|lecturer|professor|postdoc"),
+    ("Tech & AI", r"engineer|developer|software|machine learning|\bml\b|\bai\b|product manag|designer|\bux\b|architect"),
+]
+ROLE_RX = [(r, re.compile(rx, re.I)) for r, rx in ROLE_RULES]
+ROLES = [r for r, _ in ROLE_RULES] + ["Other"]
+
+
+def role_of(title, category, text=""):
+    if category == "phd":
+        return "Academia & PhDs"
+    for src in (title or "", (text or "")[:400]):
+        for r, rx in ROLE_RX:
+            if rx.search(src):
+                return r
+    return "Other"
+
+
 POS_RX = re.compile("|".join(SPONSOR_POS), re.I)
 NEG_RX = re.compile("|".join(SPONSOR_NEG), re.I)
+RTW_RX = re.compile("|".join(RIGHT_TO_WORK), re.I)
+FELLOW_PAID_RX = re.compile("|".join(FELLOW_PAID), re.I)
+FELLOW_NEG_RX = re.compile("|".join(FELLOW_NEG), re.I)
 FUND_STRONG_RX = re.compile("|".join(FUNDING_STRONG), re.I)
 FUND_WEAK_RX = re.compile("|".join(FUNDING_WEAK), re.I)
 FUND_NEG_RX = re.compile("|".join(FUNDING_NEG), re.I)
@@ -53,9 +177,16 @@ INTERN_RX = re.compile(r"\b(intern|interns|internship|internships|placement year
 INTL_RX = re.compile(r"international (students?|applicants?|candidates?) (are |is )?(welcome|eligible|encouraged|can apply|may apply)|"
                      r"open to (all|international) (students?|applicants?|nationalities)|regardless of nationality|any nationality|"
                      r"(available|open) to (both )?(home|uk) and international|home (and|&) international (students?|applicants?|fees?)|"
-                     r"(covers|including|includes) (the )?international (tuition )?fees?|overseas (students?|applicants?) (are )?(welcome|eligible)", re.I)
+                     r"(covers|including|includes) (the )?international (tuition )?fees?|overseas (students?|applicants?) (are )?(welcome|eligible)|"
+                     r"(open to|welcomes?|accept(s|ing)?) (applications |applicants |journalists |candidates )?(from )?(all|any) (countries|country|nationalit(y|ies))|"
+                     r"(journalists|applicants|candidates|fellows) from (around|across|all over) the world|(applicants|journalists|candidates|applications) (from )?worldwide|"
+                     r"open globally|anywhere in the world|international (journalists|applicants|fellows|candidates) (are )?(welcome|eligible|encouraged)|"
+                     r"(help|assist|support) (you )?with (the |your )?visa (application|process)", re.I)
+ELIG_RX = re.compile(r"(open to|eligible|eligibility|applicants from|journalists from|citizens of|nationals of|based in)[^.]{0,80}"
+                     r"\b(india|indian|south asia|global south|developing (countries|nations)|low[- ] and middle[- ]income|lmics?|commonwealth)", re.I)
 PHD_RX = re.compile(r"\bph\.?d\b|doctoral|doctorate|studentship|promovend|doktorand|research student", re.I)
-FELLOW_RX = re.compile(r"\bfellowship\b", re.I)
+FELLOW_RX = re.compile(r"\bfellow(s|ship|ships)?\b|\bresidenc(y|ies)\b", re.I)
+NOT_FELLOW_RX = re.compile(r"\b(research|teaching|clinical|postdoctoral|post-doctoral|senior|honorary|principal|associate|junior research) fellow", re.I)
 
 FIELD_RULES = [
     ("Academia & PhDs", r"\bph\.?d\b|doctoral|studentship|postdoc|post-doctoral|lecturer|professor|research associate|research fellow"),
@@ -88,11 +219,14 @@ def category_of(title, default="job"):
         return "phd"
     if default == "phd" and not ACADEMIC_JOB_RX.search(t):   # PhD sites also list staff jobs
         return "phd"
+    if is_fellowship(t) or default == "fellowship":
+        return "fellowship"
     return "job"
 
 
 def is_fellowship(title):
-    return bool(FELLOW_RX.search(title or "")) and not re.search(r"\bresearch fellow\b|\bteaching fellow\b", title or "", re.I)
+    """Fellowship programmes, not academic posts called 'Research Fellow' or senior think-tank roles."""
+    return bool(FELLOW_RX.search(title or "")) and not NOT_FELLOW_RX.search(title or "")
 
 
 def field_of(title, text="", default=""):
@@ -139,28 +273,56 @@ def sentences_with(text, rx, limit=2):
     return out
 
 
+VISA_ROUTE = "No sponsorship, but a Student or Graduate visa lets you work in the UK (Student visa: 20 hours a week in term time)"
+AMOUNT_RX = re.compile(r"(stipend|salary|grant|honorarium|bursary|allowance|award)[^.]{0,80}[£€$]\s?\d|"
+                       r"[£€$]\s?\d[\d,.]*\s?[kK]?[^.]{0,50}(stipend|salary|grant|honorarium|bursary|allowance|per (month|year|annum))", re.I)
+
+
+def sponsor_read(title, text):
+    """Sentences that refuse sponsorship, ask for existing work rights, or offer sponsorship. A sentence that
+    refuses ('we cannot offer visa sponsorship') never also counts as an offer."""
+    sents = [s for s in re.split(r"(?<=[.!?])\s+|\n+", f"{title}\n{text}") if s.strip()]
+    hard = [s for s in sents if NEG_RX.search(s)]
+    soft = [s for s in sents if RTW_RX.search(s) and not NEG_RX.search(s)]
+    pos = [s for s in sents if POS_RX.search(s) and not NEG_RX.search(s)]
+    return hard, soft, pos
+
+
+def clip(sents, limit=2):
+    return [s.strip() if len(s.strip()) <= 260 else s.strip()[:257] + "…" for s in sents[:limit]]
+
+
 def classify(item, source):
-    """Fill category, field, badge, signals, clauses, salary. Returns (keep, reason)."""
+    """Fill category, field, role, badge, signals, clauses, salary. Returns (keep, reason)."""
     title, text = item["title"], item.get("text", "")
     blob = f"{title}\n{text}"
-    item["category"] = category_of(title, source.get("category", "job"))
-    item["fellowship"] = is_fellowship(title)
+    item["category"] = category_of(title, item.pop("category_hint", None) or source.get("category", "job"))
+    item["fellowship"] = item["category"] == "fellowship"
     # the organisation's own name must not decide the field ("Financial Times Data Journalist")
     org = item.get("org") or ""
     title_wo_org = re.sub(re.escape(org), " ", title, flags=re.I) if len(org) > 2 else title
     item["field"] = "Academia & PhDs" if item["category"] == "phd" else field_of(title_wo_org, text, source.get("field"))
+    item["role"] = role_of(title_wo_org, item["category"], text)
     item["salary"] = item.get("salary") or salary_of(text)
+    item["langs"] = languages_required(title, text)
+    item["advert_lang"] = advert_language(text)
+    item["spam"] = bool(SPAM_RX.search(blob))
+    item["hours_raw"] = hours_of(title, text)
     signals, clauses = [], []
+    cat = item["category"]
+    if INTL_RX.search(blob):
+        item["intl"] = True
+        signals.append("Open to international applicants" if cat != "phd" else "Open to international students")
+    if ELIG_RX.search(blob):
+        item["intl"] = True
+        signals.append("Open to applicants from India or the Global South")
 
-    if item["category"] == "phd":
+    if cat == "phd":
         neg = FUND_NEG_RX.search(blob)
         if neg and not re.search(r"fully[- ]funded", blob, re.I):
             return False, "self-funded or home students only"
         if neg:   # 'fully funded, UK students only'
             return False, "home students only"
-        if INTL_RX.search(blob):
-            item["intl"] = True
-            signals.append("Open to international students")
         # Funding is "confirmed" only when at least two independent checks agree.
         checks = []
         if FUND_STRONG_RX.search(blob):
@@ -173,30 +335,64 @@ def classify(item, source):
             clauses = clauses or sentences_with(text or title, FUND_WEAK_RX)
         if item.get("salary") or re.search(r"stipend[^.]{0,60}[£€$]\s?\d", blob, re.I):
             checks.append("Stipend or salary amount given")
-        item["checks"] = checks
-        item["badge"] = "Verified" if len(checks) >= 2 else "Likely" if checks else "Check Description"
-        signals = checks + signals
-    else:
-        if NEG_RX.search(blob):
-            item["badge"] = "No sponsorship"
-            item["signals"] = ["Advert rules out sponsorship"]
-            item["clauses"] = sentences_with(text, NEG_RX)
-            return False, "advert rules out sponsorship"
-        # Sponsorship is "confirmed" only when at least two independent checks agree and nothing contradicts them
-        # (an advert that rules sponsorship out is dropped above; pay below the visa threshold is checked in settle()).
+    elif cat == "fellowship":
+        if FELLOW_NEG_RX.search(blob):
+            return False, "unpaid, or only for citizens of another country"
+        hard, soft, pos = sponsor_read(title, text)
+        if hard or soft:
+            if item.get("country") != "GB":
+                return False, "advert rules out sponsorship"
+            item["visa_route"] = True
+            signals.append(VISA_ROUTE)
+            clauses = clip(hard or soft)
+        elif pos:
+            item["intl"] = True
+            signals.append("Advert offers visa support")
+        # Funding is "confirmed" only when at least two independent checks agree.
         checks = []
-        if POS_RX.search(blob):
+        if FELLOW_PAID_RX.search(blob):
+            checks.append("Advert says fellows are paid or costs are covered")
+            clauses = clauses or sentences_with(text or title, FELLOW_PAID_RX)
+        if item.get("salary") or AMOUNT_RX.search(blob):
+            checks.append("Stipend or grant amount given")
+        if FUNDERS.search(blob):
+            checks.append("Funder named")
+    else:
+        hard, soft, pos = sponsor_read(title, text)
+        uk_route = cat == "internship" and item.get("country") == "GB"
+        contradiction = False
+        if hard or (soft and not pos):
+            if not uk_route:
+                item["badge"] = "No sponsorship"
+                item["signals"] = ["Advert rules out sponsorship"]
+                item["clauses"] = clip(hard or soft)
+                return False, "advert rules out sponsorship" if hard else "asks for existing right to work"
+            item["visa_route"] = True
+            signals.append(VISA_ROUTE)
+            clauses = clip(hard or soft)
+            pos = []
+        elif soft and pos:
+            contradiction = True
+            signals.append("The advert mentions sponsorship but also asks for existing right to work: ask the employer")
+            clauses = clip(pos + soft)
+        # Sponsorship is "confirmed" only when at least two independent checks agree and nothing contradicts them
+        # (pay below the visa threshold is checked in settle()).
+        checks = []
+        if pos and not contradiction:
             checks.append("Advert states visa sponsorship")
-            clauses = sentences_with(text or title, POS_RX)
-        if item.get("on_register"):
-            checks.append(item.get("register_label") or "On a government sponsor register")
-        if item.get("visa_feed"):
-            checks.append("Job board flags the role as visa-sponsored")
-        if source.get("sponsor_history"):
-            checks.append("Employer has sponsored visas before")
-        item["checks"] = checks
-        item["badge"] = "Verified" if len(checks) >= 2 else "Likely" if checks else "Check Description"
-        signals = checks + signals
+            clauses = clip(pos)
+        if not item.get("visa_route"):
+            if item.get("on_register"):
+                checks.append(item.get("register_label") or "On a government sponsor register")
+            if item.get("visa_feed"):
+                checks.append("Job board flags the role as visa-sponsored")
+            if source.get("sponsor_history"):
+                checks.append("Employer has sponsored visas before")
+        item["contradiction"] = contradiction
+    item["checks"] = checks
+    strong = len(checks) >= 2 and not item.get("contradiction")
+    item["badge"] = "Verified" if strong else "Likely" if checks else "Check Description"
+    signals = checks + signals
     if item.get("remote"):
         signals.append("Remote")
     item["signals"] = signals
@@ -204,8 +400,29 @@ def classify(item, source):
     return True, ""
 
 
+def enrich(item, text):
+    """Re-derive the advert-based fields for a listing carried over from an earlier run (its source wasn't fetched this
+    hour), so new rules apply to it too. Sponsorship evidence from the source (register, board flag) is kept."""
+    title = item.get("title", "")
+    blob = f"{title}\n{text}"
+    item["langs"] = languages_required(title, text)
+    item["advert_lang"] = advert_language(text)
+    item["spam"] = bool(SPAM_RX.search(blob))
+    item["hours_raw"] = hours_of(title, text)
+    if item.get("category") == "job" and is_fellowship(title):
+        probe = dict(item, text=text, category_hint="fellowship")
+        keep, _ = classify(probe, {})
+        if not keep:
+            return False
+        for k in ("category", "fellowship", "badge", "checks", "signals", "clauses", "intl", "visa_route"):
+            item[k] = probe.get(k)
+    org = item.get("org") or ""
+    item["role"] = role_of(re.sub(re.escape(org), " ", title, flags=re.I) if len(org) > 2 else title, item.get("category"), text)
+    return True
+
+
 def settle(item):
     """Final check once pay is known: advertised pay below the visa threshold contradicts sponsorship."""
-    if item.get("category") != "phd" and item.get("badge") == "Verified" and (item.get("visa_pay") or {}).get("status") == "below":
+    if item.get("category") in ("job", "internship") and item.get("badge") == "Verified" and (item.get("visa_pay") or {}).get("status") == "below":
         item["badge"] = "Likely"
         item["signals"] = item.get("signals", []) + ["Pay is below the visa threshold, so sponsorship can't be confirmed"]

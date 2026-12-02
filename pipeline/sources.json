@@ -1,5 +1,5 @@
 {
- "_readme": "Edit this file to add or remove sources. ats: companies' public job boards (find the slug in the careers page address, e.g. job-boards.greenhouse.io/stripe -> stripe). sponsor_history: true only for employers with a public record of sponsoring work visas. apis: job-search APIs; Reed, Jooble and JSearch need free keys stored as GitHub secrets; Adzuna is switched off because it now needs a paid plan (see README); every_hours limits calls to stay inside free quotas. feeds: RSS/Atom. pages: public listing pages, read politely (robots.txt respected). settings.visa_rules: update when thresholds change.",
+ "_readme": "Edit this file to add or remove sources. ats: companies' public job boards (find the slug in the careers page address, e.g. job-boards.greenhouse.io/stripe -> stripe). sponsor_history: true only for employers with a public record of sponsoring work visas. apis: job-search APIs (type remote: remote-work boards, internships only); Reed, Jooble and JSearch need free keys stored as GitHub secrets; Adzuna is switched off because it now needs a paid plan (see README); every_hours limits calls to stay inside free quotas. feeds: RSS/Atom. pages: public listing pages, read politely (robots.txt respected). settings.visa_rules: update when thresholds change.",
  "user_agent": "GlobalOppRadar/1.0 (personal opportunity tracker; respects robots.txt)",
  "settings": {
   "max_per_board": 150,
@@ -736,6 +736,13 @@
    "country": "",
    "enabled": false,
    "off_reason": "EURAXESS refuses this search page to automated requests (HTTP 403); the general EURAXESS source still runs."
+  },
+  {
+   "name": "Fellowships and funding (official pages)",
+   "parser": "programmes",
+   "category": "fellowship",
+   "every_hours": 24,
+   "url": "https://github.com/wannabecoder45/globalopp-radar/blob/main/pipeline/watchlist.json"
   }
  ],
  "apis": [
@@ -816,10 +823,18 @@
     "sponsorship available graduate",
     "visa sponsorship reporter",
     "visa sponsorship editor",
-    "visa sponsorship researcher"
+    "visa sponsorship researcher",
+    "journalism fellowship",
+    "fellowship",
+    "reporting fellowship",
+    "remote internship",
+    "work from home internship",
+    "remote intern",
+    "home based internship"
    ],
    "max_items": 500,
-   "_note": "Free key. 26 searches every 6 hours; only listings that fit your profile are kept."
+   "_note": "Free key. 26 searches every 6 hours; only listings that fit your profile are kept.",
+   "detail_limit": 150
   },
   {
    "name": "Arbeitnow UK (visa-sponsored jobs)",
@@ -874,8 +889,71 @@
     "research analyst visa sponsorship United Kingdom",
     "journalism internship United Kingdom"
    ],
-   "_note": "Free plan: 200 requests a month (hard limit, so never charged). 6 searches once a day, about 186 a month. Includes LinkedIn and Indeed listings indexed by Google.",
-   "strict_schedule": true
+   "_note": "Free plan: 200 requests a month (hard limit, so never charged). Six searches once a day, about 186 a month, alternating between 'queries' and 'queries_alt' (remote internships, fellowships). Includes LinkedIn and Indeed listings indexed by Google.",
+   "strict_schedule": true,
+   "queries_alt": [
+    {
+     "q": "journalism internship",
+     "remote": true,
+     "types": "INTERN"
+    },
+    {
+     "q": "data analyst internship",
+     "remote": true,
+     "types": "INTERN"
+    },
+    {
+     "q": "journalism fellowship United Kingdom"
+    },
+    {
+     "q": "research or policy internship United Kingdom",
+     "types": "INTERN"
+    },
+    {
+     "q": "communications officer visa sponsorship United Kingdom"
+    },
+    {
+     "q": "media internship London",
+     "types": "INTERN"
+    }
+   ]
+  },
+  {
+   "name": "Remotive (remote internships)",
+   "type": "remote",
+   "provider": "remotive",
+   "searches": [
+    "intern",
+    "internship",
+    "fellowship"
+   ],
+   "every_hours": 6,
+   "_note": "Free public API, no key. Credit and link back to Remotive on every listing; they ask for a few requests a day at most."
+  },
+  {
+   "name": "Remote OK (remote internships)",
+   "type": "remote",
+   "provider": "remoteok",
+   "every_hours": 6,
+   "_note": "Free public feed, no key. Credit and link back to Remote OK."
+  },
+  {
+   "name": "Jobicy (remote internships)",
+   "type": "remote",
+   "provider": "jobicy",
+   "searches": [
+    "intern",
+    "internship"
+   ],
+   "every_hours": 6,
+   "_note": "Free public API, no key. Credit and link back to Jobicy."
+  },
+  {
+   "name": "Working Nomads (remote internships)",
+   "type": "remote",
+   "provider": "workingnomads",
+   "every_hours": 12,
+   "_note": "Free public feed, no key. Credit and link back to Working Nomads."
   }
  ]
 }

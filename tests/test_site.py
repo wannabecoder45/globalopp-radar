@@ -58,7 +58,7 @@ def page(site):
 rows = lambda pg: pg.locator(".row")
 row = lambda pg, title: pg.locator(".row").filter(has=pg.locator("h3", has_text=re.compile(f"^{re.escape(title)}$")))
 texts = lambda pg: [r.text_content() for r in rows(pg).all()]
-N = 31      # listings the pipeline keeps from the simulated sources
+N = 37      # listings the pipeline keeps from the simulated sources (two Court Reporter adverts become one row)
 
 
 def test_feed_and_live_indicator(page):
@@ -71,16 +71,17 @@ def test_feed_and_live_indicator(page):
 
 def test_category_pills_and_facets(page):
     page.click('[data-cat="internship"]')
-    assert rows(page).count() == 3 and all(re.search("Intern|Apprentice", t) for t in rows(page).all_inner_texts())
+    assert rows(page).count() == 7 and all(re.search("Intern|Apprentice", t) for t in rows(page).all_inner_texts())
     page.click('[data-cat="all"]')
-    page.check('input[name="region"][value="UK"]')
+    page.check('input[name="loc"][value="UK"]')
     assert rows(page).count() >= 2
-    data = page.request.get(page.url.split("#")[0] + "data/opportunities.json").json()
-    region = {i["id"]: i["region"] for i in data["items"]}
-    assert all(region[r.get_attribute("data-id")] == "UK" for r in rows(page).all())
-    page.check('input[name="badge"][value="Verified"]')
+    data = page.request.get(page.url.split("#")[0].split("?")[0] + "data/opportunities.json").json()
+    country = {i["id"]: i["country"] for i in data["items"]}
+    assert all(country[r.get_attribute("data-id")] == "GB" for r in rows(page).all())
+    page.click('#who [data-who="confirmed"]')
     assert all(("Sponsorship confirmed" in r) or ("Funding confirmed" in r) for r in rows(page).all_inner_texts())
     page.click("#clearFilters")
+    page.click('#who [data-who="all"]')
     assert rows(page).count() == N
 
 
@@ -265,14 +266,65 @@ def test_honest_labels(page):
     assert "One sponsorship signal" in d and "Only one check passed" in d and "On the UK licensed sponsor register" in d
 
 
-def test_international_friendly_switch(page):
-    assert rows(page).count() == N and not page.is_checked("#fIntl")
-    page.check("#fIntl")
+def test_who_can_apply(page):
+    assert rows(page).count() == N and page.get_attribute('#who [data-who="all"]', "aria-checked") == "true"
+    page.click('#who [data-who="intl"]')
     shown = texts(page)
     assert 0 < len(shown) < N and all("Sponsorship not stated" not in t or "Intern" in t or "Apprentice" in t for t in shown)
-    assert "hidden" in page.inner_text("#intlHint")
-    page.click("#clearFilters") if page.is_visible("#clearFilters") else None
-    assert page.is_checked("#fIntl")                          # "Clear all" keeps the mode
+    assert "Show everything" in page.inner_text("#whoHint")
+    page.click("#clearFilters")
+    assert page.get_attribute('#who [data-who="intl"]', "aria-checked") == "true"      # "Clear all" keeps the mode
+    page.click('#whoHint [data-who="all"]')
+    assert rows(page).count() == N
+
+
+def test_chips_and_bookmarkable_url(page, site):
+    page.check('input[name="loc"][value="UK"]')
+    page.click('[data-cat="job"]')
+    assert "loc=UK" in page.url and "cat=job" in page.url
+    chips = page.locator("#chips .chip")
+    assert chips.count() == 2 and "UK" in page.inner_text("#chips")
+    page.locator("#chips .chip", has_text="UK").click()
+    assert "loc=UK" not in page.url and not page.is_checked('input[name="loc"][value="UK"]')
+    page.goto(site + "?cat=internship&who=all")
+    page.wait_for_selector(".row")
+    assert all(re.search("Intern|Apprentice", t) for t in rows(page).all_inner_texts()) and page.get_attribute('[data-cat="internship"]', "aria-selected") == "true"
+
+
+def test_empty_state_offers_ways_out(page):
+    page.fill("#q", "court")
+    page.wait_for_timeout(250)
+    page.check('input[name="loc"][value="Netherlands"]') if page.locator('input[name="loc"][value="Netherlands"]').count() else page.click('[data-cat="phd"]')
+    assert rows(page).count() == 0 and "Nothing matches" in page.inner_text("#list")
+    page.locator("#list .fixes button").first.click()
+    assert rows(page).count() >= 1
+
+
+def test_remote_internships_and_work_hours(page):
+    page.click('[data-cat="remote-intern"]')
+    assert texts(page) and all("Intern" in t for t in texts(page))
+    assert "Remote Research Intern" in page.inner_text("#list") and "≤20h: fits visa" in page.inner_text("#list")
+    page.click('[data-cat="internship"]')
+    assert not page.locator('#chips .chip', has_text="Remote").count()
+    r = row(page, "Editorial Intern")
+    assert "Full-time" in r.inner_text() and "Student or Graduate visa route" in r.inner_text()
+    page.check('input[name="hours"][value="fits"]')
+    assert texts(page) and all("Remote Research Intern" in t or "fits visa" in t for t in texts(page))
+    page.click("#clearFilters")
+    row(page, "Editorial Intern").click()
+    d = page.locator("#drawer").text_content()
+    assert "over the 20-hour term-time limit" in d and "Graduate visa" in d
+
+
+def test_fellowships_tab_and_collapsed_places(page):
+    page.click('[data-cat="fellowship"]')
+    t = page.inner_text("#list")
+    assert "Example Fellowship" in t and "Funding confirmed" in t
+    page.click('[data-cat="all"]')
+    r = row(page, "Court Reporter")
+    assert r.count() == 1 and "+1 more place" in r.inner_text()
+    r.click()
+    assert "Posted in 2 places" in page.locator("#drawer").text_content()
 
 
 def test_coming_up_tab(page):
@@ -280,4 +332,4 @@ def test_coming_up_tab(page):
     page.wait_for_selector("#upcoming .uplist")
     t = page.locator("#upcoming").text_content()
     assert "Visa rules to watch" in t and "Skilled Worker visa" in t and "Updated salary thresholds." in t
-    assert "Example Fellowship" in t and "Open now" in t
+    assert "Fellowships" in t and "Example Fellowship" in t and "Open now" in t and "fellowship is open now" in t

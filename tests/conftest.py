@@ -41,6 +41,8 @@ ROUTES = {
     "api.adzuna.com/v1/api/jobs/gb/search": "adzuna_gb.json",
     "api.adzuna.com/v1/api/jobs/nl/search": "adzuna_nl.json",
     "www.reed.co.uk/api/1.0/search": "reed.json",
+    "remotive.com/api/remote-jobs": "remotive.json",
+    "remoteok.com/api": "remoteok.json",
     "ind.nl/en/public-register-recognised-sponsors/public-register-work": "ind_register.html",
     "arbeitnow.co.uk/api/job-board-api": "arbeitnow_uk.json",
     "uk.jooble.org/api/": "jooble_uk.json",

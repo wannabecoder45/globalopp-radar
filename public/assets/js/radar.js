@@ -1,51 +1,76 @@
-// Opportunity Radar: category pills, facet filters, the listing feed and keyboard selection.
-import { $, $$, esc, ago, flag, initials, CAT, BADGE, REGIONS, FIELDS, on, toast, daysLeft, badgeLabel } from "./util.js";
+// Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
+import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js";
 import { state, tracker } from "./store.js";
-import { F, POSTED, VISA, setFilter, resetFilters, apply, facetCounts, activeCount, intlOk } from "./filters.js";
+import { F, WHO, LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
+  facetCounts, activeCount, activeChips, suggestions } from "./filters.js";
 import { openDrawer } from "./drawer.js";
 
 const PAGE = 60;
 let rows = [], shown = 0, sel = -1, lastSeenCutoff = 0;
+const n = (x) => (x || 0).toLocaleString("en-GB");
 
 export function initRadar() {
   lastSeenCutoff = Date.parse(localStorage.getItem("gor.lastVisit") || "") || 0;
+  $("#sort").innerHTML = Object.entries(SORTS).map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
   $("#q").value = F.q;
   $("#sort").value = F.sort;
   $("#q").addEventListener("input", (e) => { clearTimeout(initRadar._t); initRadar._t = setTimeout(() => setFilter({ q: e.target.value.trim() }), 120); });
   $("#sort").addEventListener("change", (e) => setFilter({ sort: e.target.value }));
-  $("#clearFilters").addEventListener("click", () => { $("#q").value = ""; resetFilters(); });
+  $("#clearFilters").addEventListener("click", clearAll);
   $("#openFilters").addEventListener("click", () => toggleSheet(true));
   $("#closeFilters").addEventListener("click", () => toggleSheet(false));
   $("#applyFilters").addEventListener("click", () => toggleSheet(false));
   $("#shortcutsBtn").addEventListener("click", () => $("#keys").showModal());
-  $("#pills").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) setFilter({ cat: b.dataset.cat }); });
+  $("#pills").addEventListener("click", onPillClick);
+  $("#who").addEventListener("click", (e) => { const b = e.target.closest("[data-who]"); if (b) setFilter({ who: b.dataset.who }); });
   $("#filters").addEventListener("change", onFacetChange);
-  $("#fIntl").addEventListener("change", (e) => setFilter({ intl: e.target.checked }));
+  $("#chips").addEventListener("click", onChipClick);
+  $("#whoHint").addEventListener("click", (e) => { if (e.target.closest("[data-who]")) setFilter({ who: e.target.closest("[data-who]").dataset.who }); });
   $("#list").addEventListener("click", onListClick);
   new IntersectionObserver((es) => { if (es[0].isIntersecting) more(); }, { rootMargin: "600px" }).observe($("#sentinel"));
-  on("filters:change", () => { render(); });
+  on("filters:change", () => { if ($("#q").value.trim() !== F.q) $("#q").value = F.q; $("#sort").value = F.sort; render(); });
   on("tracker:change", () => { $$(".row").forEach((r) => { const b = r.querySelector(".save"); const s = tracker.has(r.dataset.id); b.classList.toggle("on", s); b.setAttribute("aria-pressed", s); }); });
+}
+
+function clearAll() { $("#q").value = ""; resetFilters(); }
+
+const remoteInterns = () => F.cat === "internship" && F.loc.length === 1 && F.loc[0] === "Remote";
+function onPillClick(e) {
+  const b = e.target.closest("[data-cat]");
+  if (!b) return;
+  if (b.dataset.cat === "remote-intern") return setFilter({ cat: "internship", loc: ["Remote"] });
+  setFilter(remoteInterns() ? { cat: b.dataset.cat, loc: [] } : { cat: b.dataset.cat });
 }
 
 function toggleSheet(open) {
   $("#filters").classList.toggle("open", open);
   $("#scrim").hidden = !open;
+  document.body.classList.toggle("sheet-open", open);
   if (open) $("#filters").querySelector("input")?.focus();
 }
 
 function onFacetChange(e) {
   const t = e.target;
-  if (t.name === "region" || t.name === "field" || t.name === "badge" || t.name === "visa") {
-    const key = { region: "regions", field: "fields", badge: "badges", visa: "visa" }[t.name];
-    const set = new Set(F[key]);
-    t.checked ? set.add(t.value) : set.delete(t.value);
-    setFilter({ [key]: [...set] });
-  } else if (t.name === "posted") setFilter({ posted: t.value });
+  const key = { loc: "loc", role: "roles", visa: "visa", hours: "hours" }[t.name];
+  if (key) toggleIn(key, t.value);
+  else if (t.name === "posted") setFilter({ posted: t.value });
+  else if (t.name === "closing") setFilter({ closing: t.value });
   else if (t.id === "fSalary") setFilter({ salary: t.checked });
   else if (t.id === "fStrong") setFilter({ strong: t.checked });
 }
 
+function onChipClick(e) {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "chipClear") return clearAll();
+  if (b.id === "chipLink") return copy(location.href, "Link to this search copied");
+  const c = activeChips()[+b.dataset.i];
+  if (c) { if ("q" in c.patch) $("#q").value = ""; setFilter(c.patch); }
+}
+
 function onListClick(e) {
+  const fix = e.target.closest("[data-patch]");
+  if (fix) { const p = JSON.parse(fix.dataset.patch); if ("q" in p) $("#q").value = ""; setFilter(p); return; }
   const save = e.target.closest(".save");
   const row = e.target.closest(".row");
   if (!row) return;
@@ -59,18 +84,30 @@ function onListClick(e) {
 export function render() {
   if (!state.loaded) return;
   renderPills();
+  renderWho();
   renderFacets();
+  renderChips();
   rows = apply(state.items);
   shown = 0; sel = -1;
   $("#list").innerHTML = "";
-  if (!rows.length) {
-    $("#list").innerHTML = `<div class="empty"><h3>No matches</h3><p>Try fewer filters or a broader search.</p><button class="btn" id="emptyClear">Clear filters</button></div>`;
-    $("#emptyClear").onclick = () => { $("#q").value = ""; resetFilters(); };
-  } else more();
-  const n = rows.length.toLocaleString("en-GB");
-  $("#resultCount").textContent = `${n} ${n === "1" ? "listing" : "listings"}${F.q ? ` for "${F.q}"` : ""}`;
+  if (!rows.length) $("#list").innerHTML = emptyHTML();
+  else more();
+  const label = rows.length === 1 ? "listing" : "listings";
+  $("#resultCount").textContent = `${n(rows.length)} ${label}${F.q ? ` for "${F.q}"` : ""}`;
+  const hidden = F.who === "all" ? 0 : count(state.items, { ...F, who: "all" }) - rows.length;
+  $("#whoHint").innerHTML = hidden > 0
+    ? `${n(hidden)} more where sponsorship or funding isn't stated · <button class="link" data-who="all">Show everything</button>` : "";
   const ac = activeCount();
   $("#filterCount").textContent = ac || "";
+  $("#applyFilters").textContent = `Show ${n(rows.length)} ${label}`;
+}
+
+function emptyHTML() {
+  const sug = suggestions(state.items);
+  const fixes = sug.map((s) => `<button class="btn" data-patch='${esc(JSON.stringify(s.patch))}'>${esc(s.text)} <small>+${n(s.gain)}</small></button>`).join("");
+  return `<div class="empty"><h3>Nothing matches all of these filters</h3>
+    <p>${sug.length ? "These changes would bring listings back:" : "Try a broader search."}</p>
+    <div class="fixes">${fixes}<button class="btn ghost" data-patch='${esc(JSON.stringify({ cat: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "" }))}'>Clear all filters</button></div></div>`;
 }
 
 function more() {
@@ -80,25 +117,40 @@ function more() {
   shown += next.length;
 }
 
+function deadlineChip(it) {
+  const dl = daysLeft(it.deadline);
+  if (dl === null || dl < 0) return "";
+  const txt = dl === 0 ? "Closes today" : dl <= 14 ? `Closes in ${dl}d` : `Closes ${fmtShort(it.deadline)}`;
+  return `<span class="dl ${dl <= 14 ? "soon" : ""}" title="Deadline ${esc(it.deadline)}">${txt}</span>`;
+}
+
+const HOURS_CHIP = { fits: ["ok", "≤20h: fits visa"], full: ["mid", "Full-time"], check: ["muted", "Ask about hours"], unknown: ["muted", "Hours not stated"] };
+function hoursChip(it) {
+  const h = it.hours;
+  if (!h) return "";
+  const [cls, txt] = HOURS_CHIP[h.status] || HOURS_CHIP.unknown;
+  return `<span class="vchip ${cls}" title="${esc(h.label)}">${txt}</span>`;
+}
+
 function rowHTML(it) {
   const isNew = lastSeenCutoff && Date.parse(it.first_seen_at) > lastSeenCutoff;
   const saved = tracker.has(it.id);
-  const dl = daysLeft(it.deadline);
   const time = it.posted_at || it.first_seen_at;
+  const place = `${flag(it.country)} ${esc(it.location || it.country || (it.remote ? "Remote" : "Location not stated"))}${it.remote && !/remote/i.test(it.location || "") ? " · Remote" : ""}`;
   return `<article class="row" role="listitem" data-id="${esc(it.id)}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
     <div class="av" aria-hidden="true">${esc(initials(it.org))}</div>
-    <div><h3>${esc(it.title)}</h3>
-      <div class="meta"><span class="org">${esc(it.org)}</span><span>${flag(it.country)} ${esc(it.location || it.country || "Location not stated")}${it.remote && !/remote/i.test(it.location) ? " · Remote" : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}</div></div>
+    <div class="main"><h3>${esc(it.title)}</h3>
+      <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}</div></div>
     <div class="right">
-      <div class="badges">${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.fellowship && it.category === "job" ? "Fellowship" : CAT[it.category]?.label || it.category)}</span><span class="b ${BADGE[it.badge] || "check"}">${esc(badgeLabel(it))}</span></div>
-      <div class="sub">${visaChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}${dl !== null && dl >= 0 && dl <= 14 ? `<span style="color:var(--accent-ink);font-weight:600">Closes in ${dl}d</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
+      <div class="badges">${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
+      <div class="sub">${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
 }
 
 function visaChip(it) {
   const s = it.visa_pay?.status;
-  if (it.intl) return `<span class="vchip ok" title="The advert says international students can apply">International OK</span>`;
+  if (it.intl) return `<span class="vchip ok" title="The advert says international applicants can apply">International OK</span>`;
   if (s === "meets") return `<span class="vchip ok" title="${esc(it.visa_pay.label)}">Visa pay OK</span>`;
   if (s === "lower-rate") return `<span class="vchip mid" title="${esc(it.visa_pay.label)}">Lower visa rate</span>`;
   if (s === "below") return `<span class="vchip bad" title="${esc(it.visa_pay.label)}">Below visa pay</span>`;
@@ -108,28 +160,49 @@ function visaChip(it) {
 function renderPills() {
   const c = facetCounts(state.items, "cat", (it) => it.category);
   const total = Object.values(c).reduce((a, b) => a + b, 0);
-  const pills = [["all", "All", total], ["job", "Jobs", c.job || 0], ["internship", "Internships", c.internship || 0], ["phd", "Funded PhDs", c.phd || 0]];
-  $("#pills").innerHTML = pills.map(([k, l, n]) => `<button class="pill" role="tab" data-cat="${k}" aria-selected="${F.cat === k}">${l}<small>${n.toLocaleString("en-GB")}</small></button>`).join("");
+  const remote = count(state.items, { ...F, cat: "internship", loc: ["Remote"] });
+  const pills = [["all", "All", total], ["job", CAT.job.plural, c.job], ["internship", CAT.internship.plural, c.internship],
+    ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship], ["phd", CAT.phd.plural, c.phd]];
+  const on = (k) => (k === "remote-intern" ? remoteInterns() : F.cat === k && !(k === "internship" && remoteInterns()));
+  $("#pills").innerHTML = pills.map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${l}<small>${n(x)}</small></button>`).join("");
 }
 
-function checks(name, values, counts, selected, label = (v) => v) {
-  return values.map((v) => `<label class="opt ${counts[v] ? "" : "zero"}"><input type="checkbox" name="${name}" value="${esc(v)}" ${selected.includes(v) ? "checked" : ""}><span>${esc(label(v))}</span><small>${(counts[v] || 0).toLocaleString("en-GB")}</small></label>`).join("");
+function renderWho() {
+  const c = {};
+  for (const k of Object.keys(WHO)) c[k] = count(state.items, { ...F, who: k });
+  const tip = { intl: "Sponsorship or funding stated by at least one check, UK internships, and roles open to international applicants",
+    confirmed: "Two or more independent checks agree (sponsorship for jobs, funding for fellowships and PhDs)", all: "Every listing that fits your profile" };
+  $("#who").innerHTML = `<span class="who-l">Who can apply</span>` + Object.entries(WHO).map(([k, w]) =>
+    `<button role="radio" aria-checked="${F.who === k}" data-who="${k}" title="${esc(tip[k])}">${esc(w.label)} <small>${n(c[k])}</small></button>`).join("");
 }
+
+function checks(name, values, counts, selected, label = (v) => v, hideZero = false) {
+  return values.filter((v) => !hideZero || counts[v] || selected.includes(v)).map((v) => `<label class="opt ${counts[v] ? "" : "zero"}"><input type="checkbox" name="${name}" value="${esc(v)}" ${selected.includes(v) ? "checked" : ""}><span>${esc(label(v))}</span><small>${n(counts[v])}</small></label>`).join("");
+}
+const radios = (name, opts, cur) => Object.entries(opts).map(([k, [l]]) => `<label class="opt"><input type="radio" name="${name}" value="${k}" ${cur === k ? "checked" : ""}><span>${l}</span></label>`).join("");
 
 function renderFacets() {
-  const rc = facetCounts(state.items, "regions", (it) => [it.region, it.remote ? "Remote" : null]);
-  $("#fRegion").innerHTML = checks("region", REGIONS, rc, F.regions);
-  $("#fField").innerHTML = checks("field", FIELDS, facetCounts(state.items, "fields", (it) => it.field), F.fields);
-  $("#fBadge").innerHTML = checks("badge", ["Verified", "Likely", "Check Description"], facetCounts(state.items, "badges", (it) => it.badge), F.badges,
-    (v) => ({ "Verified": "Confirmed by 2+ checks", "Likely": "One signal only", "Check Description": "Not stated" })[v]);
-  $("#fPosted").innerHTML = Object.entries(POSTED).map(([k, [l]]) => `<label class="opt"><input type="radio" name="posted" value="${k}" ${F.posted === k ? "checked" : ""}><span>${l}</span></label>`).join("");
+  $("#fLoc").innerHTML = checks("loc", LOC, facetCounts(state.items, "loc", locs), F.loc, (v) => v, true);
+  $("#fRole").innerHTML = checks("role", ROLES, facetCounts(state.items, "roles", roleOf), F.roles, (v) => v, true);
+  const hc = facetCounts(state.items, "hours", (it) => it.hours?.status);
+  $("#fHours").innerHTML = checks("hours", Object.keys(HOURS), hc, F.hours, (v) => HOURS[v]);
+  $("#fsHours").hidden = !Object.values(hc).some(Boolean) && !F.hours.length;
   const vc = facetCounts(state.items, "visa", (it) => it.visa_pay?.status);
   $("#fVisa").innerHTML = checks("visa", Object.keys(VISA), vc, F.visa, (v) => VISA[v]);
+  $("#fsVisa").hidden = !Object.entries(vc).some(([k, v]) => k !== "unknown" && v) && !F.visa.length;
+  $("#fClosing").innerHTML = radios("closing", CLOSING, F.closing);
+  $("#fPosted").innerHTML = radios("posted", POSTED, F.posted);
   $("#fSalary").checked = F.salary;
   $("#fStrong").checked = F.strong;
-  $("#fIntl").checked = F.intl;
-  const hidden = F.intl ? state.items.filter((it) => !intlOk(it)).length : 0;
-  $("#intlHint").textContent = hidden ? `${hidden.toLocaleString("en-GB")} hidden: sponsorship or funding not stated` : "";
+}
+
+function renderChips() {
+  const chips = activeChips();
+  $("#chips").innerHTML = chips.length
+    ? chips.map((c, i) => `<button class="chip" data-i="${i}" aria-label="Remove filter ${esc(c.text)}">${esc(c.text)}<svg aria-hidden="true"><use href="#i-x"/></svg></button>`).join("")
+      + `<button class="link" id="chipClear">Clear all</button><button class="link" id="chipLink" title="Copy a link to this search">Copy link</button>`
+    : "";
+  $("#chips").hidden = !chips.length;
 }
 
 // ---------------------------------------------------------------- keyboard selection
