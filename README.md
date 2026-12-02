@@ -72,6 +72,8 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 
 **Remote / WFH internships.** Remotive, Remote OK, Jobicy and Working Nomads (free public feeds, credited and linked back) are searched for internships, traineeships and fellowships; roles limited to other countries ("USA only", "LATAM") are dropped, and Reed, JSearch and the employer boards add remote internships too. They have their own tab on the radar.
 
+**Company career sites.** Employers that don't use the common job boards are read from their own careers sites: Reuters (Thomson Reuters, Workday) for the Reuters News Internship Programme and newsroom jobs, Dow Jones/WSJ (Workday) and Bloomberg (Avature) for its Summer News Internships. Add another Workday employer under `sites` with the host, tenant and site from its careers address. LinkedIn and Indeed aren't scraped (both forbid it); their listings arrive through Google for Jobs (JSearch).
+
 **Work hours (Student visa).** Internships and part-time roles are checked against the 20-hours-a-week term-time limit: stated hours, "3 days a week", full-time or part-time. Settings are in `profile.json` under `student_visa`.
 
 **Cleaning.** Course sellers' "trainee" adverts are dropped (`blocked_orgs` plus wording such as "course fees"), roles that need a language you don't speak are dropped (`languages`), the same role posted in many towns is one row listing every place, and foreign bureaux are placed in the right country.

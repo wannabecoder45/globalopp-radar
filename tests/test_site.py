@@ -58,7 +58,7 @@ def page(site):
 rows = lambda pg: pg.locator(".row")
 row = lambda pg, title: pg.locator(".row").filter(has=pg.locator("h3", has_text=re.compile(f"^{re.escape(title)}$")))
 texts = lambda pg: [r.text_content() for r in rows(pg).all()]
-N = 37      # listings the pipeline keeps from the simulated sources (two Court Reporter adverts become one row)
+N = 41      # listings the pipeline keeps from the simulated sources (two Court Reporter adverts become one row)
 
 
 def test_feed_and_live_indicator(page):
@@ -71,7 +71,7 @@ def test_feed_and_live_indicator(page):
 
 def test_category_pills_and_facets(page):
     page.click('[data-cat="internship"]')
-    assert rows(page).count() == 7 and all(re.search("Intern|Apprentice", t) for t in rows(page).all_inner_texts())
+    assert rows(page).count() == 9 and all(re.search("Intern|Apprentice", t) for t in rows(page).all_inner_texts())
     page.click('[data-cat="all"]')
     page.check('input[name="loc"][value="UK"]')
     assert rows(page).count() >= 2

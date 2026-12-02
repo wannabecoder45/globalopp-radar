@@ -168,6 +168,21 @@ def write(dest: Path):
     remoteok = [{"legal": "API terms"},
                 {"id": "9", "slug": "research-intern-9", "position": "Research Intern", "company": "Data Desk", "tags": ["research", "intern"],
                  "location": "Europe", "date": d(2), "url": "https://remoteok.com/remote-jobs/research-intern-9", "description": "<p>Help our data journalists.</p>"}]
+    wd_list = {"total": 3, "jobPostings": [
+        {"title": "Reuters News Internship Program 2027 - Finance & Markets, London", "externalPath": "/job/United-Kingdom-London/Reuters-News-Internship_JREQ1",
+         "postedOn": "Posted Yesterday"},
+        {"title": "Desk Editor, AI News Production", "externalPath": "/job/India-Bengaluru-Karnataka/Desk-Editor_JREQ2", "postedOn": "Posted 3 Days Ago"},
+        {"title": "Principal Software Engineer", "externalPath": "/job/United-States-of-America-Frisco-Texas/Principal-Software-Engineer_JREQ3", "postedOn": "Posted Today"}]}
+    wd_detail = {"jobPostingInfo": {"title": "Reuters News Internship Program 2027 - Finance & Markets, London", "location": "United Kingdom, London",
+                                    "jobDescription": "<p>A 12-week paid internship on the Reuters markets desk, 37.5 hours a week, starting June 2027.</p>",
+                                    "timeType": "Full time", "remoteType": ""}}
+    avature = ("<html><body><div class='results'>"
+               "<article><h3><a href='https://bloomberg.avature.net/careers/JobDetail/2027-Summer-News-Internship-London/46001'>2027 Summer News Internship</a></h3>"
+               "<div>London, United Kingdom</div><a href='https://bloomberg.avature.net/careers/JobDetail/2027-Summer-News-Internship-London/46001'>Apply</a></article>"
+               "<article><h3><a href='https://bloomberg.avature.net/careers/JobDetail/2027-Summer-News-Internship-NY/46002'>2027 Summer News Internship</a></h3>"
+               "<div>New York, New York, United States of America</div></article>"
+               "</div></body></html>")
+    avature_detail = "<html><body><h1>2027 Summer News Internship</h1><p>Report on markets with Bloomberg News for 10 weeks.</p></body></html>"
     filler = "".join(f"<tr><td>Filler Company {i} B.V.</td><td>{10000000 + i}</td></tr>" for i in range(60))
     ind = f"<html><body><h1>Public register Work</h1><table><tr><th>Organisation</th><th>KVK number</th></tr><tr><td>Adyen N.V.</td><td>34259528</td></tr>{filler}</table></body></html>"
     files = {"gh_stripe.json": json.dumps(gh_stripe), "gh_ft.json": json.dumps(gh_ft), "lever_spotify.json": json.dumps(lever_spotify),
@@ -177,7 +192,8 @@ def write(dest: Path):
              "jooble_uk.json": json.dumps(jooble_uk), "jsearch.json": json.dumps(jsearch), "sr_list.json": json.dumps(sr_list),
              "sr_detail.json": json.dumps(sr_detail), "bbc.xml": bbc, "journo.html": journo, "w4mp.html": w4mp,
              "govuk_skilled.json": json.dumps(govuk), "prog_open.html": prog_open, "watchlist.json": json.dumps(watchlist),
-             "remotive.json": json.dumps(remotive), "remoteok.json": json.dumps(remoteok)}
+             "remotive.json": json.dumps(remotive), "remoteok.json": json.dumps(remoteok), "wd_list.json": json.dumps(wd_list),
+             "wd_detail.json": json.dumps(wd_detail), "avature.html": avature, "avature_detail.html": avature_detail}
     for k, v in files.items():
         (dest / k).write_text(v)
     sources = {"user_agent": "test", "settings": {"max_per_board": 150, "max_total": 6000, "prune_days": 30, "request_delay_s": 0,
@@ -198,6 +214,10 @@ def write(dest: Path):
                        {"org": "Spotify", "ats": "lever", "slug": "spotify", "field": "Software & AI", "domain": "spotify.com", "sponsor_history": True},
                        {"org": "OpenAI", "ats": "ashby", "slug": "openai", "field": "Software & AI", "domain": "openai.com", "sponsor_history": True},
                        {"org": "Ghost Co", "ats": "greenhouse", "slug": "ghostco", "field": "Software & AI", "domain": "ghost.example", "sponsor_history": False}],
+               "sites": [{"name": "Reuters careers (Workday)", "type": "workday", "org": "Reuters (Thomson Reuters)", "host": "thomsonreuters.wd5.myworkdayjobs.com",
+                          "tenant": "thomsonreuters", "site": "External_Career_Site"},
+                         {"name": "Bloomberg careers (Avature)", "type": "avature", "org": "Bloomberg", "base": "https://bloomberg.avature.net/careers",
+                          "searches": ["intern"], "max_per_search": 12}],
                "feeds": [{"name": "BBC Careers: journalist", "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=journalist", "org": "BBC",
                           "register_name": "British Broadcasting Corporation", "title_location": True, "category": "job", "field": "Data & Journalism", "country": ""},
                          {"name": "University of Nottingham studentships", "url": "https://jobs.nottingham.ac.uk/RSS/rss.aspx?cat=213", "category": "phd",

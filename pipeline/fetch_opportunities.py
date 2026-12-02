@@ -825,10 +825,107 @@ def fetch_remote(src):
     return url, out
 
 
+# ======================================================================== company career sites: Workday and Avature
+WD_POSTED = re.compile(r"posted\s+(today|yesterday|(\d+)\+?\s+days?\s+ago)", re.I)
+
+
+def wd_posted(s):
+    m = WD_POSTED.search(s or "")
+    if not m:
+        return ""
+    days = 0 if m.group(1).lower() == "today" else 1 if m.group(1).lower() == "yesterday" else int(m.group(2))
+    return (NOW - dt.timedelta(days=days)).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def worth_reading(title):
+    """Read the full advert only for roles the profile could keep (saves requests on big career sites)."""
+    return bool(INTERNISH_RX.search(title or "")) or PROFILE.match({"title": title or "", "text": ""})[2]
+
+
+def fetch_workday(src):
+    """Workday career sites (Thomson Reuters for Reuters News, Dow Jones for the WSJ): the public JSON the site itself
+    uses. Every posting is listed; the full advert is read for roles whose title fits the profile."""
+    host, tenant, site = src["host"], src["tenant"], src["site"]
+    api = f"https://{host}/wday/cxs/{tenant}/{site}"
+    rows, offset, total = [], 0, None
+    while offset < src.get("max_jobs", 2500):
+        data = polite_post(f"{api}/jobs", json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": src.get("search", "")}).json()
+        if total is None:
+            total = data.get("total") or 0          # Workday only reports the total on the first page
+        page = data.get("jobPostings") or []
+        rows += page
+        offset += 20
+        if not page or offset >= total:
+            break
+    out, budget = [], src.get("detail_limit", 120)
+    for p in rows:
+        title, path = p.get("title") or "", p.get("externalPath") or ""
+        if not title or not path:
+            continue
+        where = (path.split("/")[2] if path.count("/") >= 3 else "").replace("-", " ")
+        it = new_item(src, title, f"https://{host}/{site}{path}", org=src["org"], location=p.get("locationsText") or where,
+                      posted=wd_posted(p.get("postedOn")))
+        if budget > 0 and worth_reading(title):
+            budget -= 1
+            try:
+                info = polite_get(f"{api}{path}").json().get("jobPostingInfo") or {}
+                it["text"] = text_of(info.get("jobDescription") or "")
+                it["location"] = one_line(info.get("location") or it["location"], 120) + (" (Remote)" if "remote" in str(info.get("remoteType") or "").lower() else "")
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception:
+                pass
+        out.append(it)
+    if total and not out:
+        raise RuntimeError("the site reported jobs but none could be read")
+    return f"https://{host}/{site}", out
+
+
+def fetch_avature(src):
+    """Avature career sites (Bloomberg): the public search pages, 12 results a page, one search per keyword."""
+    base = src["base"].rstrip("/")
+    seen, out = set(), []
+    for q in src.get("searches", ["intern"]):
+        for off in range(0, src.get("max_per_search", 300), 12):
+            soup = BeautifulSoup(polite_get(f"{base}/SearchJobs/", params={"search": q, "jobOffset": off}).text, "html.parser")
+            found = 0
+            for a in soup.find_all("a", href=re.compile(r"/JobDetail/")):
+                title = one_line(a.get_text(" "), 200)
+                if not title or title.lower() in ("apply", "save", "apply now"):
+                    continue
+                href = urljoin(base + "/", a["href"]).split("?")[0]
+                if href in seen:
+                    continue
+                seen.add(href)
+                found += 1
+                card = a
+                while card.parent is not None and len({x["href"] for x in card.parent.find_all("a", href=re.compile(r"/JobDetail/"))}) <= 1:
+                    card = card.parent
+                lines = [l.strip() for l in card.get_text("\n").split("\n") if l.strip()]
+                where = next((l for l in lines if l != title and l.upper() not in ("APPLY", "SAVE", "APPLY NOW") and len(l) < 90), "")
+                out.append(new_item(src, title, href, org=src["org"], location=where))
+            if not found:
+                break
+    budget = src.get("detail_limit", 80)
+    for it in out:
+        if budget > 0 and worth_reading(it["title"]):
+            budget -= 1
+            try:
+                it["text"] = text_of(polite_get(it["url"]).text)[:9000]
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception:
+                pass
+    if not out:
+        raise RuntimeError("search pages loaded but no jobs were found: the layout may have changed")
+    return f"{base}/SearchJobs/", out
+
+
 FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
-            "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes, "remote": fetch_remote}
+            "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes, "remote": fetch_remote,
+            "workday": fetch_workday, "avature": fetch_avature}
 
 
 # ======================================================================== sponsor registers (cached daily)
@@ -922,7 +1019,8 @@ def normalise(item, src, registers):
     if not item["domain"]:
         item["domain"] = host_domain(item["url"]) if src["kind"] in ("rss", "page") else ""
     reg = registers.get(cc)
-    item["on_register"] = bool(reg and on_register(src.get("register_name") or item["org"], reg))
+    names = src.get("register_name") or item["org"]
+    item["on_register"] = bool(reg and any(on_register(n, reg) for n in (names if isinstance(names, list) else [names]) if n))
     item["register_label"] = {"GB": "On the UK licensed sponsor register", "NL": "On the Dutch IND recognised sponsor register"}.get(cc, "")
     keep, why = classifier.classify(item, src)
     if not keep:
@@ -945,6 +1043,8 @@ def build_sources():
         out.append(dict(s, key=f"{s['ats']}-{s['slug']}", name=s["org"], kind=s["ats"]))
     for s in CFG.get("apis", []):
         out.append(dict(s, key=f"api-{s['type']}-{s.get('provider') or s.get('country', 'x')}", kind=s["type"]))
+    for s in CFG.get("sites", []):
+        out.append(dict(s, key=f"site-{s['type']}-" + re.sub(r"[^a-z0-9]+", "-", s["org"].lower()).strip("-"), kind=s["type"]))
     for s in CFG.get("feeds", []):
         out.append(dict(s, key="feed-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="rss"))
     for s in CFG.get("pages", []):

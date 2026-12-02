@@ -1,5 +1,5 @@
 {
- "_readme": "Edit this file to add or remove sources. ats: companies' public job boards (find the slug in the careers page address, e.g. job-boards.greenhouse.io/stripe -> stripe). sponsor_history: true only for employers with a public record of sponsoring work visas. apis: job-search APIs (type remote: remote-work boards, internships only); Reed, Jooble and JSearch need free keys stored as GitHub secrets; Adzuna is switched off because it now needs a paid plan (see README); every_hours limits calls to stay inside free quotas. feeds: RSS/Atom. pages: public listing pages, read politely (robots.txt respected). settings.visa_rules: update when thresholds change.",
+ "_readme": "Edit this file to add or remove sources. ats: companies' public job boards (find the slug in the careers page address, e.g. job-boards.greenhouse.io/stripe -> stripe). sponsor_history: true only for employers with a public record of sponsoring work visas. apis: job-search APIs (type remote: remote-work boards, internships only); Reed, Jooble and JSearch need free keys stored as GitHub secrets; Adzuna is switched off because it now needs a paid plan (see README); every_hours limits calls to stay inside free quotas. sites: company career sites read directly (Workday: host, tenant, site from the careers address; Avature: base address). feeds: RSS/Atom. pages: public listing pages, read politely (robots.txt respected). settings.visa_rules: update when thresholds change.",
  "user_agent": "GlobalOppRadar/1.0 (personal opportunity tracker; respects robots.txt)",
  "settings": {
   "max_per_board": 150,
@@ -882,14 +882,23 @@
    "country": "gb",
    "every_hours": 24,
    "queries": [
-    "data journalist visa sponsorship in United Kingdom",
+    {
+     "q": "journalism internship United Kingdom",
+     "types": "INTERN"
+    },
+    {
+     "q": "data or research internship United Kingdom",
+     "types": "INTERN"
+    },
+    {
+     "q": "media or communications internship London",
+     "types": "INTERN"
+    },
     "journalist visa sponsorship United Kingdom",
-    "reporter visa sponsorship London",
-    "graduate data analyst visa sponsorship United Kingdom",
-    "research analyst visa sponsorship United Kingdom",
-    "journalism internship United Kingdom"
+    "data analyst visa sponsorship United Kingdom",
+    "graduate scheme visa sponsorship United Kingdom"
    ],
-   "_note": "Free plan: 200 requests a month (hard limit, so never charged). Six searches once a day, about 186 a month, alternating between 'queries' and 'queries_alt' (remote internships, fellowships). Includes LinkedIn and Indeed listings indexed by Google.",
+   "_note": "Free plan: 200 requests a month, 10 results each (hard limit, never charged). Six searches a day, about 186 a month, alternating between 'queries' (UK internships and sponsored jobs) and 'queries_alt' (remote internships, fellowships). Results include LinkedIn, Indeed and Glassdoor listings indexed by Google for Jobs. More results need a paid JSearch plan.",
    "strict_schedule": true,
    "queries_alt": [
     {
@@ -954,6 +963,55 @@
    "provider": "workingnomads",
    "every_hours": 12,
    "_note": "Free public feed, no key. Credit and link back to Working Nomads."
+  }
+ ],
+ "sites": [
+  {
+   "name": "Reuters / Thomson Reuters careers (Workday)",
+   "type": "workday",
+   "org": "Reuters (Thomson Reuters)",
+   "host": "thomsonreuters.wd5.myworkdayjobs.com",
+   "tenant": "thomsonreuters",
+   "site": "External_Career_Site",
+   "every_hours": 6,
+   "domain": "thomsonreuters.com",
+   "register_name": [
+    "Reuters",
+    "Thomson Reuters"
+   ],
+   "_note": "Includes the Reuters News Internship Programme and Reuters newsroom jobs."
+  },
+  {
+   "name": "Dow Jones / WSJ careers (Workday)",
+   "type": "workday",
+   "org": "Dow Jones",
+   "host": "dowjones.wd1.myworkdayjobs.com",
+   "tenant": "dowjones",
+   "site": "Dow_Jones_Career",
+   "every_hours": 6,
+   "domain": "dowjones.com",
+   "register_name": "Dow Jones"
+  },
+  {
+   "name": "Bloomberg careers (Avature)",
+   "type": "avature",
+   "org": "Bloomberg",
+   "base": "https://bloomberg.avature.net/careers",
+   "searches": [
+    "intern",
+    "news",
+    "journalist",
+    "editor",
+    "graduate",
+    "data"
+   ],
+   "every_hours": 12,
+   "domain": "bloomberg.net",
+   "register_name": [
+    "Bloomberg",
+    "Bloomberg Finance"
+   ],
+   "_note": "Bloomberg's 2027 Summer News Internships and newsroom jobs. robots.txt allows /careers."
   }
  ]
 }
