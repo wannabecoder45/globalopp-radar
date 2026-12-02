@@ -115,6 +115,10 @@ def _stems(terms):
 GENERIC_RESEARCH_RX = re.compile(r"^\s*(senior\s+|junior\s+|graduate\s+)?research(er|\s+assistant|\s+officer|\s+technician)?s?\s*(\(.*\))?\s*$", re.I)
 
 
+NEEDS_PHD_RX = re.compile(r"(hold|have|holds|completed|awarded|possess)( a| an| their)? (ph\.?d|doctora(l|te))\b|(ph\.?d|doctoral degree|doctorate)[^.]{0,40}\b(required|essential|is a must)|"
+                          r"post-?doctoral (fellow|researcher|position)|within \w+ years of (completing|receiving|being awarded) (a|their|the) (ph\.?d|doctorate)", re.I)
+
+
 class Profile:
     def __init__(self, data):
         self.data = data or {}
@@ -229,7 +233,8 @@ class Profile:
         if item.get("category") == "phd":
             if not item.get("general_scholarship"):
                 title = item.get("title", "")
-                core_in_title = bool(self.phd_rx and self.phd_rx.search(title))
+                bare = self.phd_round_rx.sub(" ", title) if self.phd_round_rx else title
+                core_in_title = bool(self.phd_rx and self.phd_rx.search(bare))
                 is_round = bool(self.phd_round_rx and self.phd_round_rx.search(title))
                 if self.phd_rx and not is_round and not self.phd_rx.search(head[:len(title) + 600]):
                     return False, "PhD topic outside your fields"
@@ -241,6 +246,8 @@ class Profile:
                 return False, "weak match for your profile"
             return True, ""
         elif item.get("category") == "fellowship":
+            if NEEDS_PHD_RX.search((item.get("text") or item.get("summary") or "")[:2500]):
+                return False, "needs a PhD you don't have yet"
             if self.fellow_rx and not self.fellow_rx.search(head):
                 return False, "fellowship outside your fields"
             if self.fellow_avoid_rx and self.fellow_avoid_rx.search(item.get("title", "")):

@@ -1354,7 +1354,8 @@
    "title_add_org": true,
    "every_hours": 12,
    "hour_offset": 9,
-   "title_must": "ph\\.?d|doctor|studentship|candidate|position|vacanc|job|fellowship|assistant|researcher|lecturer|professor|post-?doc"
+   "title_must": "ph\\.?d|doctor|studentship|candidate|position|vacanc|job|fellowship|assistant|researcher|lecturer|professor|post-?doc",
+   "may_be_empty": true
   },
   {
    "name": "Academic Positions: PhDs in media and communication studies",
@@ -1568,7 +1569,9 @@
    "details": true,
    "detail_limit": 30,
    "every_hours": 3,
-   "hour_offset": 2
+   "hour_offset": 2,
+   "enabled": false,
+   "off_reason": "the job board's server refused the connection"
   },
   {
    "name": "jobs.ac.uk jobs: research assistant",

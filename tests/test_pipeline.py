@@ -904,3 +904,19 @@ def test_third_round_fixes(pipeline, monkeypatch):
     phd = {"title": "PhD Studentships with the South West Biosciences Doctoral Training Partnership", "category": "phd", "country": "GB",
            "text": "", "badge": "Verified"}
     assert not prof.relevant(phd)[0]
+
+
+def test_fourth_round_fixes():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    phd = lambda t: {"title": t, "category": "phd", "country": "GB", "badge": "Verified", "text": "Fully funded."}
+    assert not prof.relevant(phd("PhD Studentship: Economics: ESRC Welsh Graduate School for the Social Sciences"))[0]
+    assert prof.relevant(phd("PhD Studentship: Journalism: ESRC Welsh Graduate School for the Social Sciences"))[0]
+    assert prof.relevant(phd("ESRC Welsh Graduate School for the Social Sciences studentships 2027"))[0]
+    j = lambda t: {"title": t, "org": "X", "category": "job", "country": "GB", "text": ""}
+    for t in ("Research Officer in Gravitational Wave Cosmology", "Photo Assigning Editor, Contract", "Supported Internship Instructor"):
+        assert not prof.level_and_field(j(t))[0], t
+    assert classifier.category_of("UM Macao Fellow in Faculty of Information Science", "phd") != "phd"
+    fel = {"title": "UM Macao Fellow in Information Science", "category": "fellowship", "country": "MO", "badge": "Likely",
+           "text": "Applicants must hold a PhD in data science or a related field. Digital technology research."}
+    assert prof.relevant(fel) == (False, "needs a PhD you don't have yet")
+    assert geo.parse_location("Macau", "GB")[0] == "MO"

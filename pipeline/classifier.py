@@ -221,7 +221,7 @@ SALARY_RX = re.compile(
     r"(?:\s?(?:per|a|/)\s?(?:year|annum|yr|month|hour|hr))?", re.I)
 
 
-ACADEMIC_JOB_RX = re.compile(r"postdoc|post-doctoral|lecturer|professor|assistant|associate|researcher|engineer|"
+ACADEMIC_JOB_RX = re.compile(r"postdoc|post-doctoral|lecturer|professor|assistant|associate|researcher|engineer|fellow\b|"
                              r"manager|officer|technician|coordinator|director|head of|analyst|scientist", re.I)
 
 

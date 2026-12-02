@@ -58,7 +58,7 @@ CITIES = {
     "noida": "IN", "jakarta": "ID", "kuala lumpur": "MY", "manila": "PH", "bangkok": "TH", "tel aviv": "IL",
     "dubai": "AE", "abu dhabi": "AE", "são paulo": "BR", "sao paulo": "BR", "mexico city": "MX",
     "buenos aires": "AR", "bogotá": "CO", "bogota": "CO", "cape town": "ZA", "johannesburg": "ZA",
-    "lagos": "NG", "nairobi": "KE", "istanbul": "TR",
+    "lagos": "NG", "nairobi": "KE", "istanbul": "TR", "macau": "MO", "macao": "MO",
     # media hubs and bureaux (BBC World Service, wire agencies)
     "riga": "LV", "vilnius": "LT", "abuja": "NG", "accra": "GH", "dakar": "SN", "kigali": "RW", "kampala": "UG", "addis ababa": "ET",
     "dar es salaam": "TZ", "kinshasa": "CD", "harare": "ZW", "lusaka": "ZM", "cairo": "EG", "beirut": "LB", "amman": "JO",
