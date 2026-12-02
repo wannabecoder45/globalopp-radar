@@ -65,7 +65,7 @@ def test_feed_and_live_indicator(page):
     assert "Updated" in page.inner_text("#liveText") and f"{N} live" in page.inner_text("#liveText")
     pills = page.inner_text("#pills")
     assert "Jobs" in pills and "Internships" in pills and "PhDs" in pills
-    assert "sources working" in page.inner_text("#footStats")
+    assert "vacancy feeds checked successfully" in page.inner_text("#footStats")
 
 
 def test_category_pills_and_facets(page):
