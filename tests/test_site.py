@@ -79,7 +79,7 @@ def test_category_pills_and_facets(page):
     region = {i["id"]: i["region"] for i in data["items"]}
     assert all(region[r.get_attribute("data-id")] == "UK" for r in rows(page).all())
     page.check('input[name="badge"][value="Verified"]')
-    assert all(("Sponsorship stated" in r) or ("Funding stated" in r) for r in rows(page).all_inner_texts())
+    assert all(("Sponsorship confirmed" in r) or ("Funding confirmed" in r) for r in rows(page).all_inner_texts())
     page.click("#clearFilters")
     assert rows(page).count() == N
 
@@ -262,7 +262,7 @@ def test_honest_labels(page):
     assert "Jobs" in page.inner_text("#pills") and "Sponsored" not in page.inner_text("#pills")
     row(page, "Snr Journalist Team Manager, BBC Verify").click()
     d = page.locator("#drawer").text_content()
-    assert "Sponsor employer" in d and "doesn't say whether this role is open to sponsorship" in d
+    assert "One sponsorship signal" in d and "Only one check passed" in d and "On the UK licensed sponsor register" in d
 
 
 def test_international_friendly_switch(page):

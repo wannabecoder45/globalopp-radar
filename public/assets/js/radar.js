@@ -121,7 +121,7 @@ function renderFacets() {
   $("#fRegion").innerHTML = checks("region", REGIONS, rc, F.regions);
   $("#fField").innerHTML = checks("field", FIELDS, facetCounts(state.items, "fields", (it) => it.field), F.fields);
   $("#fBadge").innerHTML = checks("badge", ["Verified", "Likely", "Check Description"], facetCounts(state.items, "badges", (it) => it.badge), F.badges,
-    (v) => ({ "Verified": "Sponsorship or funding stated", "Likely": "Sponsor employer, or likely funded", "Check Description": "Not stated" })[v]);
+    (v) => ({ "Verified": "Confirmed by 2+ checks", "Likely": "One signal only", "Check Description": "Not stated" })[v]);
   $("#fPosted").innerHTML = Object.entries(POSTED).map(([k, [l]]) => `<label class="opt"><input type="radio" name="posted" value="${k}" ${F.posted === k ? "checked" : ""}><span>${l}</span></label>`).join("");
   const vc = facetCounts(state.items, "visa", (it) => it.visa_pay?.status);
   $("#fVisa").innerHTML = checks("visa", Object.keys(VISA), vc, F.visa, (v) => VISA[v]);

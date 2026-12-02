@@ -421,18 +421,21 @@ def fetch_jsearch(src):
             r = polite_get(f"https://{host}/search", params={"query": q, "page": 1, "num_pages": 1, "date_posted": "week",
                                                              "country": src.get("country", "gb")},
                            headers={"X-RapidAPI-Key": key, "X-RapidAPI-Host": host})
-            rows = r.json().get("data") or []
+            data = r.json().get("data") or []
+            rows = data.get("jobs", []) if isinstance(data, dict) else data
         except requests.exceptions.ProxyError:
             raise
         except Exception:
             errors += 1
             continue
         for j in rows:
+            if not isinstance(j, dict):
+                continue
             cc = (j.get("job_country") or src.get("country", "")).upper()
             cur = j.get("job_salary_currency") or {"GB": "GBP", "NL": "EUR", "IE": "EUR", "DE": "EUR", "US": "USD"}.get(cc, "")
             lo, hi = j.get("job_min_salary"), j.get("job_max_salary")
-            sal = money(cur, lo, hi, per.get((j.get("job_salary_period") or "").lower(), "")) if lo and cur else ""
-            loc = ", ".join(x for x in (j.get("job_city"), j.get("job_state"), j.get("job_country")) if x)
+            sal = money(cur, lo, hi, per.get((j.get("job_salary_period") or "").lower(), "")) if lo and cur else (j.get("job_salary_string") or "")
+            loc = j.get("job_location") or ", ".join(x for x in (j.get("job_city"), j.get("job_state"), j.get("job_country")) if x)
             if j.get("job_is_remote"):
                 loc += " (Remote)"
             out.append(new_item(src, j.get("job_title"), j.get("job_apply_link") or j.get("job_google_link"), org=j.get("employer_name", ""),
@@ -715,6 +718,7 @@ def normalise(item, src, registers):
     if not keep:
         return False, why
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
+    classifier.settle(item)
     item["fit"], item["fit_terms"], title_hit = PROFILE.match(item)
     keep, why = PROFILE.relevant(item, item["fit"], title_hit)
     if not keep:
@@ -752,7 +756,8 @@ def run():
         if src.get("enabled") is False:
             health(src["name"], src["kind"], True, 0, src.get("off_reason", "switched off in sources.json"), status="off")
             continue
-        if not due(src):
+        never_ran = not any(p.get("source_key") == src["key"] for p in previous.values())
+        if not due(src) or (src.get("strict_schedule") and not never_ran and NOW.hour % int(src.get("every_hours", 1) or 1) != 0):
             carry_keys.add(src["key"])
             n = sum(1 for p in previous.values() if p.get("source_key") == src["key"])
             health(src["name"], src["kind"], True, n, f"runs every {src['every_hours']}h; kept {n} from the last run", status="scheduled")
@@ -953,7 +958,7 @@ def rescore_carried(items, dropped):
     return kept
 
 
-PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "field", "location", "country", "region", "remote", "badge", "signals",
+PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
                  "source_key", "summary", "domain", "team")
 

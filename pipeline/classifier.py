@@ -10,7 +10,7 @@ FIELDS = ["Software & AI", "Data & Journalism", "Finance & Econ", "Policy & Thin
 # ---------------------------------------------------------------- signal phrases
 SPONSOR_POS = [
     r"visa sponsorship", r"sponsorship (is )?available", r"(we|will|can|able to) (offer |provide )?(visa )?sponsor(ship)?\b",
-    r"skilled worker (visa|route|sponsorship)", r"\bh-?1b\b", r"eu blue card", r"blue card", r"relocation (assistance|support|package)",
+    r"skilled worker (visa|route|sponsorship)", r"\bh-?1b\b", r"eu blue card", r"blue card",
     r"work permit (support|assistance|sponsorship)", r"certificate of sponsorship", r"highly skilled migrant", r"kennismigrant",
     r"immigration (support|assistance)", r"visa support", r"sponsor (your |a )?visa",
 ]
@@ -20,6 +20,10 @@ SPONSOR_NEG = [
     r"must (already )?have (the |an )?(existing |current |full )?right to work", r"must be (legally )?authori[sz]ed to work",
     r"(us|u\.s\.) citizenship (is )?required", r"citizenship (is )?required", r"must be a (us|u\.s\.|uk|british) citizen",
     r"(active |current )?security clearance (is )?required", r"eligible to work in the [a-z .]+ without (visa )?sponsorship",
+    r"sponsorship (cannot|can't|can not|will not|won't) be (offered|provided|given|considered)", r"\bno (visa )?sponsorship",
+    r"not (in a position|able) to (offer|provide|support) (visa |any )?sponsorship", r"we do not (offer )?sponsor",
+    r"(candidates|applicants) (who|that) (will )?require (visa )?sponsorship (will not|won't|cannot|can't) be considered",
+    r"unable to consider (candidates|applicants) (who|that) require (visa )?sponsorship", r"right to work in the uk (is )?(required|essential)",
 ]
 FUNDING_STRONG = [
     r"fully[- ]funded", r"\bstipend\b", r"tuition (fee )?waiver", r"(tuition )?fees? (are |will be )?(covered|paid|waived)",
@@ -154,45 +158,54 @@ def classify(item, source):
             return False, "self-funded or home students only"
         if neg:   # 'fully funded, UK students only'
             return False, "home students only"
-        weak = FUND_WEAK_RX.search(blob)
         if INTL_RX.search(blob):
             item["intl"] = True
             signals.append("Open to international students")
+        # Funding is "confirmed" only when at least two independent checks agree.
+        checks = []
         if FUND_STRONG_RX.search(blob):
-            item["badge"] = "Verified"
-            signals.append("Funding stated")
+            checks.append("Advert states the PhD is funded")
             clauses = sentences_with(text or title, FUND_STRONG_RX)
-        elif source.get("salaried") or weak:
-            item["badge"] = "Likely"
-            signals.append("Salaried PhD system" if source.get("salaried") else "Funding body or studentship named")
-            clauses = sentences_with(text or title, FUND_WEAK_RX)
-        else:
-            item["badge"] = "Check Description"
+        if source.get("salaried"):
+            checks.append("Country pays PhD candidates a salary")
+        elif FUND_WEAK_RX.search(blob):
+            checks.append("Funder or studentship named")
+            clauses = clauses or sentences_with(text or title, FUND_WEAK_RX)
+        if item.get("salary") or re.search(r"stipend[^.]{0,60}[£€$]\s?\d", blob, re.I):
+            checks.append("Stipend or salary amount given")
+        item["checks"] = checks
+        item["badge"] = "Verified" if len(checks) >= 2 else "Likely" if checks else "Check Description"
+        signals = checks + signals
     else:
         if NEG_RX.search(blob):
             item["badge"] = "No sponsorship"
             item["signals"] = ["Advert rules out sponsorship"]
             item["clauses"] = sentences_with(text, NEG_RX)
             return False, "advert rules out sponsorship"
+        # Sponsorship is "confirmed" only when at least two independent checks agree and nothing contradicts them
+        # (an advert that rules sponsorship out is dropped above; pay below the visa threshold is checked in settle()).
+        checks = []
         if POS_RX.search(blob):
-            item["badge"] = "Verified"
-            signals.append("Sponsorship stated in advert")
+            checks.append("Advert states visa sponsorship")
             clauses = sentences_with(text or title, POS_RX)
-        elif item.get("visa_feed"):
-            item["badge"] = "Verified"
-            signals.append("Employer marked this role as offering visa sponsorship")
-        elif item.get("on_register"):
-            item["badge"] = "Likely"
-            signals.append(item.get("register_label") or "On a government sponsor register")
-        elif source.get("sponsor_history"):
-            item["badge"] = "Likely"
-            signals.append("Employer has sponsored visas before")
-        else:
-            item["badge"] = "Check Description"
-    if item.get("on_register") and item.get("badge") == "Verified":
-        signals.append(item.get("register_label") or "On a government sponsor register")
+        if item.get("on_register"):
+            checks.append(item.get("register_label") or "On a government sponsor register")
+        if item.get("visa_feed"):
+            checks.append("Job board flags the role as visa-sponsored")
+        if source.get("sponsor_history"):
+            checks.append("Employer has sponsored visas before")
+        item["checks"] = checks
+        item["badge"] = "Verified" if len(checks) >= 2 else "Likely" if checks else "Check Description"
+        signals = checks + signals
     if item.get("remote"):
         signals.append("Remote")
     item["signals"] = signals
     item["clauses"] = clauses
     return True, ""
+
+
+def settle(item):
+    """Final check once pay is known: advertised pay below the visa threshold contradicts sponsorship."""
+    if item.get("category") != "phd" and item.get("badge") == "Verified" and (item.get("visa_pay") or {}).get("status") == "below":
+        item["badge"] = "Likely"
+        item["signals"] = item.get("signals", []) + ["Pay is below the visa threshold, so sponsorship can't be confirmed"]
