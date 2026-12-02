@@ -1,101 +1,97 @@
 {
- "generated_at": "2026-12-02T15:42:21Z",
- "run_seconds": 1301.2,
- "total": 319,
- "new_this_run": 109,
+ "generated_at": "2026-12-02T17:13:46Z",
+ "run_seconds": 361.0,
+ "total": 263,
+ "new_this_run": 11,
  "by_category": {
-  "job": 173,
-  "phd": 92,
+  "job": 172,
   "internship": 46,
-  "fellowship": 8
+  "phd": 36,
+  "fellowship": 9
  },
  "by_region": {
-  "UK": 150,
-  "US": 66,
-  "EU": 52,
-  "Unknown": 38,
-  "Asia-Pacific": 9,
+  "UK": 149,
+  "US": 65,
+  "Unknown": 25,
+  "EU": 14,
+  "Asia-Pacific": 6,
   "Other": 4
  },
  "by_field": {
-  "Data & Journalism": 176,
-  "Academia & PhDs": 99,
+  "Data & Journalism": 172,
+  "Academia & PhDs": 45,
   "Design & Product": 13,
-  "Software & AI": 11,
+  "Software & AI": 12,
   "Finance & Econ": 11,
-  "Policy & Think Tanks": 7,
+  "Policy & Think Tanks": 8,
   "Biotech & Healthcare": 2
  },
  "by_role": {
-  "Academia & PhDs": 94,
-  "Journalism": 80,
-  "Data & research": 63,
-  "Comms & policy": 60,
-  "Other": 15,
+  "Journalism": 76,
+  "Data & research": 67,
+  "Comms & policy": 59,
+  "Academia & PhDs": 38,
+  "Other": 16,
   "Tech & AI": 7
  },
  "by_badge": {
-  "Check Description": 136,
-  "Likely": 131,
-  "Verified": 52
+  "Check Description": 131,
+  "Likely": 95,
+  "Verified": 37
  },
  "by_visa_pay": {
-  "n/a": 210,
-  "unknown": 42,
+  "n/a": 155,
+  "unknown": 41,
   "below": 28,
   "lower-rate": 16,
   "meets": 12,
   "depends": 11
  },
- "strong_matches": 130,
- "remote": 19,
- "with_salary": 181,
+ "strong_matches": 128,
+ "remote": 21,
+ "with_salary": 167,
  "dropped": {
-  "job title doesn't match your profile": 9966,
-  "needs a language you don't speak": 746,
-  "weak match for your profile": 466,
-  "training-course advert, not a job": 4,
-  "advert rules out sponsorship": 747,
-  "asks for existing right to work": 19,
-  "advert not in English": 276,
+  "job title doesn't match your profile": 8524,
+  "needs a language you don't speak": 667,
+  "weak match for your profile": 339,
+  "training-course advert, not a job": 3,
+  "advert rules out sponsorship": 719,
+  "asks for existing right to work": 14,
+  "advert not in English": 329,
+  "PhD topic outside your fields": 89,
   "unpaid, or only for citizens of another country": 1,
-  "fellowship outside your fields": 3,
-  "blocked advertiser (course seller)": 113,
-  "PhD topic outside your fields": 613,
-  "self-funded or home students only": 3,
+  "fellowship outside your fields": 2,
+  "self-funded or home students only": 2,
   "link goes to a homepage, not the opening": 1,
-  "duplicate": 105,
-  "older than 30 days": 219,
-  "same opening listed twice": 53
+  "duplicate": 17,
+  "older than 30 days": 202,
+  "deadline passed": 1,
+  "same opening listed twice": 13
  },
  "dropped_languages": {
-  "German": 155,
-  "French": 144,
-  "Japanese": 118,
-  "Spanish": 64,
-  "Mandarin": 56,
-  "Korean": 46,
-  "Dutch": 35,
-  "Swedish": 28,
-  "Italian": 25,
-  "Portuguese": 24,
+  "German": 142,
+  "French": 125,
+  "Japanese": 109,
+  "Spanish": 58,
+  "Mandarin": 49,
+  "Korean": 44,
+  "Dutch": 26,
+  "Portuguese": 23,
+  "Italian": 22,
   "Arabic": 18,
-  "Chinese": 13,
-  "Polish": 11,
+  "Swedish": 17,
+  "Chinese": 11,
+  "Polish": 10,
   "Burmese": 8,
   "Russian": 7,
   "Hebrew": 6,
-  "Thai": 6,
   "Hausa": 6,
-  "Vietnamese": 4,
-  "Norwegian": 2,
-  "Welsh": 2,
+  "Thai": 4,
+  "Vietnamese": 2,
   "Cantonese": 1,
   "Czech": 1,
   "Serbian": 1,
-  "Finnish": 1,
-  "Tamil": 1,
-  "Greek": 1
+  "Norwegian": 1
  },
  "sources": [
   {
@@ -125,7 +121,7 @@
    "status": "ok",
    "count": 14,
    "error": "",
-   "ms": 24490,
+   "ms": 19577,
    "url": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true"
   },
   {
@@ -135,7 +131,7 @@
    "status": "ok",
    "count": 10,
    "error": "",
-   "ms": 28901,
+   "ms": 22658,
    "url": "https://boards-api.greenhouse.io/v1/boards/anthropic/jobs?content=true"
   },
   {
@@ -145,7 +141,7 @@
    "status": "ok",
    "count": 12,
    "error": "",
-   "ms": 30398,
+   "ms": 24459,
    "url": "https://api.ashbyhq.com/posting-api/job-board/openai?includeCompensation=true"
   },
   {
@@ -155,7 +151,7 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 14168,
+   "ms": 11290,
    "url": "https://boards-api.greenhouse.io/v1/boards/datadog/jobs?content=true"
   },
   {
@@ -165,7 +161,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 17981,
+   "ms": 14613,
    "url": "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true"
   },
   {
@@ -175,7 +171,7 @@
    "status": "ok",
    "count": 6,
    "error": "",
-   "ms": 31341,
+   "ms": 25113,
    "url": "https://boards-api.greenhouse.io/v1/boards/databricks/jobs?content=true"
   },
   {
@@ -185,7 +181,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 15923,
+   "ms": 12877,
    "url": "https://boards-api.greenhouse.io/v1/boards/mongodb/jobs?content=true"
   },
   {
@@ -195,7 +191,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 10482,
+   "ms": 8320,
    "url": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true"
   },
   {
@@ -205,7 +201,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 4830,
+   "ms": 3844,
    "url": "https://boards-api.greenhouse.io/v1/boards/twilio/jobs?content=true"
   },
   {
@@ -215,7 +211,7 @@
    "status": "ok",
    "count": 4,
    "error": "",
-   "ms": 7768,
+   "ms": 6283,
    "url": "https://boards-api.greenhouse.io/v1/boards/airbnb/jobs?content=true"
   },
   {
@@ -225,7 +221,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 1958,
+   "ms": 1651,
    "url": "https://boards-api.greenhouse.io/v1/boards/dropbox/jobs?content=true"
   },
   {
@@ -235,7 +231,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 5862,
+   "ms": 4631,
    "url": "https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true"
   },
   {
@@ -245,7 +241,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 1095,
+   "ms": 875,
    "url": "https://boards-api.greenhouse.io/v1/boards/discord/jobs?content=true"
   },
   {
@@ -255,7 +251,7 @@
    "status": "ok",
    "count": 18,
    "error": "",
-   "ms": 6078,
+   "ms": 4779,
    "url": "https://boards-api.greenhouse.io/v1/boards/pinterest/jobs?content=true"
   },
   {
@@ -265,7 +261,7 @@
    "status": "ok",
    "count": 7,
    "error": "",
-   "ms": 5431,
+   "ms": 4408,
    "url": "https://boards-api.greenhouse.io/v1/boards/lyft/jobs?content=true"
   },
   {
@@ -275,7 +271,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 3430,
+   "ms": 2725,
    "url": "https://boards-api.greenhouse.io/v1/boards/instacart/jobs?content=true"
   },
   {
@@ -285,7 +281,7 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 1963,
+   "ms": 1578,
    "url": "https://boards-api.greenhouse.io/v1/boards/duolingo/jobs?content=true"
   },
   {
@@ -295,7 +291,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 4203,
+   "ms": 3321,
    "url": "https://boards-api.greenhouse.io/v1/boards/asana/jobs?content=true"
   },
   {
@@ -303,9 +299,9 @@
    "type": "lever",
    "ok": true,
    "status": "ok",
-   "count": 2,
+   "count": 1,
    "error": "",
-   "ms": 4671,
+   "ms": 3220,
    "url": "https://api.lever.co/v0/postings/spotify?mode=json"
   },
   {
@@ -315,7 +311,7 @@
    "status": "ok",
    "count": 13,
    "error": "",
-   "ms": 36636,
+   "ms": 9669,
    "url": "https://api.lever.co/v0/postings/palantir?mode=json"
   },
   {
@@ -325,7 +321,7 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 6903,
+   "ms": 5517,
    "url": "https://api.ashbyhq.com/posting-api/job-board/notion?includeCompensation=true"
   },
   {
@@ -335,7 +331,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 972,
+   "ms": 793,
    "url": "https://api.ashbyhq.com/posting-api/job-board/linear?includeCompensation=true"
   },
   {
@@ -345,7 +341,7 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 4078,
+   "ms": 3323,
    "url": "https://api.ashbyhq.com/posting-api/job-board/cohere?includeCompensation=true"
   },
   {
@@ -355,7 +351,7 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 3435,
+   "ms": 2799,
    "url": "https://api.ashbyhq.com/posting-api/job-board/elevenlabs?includeCompensation=true"
   },
   {
@@ -365,7 +361,7 @@
    "status": "ok",
    "count": 6,
    "error": "",
-   "ms": 3120,
+   "ms": 2499,
    "url": "https://api.ashbyhq.com/posting-api/job-board/perplexity?includeCompensation=true"
   },
   {
@@ -375,7 +371,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 638,
+   "ms": 488,
    "url": "https://api.ashbyhq.com/posting-api/job-board/synthesia?includeCompensation=true"
   },
   {
@@ -385,7 +381,7 @@
    "status": "ok",
    "count": 13,
    "error": "",
-   "ms": 8656,
+   "ms": 6864,
    "url": "https://boards-api.greenhouse.io/v1/boards/coinbase/jobs?content=true"
   },
   {
@@ -395,7 +391,7 @@
    "status": "ok",
    "count": 9,
    "error": "",
-   "ms": 6912,
+   "ms": 5551,
    "url": "https://boards-api.greenhouse.io/v1/boards/robinhood/jobs?content=true"
   },
   {
@@ -405,7 +401,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 2725,
+   "ms": 2183,
    "url": "https://boards-api.greenhouse.io/v1/boards/monzo/jobs?content=true"
   },
   {
@@ -415,7 +411,7 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 9759,
+   "ms": 7877,
    "url": "https://boards-api.greenhouse.io/v1/boards/brex/jobs?content=true"
   },
   {
@@ -425,7 +421,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 7965,
+   "ms": 6007,
    "url": "https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=true"
   },
   {
@@ -435,7 +431,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 6028,
+   "ms": 4885,
    "url": "https://api.ashbyhq.com/posting-api/job-board/ramp?includeCompensation=true"
   },
   {
@@ -445,7 +441,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 4604,
+   "ms": 3698,
    "url": "https://api.ashbyhq.com/posting-api/job-board/plaid?includeCompensation=true"
   },
   {
@@ -455,7 +451,7 @@
    "status": "ok",
    "count": 10,
    "error": "",
-   "ms": 8164,
+   "ms": 7677,
    "url": "https://boards-api.greenhouse.io/v1/boards/financialtimes33/jobs?content=true"
   },
   {
@@ -465,7 +461,7 @@
    "status": "ok",
    "count": 9,
    "error": "",
-   "ms": 1008,
+   "ms": 801,
    "url": "https://boards-api.greenhouse.io/v1/boards/axios/jobs?content=true"
   },
   {
@@ -475,7 +471,7 @@
    "status": "ok",
    "count": 6,
    "error": "",
-   "ms": 797,
+   "ms": 600,
    "url": "https://boards-api.greenhouse.io/v1/boards/voxmedia/jobs?content=true"
   },
   {
@@ -485,7 +481,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 224,
+   "ms": 225,
    "url": "https://boards-api.greenhouse.io/v1/boards/buzzfeed/jobs?content=true"
   },
   {
@@ -495,7 +491,7 @@
    "status": "ok",
    "count": 8,
    "error": "",
-   "ms": 5378,
+   "ms": 4444,
    "url": "https://boards-api.greenhouse.io/v1/boards/figma/jobs?content=true"
   },
   {
@@ -505,7 +501,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 5645,
+   "ms": 4433,
    "url": "https://boards-api.greenhouse.io/v1/boards/intercom/jobs?content=true"
   },
   {
@@ -515,7 +511,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 1894,
+   "ms": 1510,
    "url": "https://api.ashbyhq.com/posting-api/job-board/benchling?includeCompensation=true"
   },
   {
@@ -525,7 +521,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 1848,
+   "ms": 1460,
    "url": "https://boards-api.greenhouse.io/v1/boards/isomorphiclabs/jobs?content=true"
   },
   {
@@ -535,7 +531,7 @@
    "status": "ok",
    "count": 4,
    "error": "",
-   "ms": 8247,
+   "ms": 6457,
    "url": "https://boards-api.greenhouse.io/v1/boards/adyen/jobs?content=true"
   },
   {
@@ -545,7 +541,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 3161,
+   "ms": 2453,
    "url": "https://api.ashbyhq.com/posting-api/job-board/faculty?includeCompensation=true"
   },
   {
@@ -555,7 +551,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 299,
+   "ms": 344,
    "url": "https://api.lever.co/v0/postings/epoch-ai?mode=json"
   },
   {
@@ -565,7 +561,7 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 524,
+   "ms": 402,
    "url": "https://boards-api.greenhouse.io/v1/boards/semafor/jobs?content=true"
   },
   {
@@ -575,7 +571,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 8142,
+   "ms": 7594,
    "url": "https://boards-api.greenhouse.io/v1/boards/theeconomistgroup/jobs?content=true"
   },
   {
@@ -585,7 +581,7 @@
    "status": "ok",
    "count": 4,
    "error": "",
-   "ms": 206,
+   "ms": 171,
    "url": "https://boards-api.greenhouse.io/v1/boards/insider/jobs?content=true"
   },
   {
@@ -595,7 +591,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 542,
+   "ms": 553,
    "url": "https://boards-api.greenhouse.io/v1/boards/propublica/jobs?content=true"
   },
   {
@@ -605,7 +601,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 798,
+   "ms": 720,
    "url": "https://boards-api.greenhouse.io/v1/boards/nesta/jobs?content=true"
   },
   {
@@ -615,7 +611,7 @@
    "status": "ok",
    "count": 6,
    "error": "",
-   "ms": 1412,
+   "ms": 1348,
    "url": "https://boards-api.greenhouse.io/v1/boards/newsweek/jobs?content=true"
   },
   {
@@ -625,7 +621,7 @@
    "status": "ok",
    "count": 17,
    "error": "",
-   "ms": 3136,
+   "ms": 2268,
    "url": "https://boards-api.greenhouse.io/v1/boards/dmgmedia/jobs?content=true"
   },
   {
@@ -635,7 +631,7 @@
    "status": "ok",
    "count": 67,
    "error": "",
-   "ms": 10505,
+   "ms": 8310,
    "url": "https://boards-api.greenhouse.io/v1/boards/hearst/jobs?content=true"
   },
   {
@@ -645,7 +641,7 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 132,
+   "ms": 98,
    "url": "https://boards-api.greenhouse.io/v1/boards/grist/jobs?content=true"
   },
   {
@@ -653,9 +649,9 @@
    "type": "greenhouse",
    "ok": true,
    "status": "ok",
-   "count": 1,
+   "count": 2,
    "error": "",
-   "ms": 1177,
+   "ms": 1102,
    "url": "https://boards-api.greenhouse.io/v1/boards/wikimedia/jobs?content=true"
   },
   {
@@ -665,7 +661,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 5645,
+   "ms": 4939,
    "url": "https://boards-api.greenhouse.io/v1/boards/mozilla/jobs?content=true"
   },
   {
@@ -675,7 +671,7 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 9026,
+   "ms": 312,
    "url": "https://api.lever.co/v0/postings/theathletic?mode=json"
   },
   {
@@ -685,7 +681,7 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 9758,
+   "ms": 9637,
    "url": "https://api.smartrecruiters.com/v1/companies/ReachPLC/postings"
   },
   {
@@ -693,9 +689,9 @@
    "type": "arbeitnow",
    "ok": true,
    "status": "ok",
-   "count": 7,
+   "count": 8,
    "error": "",
-   "ms": 30280,
+   "ms": 24486,
    "url": "https://www.arbeitnow.com/api/job-board-api?visa_sponsorship=true"
   },
   {
@@ -722,11 +718,11 @@
    "name": "Reed (UK)",
    "type": "reed",
    "ok": true,
-   "status": "ok",
-   "count": 178,
-   "error": "",
-   "ms": 169889,
-   "url": "https://www.reed.co.uk/api/1.0/search"
+   "status": "scheduled",
+   "count": 70,
+   "error": "runs every 6h; kept 70 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Arbeitnow UK (visa-sponsored jobs)",
@@ -735,16 +731,16 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 7855,
+   "ms": 6818,
    "url": "https://www.arbeitnow.co.uk/api/job-board-api?visa_sponsorship=true"
   },
   {
    "name": "Jooble (UK)",
    "type": "jooble",
    "ok": true,
-   "status": "disabled",
+   "status": "scheduled",
    "count": 0,
-   "error": "needs a free key: request one at jooble.org/api/about, then add the JOOBLE_API_KEY secret (see README)",
+   "error": "runs every 24h; kept 0 from the last run",
    "ms": 0,
    "url": ""
   },
@@ -772,90 +768,90 @@
    "name": "Remotive (remote internships)",
    "type": "remote",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 1461,
-   "url": "https://remotive.com/api/remote-jobs"
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Remote OK (remote internships)",
    "type": "remote",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 921,
-   "url": "https://remoteok.com/api"
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Jobicy (remote internships)",
    "type": "remote",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 1300,
-   "url": "https://jobicy.com/api/v2/remote-jobs"
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Working Nomads (remote internships)",
    "type": "remote",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 255,
-   "url": "https://www.workingnomads.com/api/exposed_jobs/"
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Reuters / Thomson Reuters careers (Workday)",
    "type": "workday",
-   "ok": false,
-   "status": "failed",
+   "ok": true,
+   "status": "scheduled",
    "count": 0,
-   "error": "HTTP 429: rate limited",
-   "ms": 38456,
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
    "url": ""
   },
   {
    "name": "Dow Jones / WSJ careers (Workday)",
    "type": "workday",
-   "ok": false,
-   "status": "failed",
+   "ok": true,
+   "status": "scheduled",
    "count": 0,
-   "error": "HTTP 429: rate limited",
-   "ms": 28314,
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
    "url": ""
   },
   {
    "name": "Bloomberg careers (Avature)",
    "type": "avature",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 14,
-   "error": "listed 287 postings",
-   "ms": 379901,
-   "url": "https://bloomberg.avature.net/careers/SearchJobs/"
+   "error": "runs every 12h; kept 14 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "CNN / Warner Bros. Discovery careers (Workday)",
    "type": "workday",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 16,
-   "error": "listed 172 of 643 postings",
-   "ms": 97756,
-   "url": "https://warnerbros.wd5.myworkdayjobs.com/global"
+   "error": "runs every 6h; kept 16 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "University of Nottingham studentships",
    "type": "rss",
    "ok": true,
    "status": "ok",
-   "count": 2,
+   "count": 4,
    "error": "",
-   "ms": 1499,
+   "ms": 1262,
    "url": "https://jobs.nottingham.ac.uk/RSS/rss.aspx?cat=213"
   },
   {
@@ -863,9 +859,9 @@
    "type": "rss",
    "ok": true,
    "status": "ok",
-   "count": 0,
+   "count": 1,
    "error": "",
-   "ms": 896,
+   "ms": 708,
    "url": "https://jobs.rca.ac.uk/RSS/rss.aspx?cat=359"
   },
   {
@@ -873,9 +869,9 @@
    "type": "rss",
    "ok": true,
    "status": "ok",
-   "count": 1,
+   "count": 0,
    "error": "",
-   "ms": 1358,
+   "ms": 1122,
    "url": "https://jobs.harper-adams.ac.uk/rss/rss.aspx?cat=473"
   },
   {
@@ -905,7 +901,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 691,
+   "ms": 528,
    "url": "https://jobs.leeds.ac.uk/rss/rss.aspx?cat=289"
   },
   {
@@ -915,7 +911,7 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 615,
+   "ms": 550,
    "url": "https://jobs.soton.ac.uk/rss/rss.aspx?cat=1300"
   },
   {
@@ -925,7 +921,7 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 1007,
+   "ms": 860,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=journalist"
   },
   {
@@ -935,7 +931,7 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 1096,
+   "ms": 1005,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=reporter"
   },
   {
@@ -945,7 +941,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 839,
+   "ms": 713,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=producer"
   },
   {
@@ -955,7 +951,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 277,
+   "ms": 369,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=editor"
   },
   {
@@ -965,7 +961,7 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 1102,
+   "ms": 1021,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=researcher"
   },
   {
@@ -975,7 +971,7 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 820,
+   "ms": 792,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=data"
   },
   {
@@ -985,7 +981,7 @@
    "status": "ok",
    "count": 4,
    "error": "",
-   "ms": 326,
+   "ms": 447,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=apprenticeship"
   },
   {
@@ -995,167 +991,107 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 509,
+   "ms": 543,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=trainee"
   },
   {
    "name": "Lund University vacancies (Varbi)",
    "type": "rss",
    "ok": true,
-   "status": "ok",
-   "count": 8,
-   "error": "",
-   "ms": 5006,
-   "url": "https://lu.varbi.com/what:rssfeed/"
+   "status": "scheduled",
+   "count": 7,
+   "error": "runs every 12h; kept 7 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Uppsala University vacancies (Varbi)",
    "type": "rss",
    "ok": true,
-   "status": "ok",
-   "count": 6,
-   "error": "",
-   "ms": 3340,
-   "url": "https://uu.varbi.com/what:rssfeed/"
+   "status": "scheduled",
+   "count": 5,
+   "error": "runs every 12h; kept 5 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Stockholm University vacancies (Varbi)",
    "type": "rss",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 1733,
-   "url": "https://su.varbi.com/what:rssfeed/"
-  },
-  {
-   "name": "Linköping University vacancies (Varbi)",
-   "type": "rss",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "HTTP 404: board or page not found (check the slug or URL)",
-   "ms": 758,
-   "url": "https://liu.varbi.com/what:rssfeed/"
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Umeå University vacancies (Varbi)",
    "type": "rss",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 3,
-   "error": "",
-   "ms": 2194,
-   "url": "https://umu.varbi.com/what:rssfeed/"
+   "error": "runs every 12h; kept 3 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "KTH Royal Institute of Technology vacancies (Varbi)",
    "type": "rss",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 13,
-   "error": "",
-   "ms": 2607,
-   "url": "https://kth.varbi.com/what:rssfeed/"
-  },
-  {
-   "name": "Chalmers University of Technology vacancies (Varbi)",
-   "type": "rss",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "HTTP 404: board or page not found (check the slug or URL)",
-   "ms": 730,
-   "url": "https://chalmers.varbi.com/what:rssfeed/"
-  },
-  {
-   "name": "Malmö University vacancies (Varbi)",
-   "type": "rss",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "HTTP 404: board or page not found (check the slug or URL)",
-   "ms": 723,
-   "url": "https://mau.varbi.com/what:rssfeed/"
-  },
-  {
-   "name": "Linnaeus University vacancies (Varbi)",
-   "type": "rss",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "HTTP 404: board or page not found (check the slug or URL)",
-   "ms": 719,
-   "url": "https://lnu.varbi.com/what:rssfeed/"
-  },
-  {
-   "name": "Örebro University vacancies (Varbi)",
-   "type": "rss",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "HTTP 404: board or page not found (check the slug or URL)",
-   "ms": 756,
-   "url": "https://oru.varbi.com/what:rssfeed/"
+   "error": "runs every 12h; kept 13 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Karlstad University vacancies (Varbi)",
    "type": "rss",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 4853,
-   "url": "https://kau.varbi.com/what:rssfeed/"
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Mid Sweden University vacancies (Varbi)",
    "type": "rss",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 1100,
-   "url": "https://miun.varbi.com/what:rssfeed/"
-  },
-  {
-   "name": "Södertörn University vacancies (Varbi)",
-   "type": "rss",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "HTTP 404: board or page not found (check the slug or URL)",
-   "ms": 745,
-   "url": "https://sh.varbi.com/what:rssfeed/"
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Jönköping University vacancies (Varbi)",
    "type": "rss",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 740,
-   "url": "https://ju.varbi.com/what:rssfeed/"
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Karolinska Institutet vacancies (Varbi)",
    "type": "rss",
    "ok": true,
-   "status": "ok",
-   "count": 9,
-   "error": "",
-   "ms": 3404,
-   "url": "https://ki.varbi.com/what:rssfeed/"
+   "status": "scheduled",
+   "count": 8,
+   "error": "runs every 12h; kept 8 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Journo Resources: jobs and internships",
    "type": "journoresources",
    "ok": true,
    "status": "ok",
-   "count": 9,
+   "count": 10,
    "error": "",
-   "ms": 783,
+   "ms": 527,
    "url": "https://www.journoresources.org.uk/journalism-jobs-internships/"
   },
   {
@@ -1165,7 +1101,7 @@
    "status": "ok",
    "count": 4,
    "error": "",
-   "ms": 1336,
+   "ms": 1067,
    "url": "https://www.w4mpjobs.org/SearchJobs.aspx?search=alljobs"
   },
   {
@@ -1173,9 +1109,9 @@
    "type": "page",
    "ok": true,
    "status": "ok",
-   "count": 5,
+   "count": 10,
    "error": "",
-   "ms": 2066,
+   "ms": 1230,
    "url": "https://www.jobs.ac.uk/search/media-and-communications/phd"
   },
   {
@@ -1183,9 +1119,9 @@
    "type": "page",
    "ok": true,
    "status": "ok",
-   "count": 5,
+   "count": 4,
    "error": "",
-   "ms": 1756,
+   "ms": 1629,
    "url": "https://www.jobs.ac.uk/categories/journalism"
   },
   {
@@ -1193,9 +1129,9 @@
    "type": "page",
    "ok": true,
    "status": "ok",
-   "count": 12,
+   "count": 13,
    "error": "",
-   "ms": 2020,
+   "ms": 1870,
    "url": "https://www.jobs.ac.uk/search/politics-and-government/phd"
   },
   {
@@ -1203,9 +1139,9 @@
    "type": "page",
    "ok": true,
    "status": "ok",
-   "count": 3,
+   "count": 0,
    "error": "",
-   "ms": 1466,
+   "ms": 2396,
    "url": "https://www.jobs.ac.uk/search/computer-sciences/phd"
   },
   {
@@ -1213,9 +1149,9 @@
    "type": "page",
    "ok": true,
    "status": "ok",
-   "count": 0,
+   "count": 2,
    "error": "",
-   "ms": 422,
+   "ms": 408,
    "url": "https://euraxess.ec.europa.eu/jobs/search"
   },
   {
@@ -1225,7 +1161,7 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 1296,
+   "ms": 2203,
    "url": "https://www.academictransfer.com/en/jobs/"
   },
   {
@@ -1242,214 +1178,241 @@
    "name": "Fellowships and funding (official pages)",
    "type": "programmes",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 4,
-   "error": "",
-   "ms": 37738,
-   "url": "https://github.com/wannabecoder45/globalopp-radar/blob/main/pipeline/watchlist.json"
+   "error": "runs every 24h; kept 4 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk Social Sciences PhDs",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 13,
-   "error": "",
-   "ms": 1959,
-   "url": "https://www.jobs.ac.uk/search/social-sciences-and-social-care/phd"
+   "status": "scheduled",
+   "count": 6,
+   "error": "runs every 6h; kept 6 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk Languages, Literature & Culture PhDs",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 2,
-   "error": "",
-   "ms": 2850,
-   "url": "https://www.jobs.ac.uk/search/languages-literature-and-culture/phd"
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk Law PhDs",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 13,
-   "error": "",
-   "ms": 1530,
-   "url": "https://www.jobs.ac.uk/search/law/phd"
+   "status": "scheduled",
+   "count": 7,
+   "error": "runs every 6h; kept 7 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk Information Management PhDs",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 2,
-   "error": "",
-   "ms": 2172,
-   "url": "https://www.jobs.ac.uk/search/information-management-and-librarianship/phd"
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk Business & Management PhDs",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 5,
-   "error": "",
-   "ms": 1845,
-   "url": "https://www.jobs.ac.uk/search/business-and-management-studies/phd"
+   "status": "scheduled",
+   "count": 2,
+   "error": "runs every 6h; kept 2 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk Economics PhDs",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 8,
-   "error": "",
-   "ms": 1913,
-   "url": "https://www.jobs.ac.uk/search/economics/phd"
+   "status": "scheduled",
+   "count": 2,
+   "error": "runs every 6h; kept 2 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk search: studentship artificial intelligence",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 14,
-   "error": "",
-   "ms": 1713,
-   "url": "https://www.jobs.ac.uk/search/?keywords=studentship+artificial+intelligence"
+   "status": "scheduled",
+   "count": 11,
+   "error": "runs every 6h; kept 11 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk search: studentship journalism",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 3,
-   "error": "",
-   "ms": 2007,
-   "url": "https://www.jobs.ac.uk/search/?keywords=studentship+journalism"
+   "status": "scheduled",
+   "count": 1,
+   "error": "runs every 6h; kept 1 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk search: studentship digital media",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 6,
-   "error": "",
-   "ms": 1606,
-   "url": "https://www.jobs.ac.uk/search/?keywords=studentship+digital+media"
+   "status": "scheduled",
+   "count": 1,
+   "error": "runs every 6h; kept 1 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk search: funded phd platforms",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 4,
-   "error": "",
-   "ms": 1584,
-   "url": "https://www.jobs.ac.uk/search/?keywords=funded+phd+platforms"
+   "status": "scheduled",
+   "count": 2,
+   "error": "runs every 6h; kept 2 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk search: studentship misinformation",
    "type": "page",
-   "ok": false,
-   "status": "failed",
+   "ok": true,
+   "status": "scheduled",
    "count": 0,
-   "error": "page loaded but no listings matched: the layout may have changed",
-   "ms": 1188,
-   "url": "https://www.jobs.ac.uk/search/?keywords=studentship+misinformation"
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk search: mphil studentship",
    "type": "page",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 1,
-   "error": "",
-   "ms": 1475,
-   "url": "https://www.jobs.ac.uk/search/?keywords=mphil+studentship"
+   "error": "runs every 6h; kept 1 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "jobs.ac.uk search: studentship language technology",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 5,
-   "error": "",
-   "ms": 2378,
-   "url": "https://www.jobs.ac.uk/search/?keywords=studentship+language+technology"
-  },
-  {
-   "name": "University of Oslo vacancies",
-   "type": "page",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "HTTP 501",
-   "ms": 14747,
-   "url": "https://www.uio.no/english/about/vacancies/"
-  },
-  {
-   "name": "University of Bergen vacancies",
-   "type": "page",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "HTTP 404: board or page not found (check the slug or URL)",
-   "ms": 807,
-   "url": "https://www.uib.no/en/vacancies"
+   "status": "scheduled",
+   "count": 1,
+   "error": "runs every 6h; kept 1 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "NTNU vacancies",
    "type": "page",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 7,
-   "error": "",
-   "ms": 2166,
-   "url": "https://www.ntnu.edu/vacancies"
-  },
-  {
-   "name": "University of Copenhagen PhD vacancies",
-   "type": "page",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "page loaded but no listings matched: the layout may have changed",
-   "ms": 119,
-   "url": "https://employment.ku.dk/phd/"
-  },
-  {
-   "name": "DTU vacancies",
-   "type": "page",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "page loaded but no listings matched: the layout may have changed",
-   "ms": 980,
-   "url": "https://www.dtu.dk/english/about/job-and-career/vacant-positions"
-  },
-  {
-   "name": "University of Helsinki jobs",
-   "type": "page",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "page loaded but no listings matched: the layout may have changed",
-   "ms": 859,
-   "url": "https://jobs.helsinki.fi/"
+   "error": "runs every 12h; kept 7 from the last run",
+   "ms": 0,
+   "url": ""
   },
   {
    "name": "Aalto University open positions",
    "type": "page",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 216,
-   "url": "https://www.aalto.fi/en/open-positions"
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "NordMedia network: vacant positions in media and communication (Nordic countries)",
+   "type": "wp_json",
+   "ok": true,
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Tampere University open positions",
+   "type": "page",
+   "ok": true,
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "University of Helsinki: doctoral researcher posts",
+   "type": "page",
+   "ok": true,
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "Aarhus University: PhD calls at the Faculty of Arts (media, communication, journalism)",
+   "type": "page",
+   "ok": true,
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "jobs.ac.uk search: AHRC doctoral landscape award",
+   "type": "page",
+   "ok": true,
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "jobs.ac.uk search: ESRC studentship",
+   "type": "page",
+   "ok": true,
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
+  },
+  {
+   "name": "jobs.ac.uk search: studentship media",
+   "type": "page",
+   "ok": true,
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": ""
   }
  ],
  "history": [
+  {
+   "at": "2026-12-02T17:13:46Z",
+   "seconds": 361.0,
+   "total": 263,
+   "new": 11,
+   "failed_sources": 0
+  },
   {
    "at": "2026-12-02T15:42:21Z",
    "seconds": 1301.2,
