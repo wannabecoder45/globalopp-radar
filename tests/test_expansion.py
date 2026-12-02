@@ -17,3 +17,14 @@ def test_structured_relevant_only():
 def test_career_link_discovery():
     soup = BeautifulSoup('<a href="/vacancies">Current vacancies</a><a href="https://external.example.com/jobs">Jobs</a><a href="/students">Student careers</a>',"html.parser")
     assert expansion.career_links(soup,"https://test.example.edu/","https://test.example.edu/") == ["https://test.example.edu/vacancies"]
+
+
+def test_discovery_budget_is_large_but_bounded():
+    assert expansion.TARGET >= 1000
+    assert expansion.PAGE_BUDGET >= 50
+    assert 100 <= expansion.PROBE_BUDGET <= 200
+    assert 1 <= expansion.PROBE_WORKERS <= 12
+
+def test_generic_doctoral_title_is_discovered_for_further_screening():
+    soup = BeautifulSoup('<script type="application/ld+json">{"@type":"JobPosting","title":"Doctoral researcher","url":"https://test.example.edu/jobs/doctoral","description":"Computational journalism"}</script>',"html.parser")
+    assert len(expansion.parse_structured(soup,"https://test.example.edu/jobs","https://test.example.edu","GB","Test University")) == 1

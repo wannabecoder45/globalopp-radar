@@ -4,6 +4,8 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
+import requests
 from urllib.parse import urlparse, urljoin
 from urllib.robotparser import RobotFileParser
 from bs4 import BeautifulSoup
@@ -14,11 +16,15 @@ COUNTRIES = [("GB", 16), ("DE", 22), ("NL", 10), ("BE", 8), ("IE", 5), ("DK", 5)
              ("SE", 6), ("NO", 5), ("FI", 5), ("AT", 5), ("CH", 5), ("FR", 12),
              ("CA", 14), ("US", 26), ("AU", 9), ("NZ", 4)]
 TARGET = 1500
-PAGE_BUDGET = 4
-PROBE_BUDGET = 24
+PAGE_BUDGET = 80
+PROBE_BUDGET = 144
+DISCOVERY_SECONDS = 180
+PROBE_SECONDS = 220
+PROBE_WORKERS = 12
+QUERY_VERSION = 2
 COUNTRY_SET = {c for c, _ in COUNTRIES}
 CAREER_RX = re.compile(r"\b(?:careers?|job vacancies|vacancies|jobs|work (?:with|for|at) us|employment|stellenangebote|karriere|vacatures|ledige stillinger|offres d'emploi|recrutement)\b", re.I)
-MATCH_RX = re.compile(r"\b(?:journalis\w*|newsroom|news media|political communication|misinformation|disinformation|algorithmic (?:accountability|governance|transparency)|platform (?:governance|accountability|transparency)|(?:AI|artificial intelligence) (?:transparency|governance|accountability|policy)|computational social science|digital (?:media|democracy)|media studies|data visuali[sz]ation|fact.checking|OSINT|policy analyst|research assistant|editorial)\b", re.I)
+MATCH_RX = re.compile(r"\b(?:journalis\w*|newsroom|news media|political communication|misinformation|disinformation|algorithmic (?:accountability|governance|transparency)|platform (?:governance|accountability|transparency)|(?:AI|artificial intelligence) (?:transparency|governance|accountability|policy)|computational social science|digital (?:media|democracy)|media studies|data visuali[sz]ation|fact.checking|OSINT|policy analyst|research assistant|editorial|doctoral|phd|studentship|doktorand\w*|promovend\w*)\b", re.I)
 
 def read(path, default):
     try:
@@ -153,13 +159,15 @@ def discover(data, get, session, health, now, now_iso):
     file = data / "institutions.json"
     old = read(file, {})
     records = {domain(x.get("website", "")): x for x in old.get("institutions", []) if domain(x.get("website", ""))}
-    cursor = int(old.get("cursor", 0))
-    queries = [(cc, page) for cc, pages in COUNTRIES for page in range(1, pages + 1)]
+    cursor = int(old.get("cursor", 0)) if old.get("query_version") == QUERY_VERSION else 0
+    # Alternate countries so that a large UK or US directory cannot starve EU coverage.
+    queries = [(cc, page) for page in range(1, max(n for _, n in COUNTRIES) + 1) for cc, n in COUNTRIES if page <= n]
     base = "https://api.ror.org/v2/organizations"
     added = 0
+    discovery_started = time.monotonic()
     try:
-        for _ in range(PAGE_BUDGET):
-            if len(records) >= TARGET or cursor >= len(queries):
+        for _ in range(PAGE_BUDGET if len(records) < 1000 else 12):
+            if len(records) >= TARGET or cursor >= len(queries) or time.monotonic() - discovery_started > DISCOVERY_SECONDS:
                 break
             cc, page = queries[cursor]
             res = get(base, tries=1, params={"query": "university", "filter": "types:education,locations.geonames_details.country_code:" + cc, "page": page}).json()
@@ -172,70 +180,84 @@ def discover(data, get, session, health, now, now_iso):
         health("ROR institution discovery", "directory", True, added, url=base)
     except Exception as e:
         health("ROR institution discovery", "directory", False, 0, e, url=base)
-    # Prioritise newly discovered institutions, then pages whose careers links have not been checked.
-    cutoff = (now - dt.timedelta(days=14)).isoformat()[:10]
+    # Prioritise unfinished career discovery, then unchecked sites; refresh established sources regularly.
+    cutoff = (now - dt.timedelta(days=7)).isoformat()[:10]
     due = [x for x in records.values() if not x.get("checked_at") or x.get("checked_at", "")[:10] < cutoff
-           or x.get("status") in ("career found", "redirect pending")]
+           or x.get("status") in ("career found", "redirect pending")
+           or (x.get("status") == "posting source" and x.get("checked_at", "")[:10] < now_iso[:10])]
     due.sort(key=lambda x: (0 if x.get("status") in ("career found", "redirect pending") else 1 if not x.get("checked_at") else 2,
                             x.get("checked_at", ""), x.get("attempts", 0)))
-    robots = {}
     started = time.monotonic()
+    def probe(item):
+        if time.monotonic() - started > PROBE_SECONDS:
+            return 0, []
+        with requests.Session() as local_session:
+            local_session.headers.update(session.headers)
+            return probe_one(item, local_session)
+
+    def probe_one(item, session):
+        robots = {}
+        postings = []
+        for item in [item]:
+            site = item["website"]
+            url = item.get("careers_url") or item.get("probe_url") or site
+            item["attempts"] = item.get("attempts", 0) + 1
+            item["checked_at"] = now_iso
+            try:
+                soup, final = crawl_html(session, url, site, robots)
+                if soup is None:
+                    if item["attempts"] > 3 and not item.get("posting_count"):
+                        item["status"] = "manual review: redirect chain"
+                    else:
+                        if item.get("careers_url"):
+                            item["careers_url"] = final
+                        else:
+                            item["probe_url"] = final
+                        item["status"] = "redirect pending"
+                    continue
+                if not item.get("careers_url"):
+                    links = career_links(soup, final, site)
+                    if links:
+                        item["careers_url"] = links[0]
+                        item["status"] = "career found"
+                    else:
+                        item["status"] = "manual review: no careers link"
+                    continue
+                jobs = parse_structured(soup, final, site, item["country"], item["name"])
+                # Inspect at most two highly relevant advert links per institution within the time budget.
+                if not jobs:
+                    checked = set()
+                    for a in soup.find_all("a", href=True):
+                        label = a.get_text(" ", strip=True)
+                        href = urljoin(final, a["href"]).split("#")[0]
+                        if (not MATCH_RX.search(label) or not related(href, site) or href == final or href in checked
+                            or len(label) > 180 or time.monotonic() - started > PROBE_SECONDS):
+                            continue
+                        checked.add(href)
+                        try:
+                            detail, resolved = crawl_html(session, href, site, robots)
+                            if detail is not None:
+                                jobs.extend(parse_structured(detail, resolved, site, item["country"], item["name"]))
+                        except Exception:
+                            pass
+                        if len(checked) >= 2:
+                            break
+                item["posting_count"] = len(jobs)
+                item["status"] = "posting source" if jobs else "career page checked: no matching structured ads"
+                postings.extend(jobs)
+            except Exception as e:
+                item["status"] = "manual review: access or format"
+                item["note"] = str(e)[:100]
+        return 1, postings
+
+    # One independent session per domain; no parallel requests to the same institution.
     postings = []
     probes = 0
-    for item in due[:PROBE_BUDGET]:
-        if time.monotonic() - started > 100:
-            break
-        site = item["website"]
-        url = item.get("careers_url") or item.get("probe_url") or site
-        item["attempts"] = item.get("attempts", 0) + 1
-        item["checked_at"] = now_iso
-        probes += 1
-        try:
-            soup, final = crawl_html(session, url, site, robots)
-            if soup is None:
-                if item["attempts"] > 3 and not item.get("posting_count"):
-                    item["status"] = "manual review: redirect chain"
-                else:
-                    if item.get("careers_url"):
-                        item["careers_url"] = final
-                    else:
-                        item["probe_url"] = final
-                    item["status"] = "redirect pending"
-                continue
-            if not item.get("careers_url"):
-                links = career_links(soup, final, site)
-                if links:
-                    item["careers_url"] = links[0]
-                    item["status"] = "career found"
-                else:
-                    item["status"] = "manual review: no careers link"
-                continue
-            jobs = parse_structured(soup, final, site, item["country"], item["name"])
-            # Inspect at most two highly relevant advert links per institution within the time budget.
-            if not jobs:
-                checked = set()
-                for a in soup.find_all("a", href=True):
-                    label = a.get_text(" ", strip=True)
-                    href = urljoin(final, a["href"]).split("#")[0]
-                    if (not MATCH_RX.search(label) or not related(href, site) or href == final or href in checked
-                        or len(label) > 180 or time.monotonic() - started > 100):
-                        continue
-                    checked.add(href)
-                    try:
-                        detail, resolved = crawl_html(session, href, site, robots)
-                        if detail is not None:
-                            jobs.extend(parse_structured(detail, resolved, site, item["country"], item["name"]))
-                    except Exception:
-                        pass
-                    if len(checked) >= 2:
-                        break
-            item["posting_count"] = len(jobs)
-            item["status"] = "posting source" if jobs else "career page checked: no matching structured ads"
+    with ThreadPoolExecutor(max_workers=PROBE_WORKERS) as pool:
+        for checked, jobs in pool.map(probe, due[:PROBE_BUDGET]):
+            probes += checked
             postings.extend(jobs)
-        except Exception as e:
-            item["status"] = "manual review: access or format"
-            item["note"] = str(e)[:100]
-    summary = {"generated_at": now_iso, "target": TARGET, "cursor": cursor, "query_pages": len(queries),
+    summary = {"generated_at": now_iso, "target": TARGET, "query_version": QUERY_VERSION, "cursor": cursor, "query_pages": len(queries),
                "institutions": list(records.values()), "discovered": len(records),
                "checked": sum(bool(x.get("checked_at")) for x in records.values()),
                "career_pages": sum(bool(x.get("careers_url")) for x in records.values()),

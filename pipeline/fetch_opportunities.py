@@ -127,9 +127,11 @@ def robots_ok(url):
         rp = urllib.robotparser.RobotFileParser()
         try:
             r = S.get(base + "/robots.txt", timeout=15)
+            if r.status_code not in (200, 404):
+                return False
             rp.parse(r.text.splitlines() if r.status_code == 200 else [])
         except requests.RequestException:
-            rp.parse([])
+            return False
         _robots[base] = rp
     return _robots[base].can_fetch(S.headers["User-Agent"], url)
 
@@ -542,8 +544,8 @@ def extract_deadline(text):
     m = re.search(r"(?:closing date|application deadline|applications (?:should be received|must be submitted) no later than|closes)\s*[:–-]?\s*(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\s+(20\d{2})", text, re.I)
     if m:
         return iso(" ".join(m.groups()))[:10]
-    m = re.search(r"(?:closes|closing date|application deadline)\s*[:–-]?\s*(\d{1,2}/\d{1,2}/20\d{2})", text, re.I)
-    return iso(m.group(1))[:10] if m else ""
+    m = re.search(r"(?:closes|closing date|application deadline|closing on|deadline)\s*[:–-]?\s*(20\d{2}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/20\d{2}|[A-Za-z]{3,9}\s+\d{1,2},?\s+20\d{2}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\s+20\d{2})", text, re.I)
+    return iso(re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", m.group(1)))[:10] if m else ""
 
 
 def fetch_page(src):
@@ -576,12 +578,15 @@ def fetch_page(src):
             org = one_line(m.group(1), 100)
         if SET.get("personal_targeting") and not targeting.candidate_title(title, org or src.get("org", "")):
             continue
-        if SET.get("personal_targeting") and src.get("enrich") and len(out) < 8:
+        if SET.get("personal_targeting") and src.get("enrich") and len(out) < int(src.get("detail_limit", 8)):
             try:
                 ctx = page_body(href)
             except Exception:
                 pass
-        out.append(new_item(src, title, href, org=org or src.get("org", ""), text=ctx, location=src.get("location", ""), deadline=extract_deadline(ctx)))
+        location = src.get("location", "")
+        match = re.search(r"(?:job location|location|based in)\s*[:–-]\s*([^\n]{2,100})", ctx, re.I)
+        if match: location = match.group(1).strip()
+        out.append(new_item(src, title, href, org=org or src.get("org", ""), text=ctx, location=location, deadline=extract_deadline(ctx)))
     if not out:
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
     return url, out
@@ -632,7 +637,48 @@ def fetch_smartrecruiters(src):
     return base, out
 
 
-FETCHERS = {"pinpoint": fetch_pinpoint, "himalayas": fetch_himalayas, "jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+
+def fetch_workday(src):
+    """Public external Workday job board; bounded search and detail requests."""
+    root = src["base"].rstrip("/")
+    site = src["site"]
+    tenant = src["slug"]
+    endpoint = root + "/wday/cxs/" + tenant + "/" + site
+    board = root + "/" + site
+    if not robots_ok(board) or not robots_ok(endpoint + "/jobs"):
+        raise RuntimeError("robots.txt disallows public Workday board or endpoint")
+    out, seen = [], set()
+    for term in src.get("terms", ["journalist", "editorial", "news", "internship"]):
+        for offset in (0, 20):
+            payload = {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": term}
+            rows = polite_post(endpoint + "/jobs", tries=1, json=payload).json().get("jobPostings", [])
+            for row in rows:
+                path = row.get("externalPath") or ""
+                title = row.get("title") or ""
+                if not path.startswith("/job/") or path in seen or not targeting.candidate_title(title, src["org"]):
+                    continue
+                seen.add(path)
+                detail_url = endpoint + path
+                if not robots_ok(detail_url):
+                    continue
+                try:
+                    info = polite_get(detail_url, tries=1).json().get("jobPostingInfo", {})
+                except requests.RequestException:
+                    continue
+                if not info.get("jobDescription"):
+                    continue
+                link = board + path
+                out.append(new_item(src, title, link, location=info.get("location") or row.get("locationsText") or "",
+                                    text=text_of(info["jobDescription"]), job_types=info.get("timeType") or "",
+                                    posted=info.get("startDate") or "", deadline=iso(info.get("endDate"))[:10]))
+                if len(out) >= 30:
+                    return board, out
+            if len(rows) < 20:
+                break
+    return board, out
+
+
+FETCHERS = {"workday": fetch_workday, "pinpoint": fetch_pinpoint, "himalayas": fetch_himalayas, "jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "rss": fetch_feed, "page": fetch_page}
 
@@ -857,7 +903,7 @@ def run():
         when = it.get("posted_at") or it.get("first_seen_at") or NOW_ISO
         # Current authoritative ATS boards list open jobs even if first posted more than a month ago.
         # Never extend the life of a stale listing solely because it had an old verification.
-        active_board = SET.get("personal_targeting") and it.get("last_verified_at") == NOW_ISO and it.get("source_key", "").split("-")[0] in {"greenhouse","lever","ashby","smartrecruiters","pinpoint"}
+        active_board = SET.get("personal_targeting") and it.get("last_verified_at") == NOW_ISO and it.get("source_key", "").split("-")[0] in {"greenhouse","lever","ashby","smartrecruiters","pinpoint","workday"}
         if when < cutoff and not active_board:
             dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
         elif it.get("deadline") and it["deadline"] < today:

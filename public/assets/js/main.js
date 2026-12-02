@@ -44,7 +44,9 @@ function live() {
   if (s) {
     const src = (s.sources || []).filter((x) => x.status !== "off");
     const failed = src.filter((x) => !x.ok).length, needKey = src.filter((x) => x.status === "disabled").length;
-    $("#footStats").textContent = `${src.length - failed - needKey} of ${src.length} sources working on the last run` +
+    const checked = src.filter(x => x.ok && x.status === "ok" && !["directory","register","research"].includes(x.type)).length;
+    const scheduled = src.filter(x => x.status === "scheduled").length;
+    $("#footStats").textContent = `${checked} vacancy feeds checked successfully · ${scheduled} scheduled later` +
       (failed ? ` · ${failed} failed` : "") + (needKey ? ` · ${needKey} need a free key` : "") + ` · ${s.new_this_run} new`;
   }
 }
@@ -58,7 +60,7 @@ function openHealth() {
     .sort((a, b) => (H_ORDER[a.st] ?? 9) - (H_ORDER[b.st] ?? 9) || a.name.localeCompare(b.name));
   $("#healthSum").textContent = `Last run ${ago(s.generated_at)}, took ${s.run_seconds}s: ${s.total.toLocaleString("en-GB")} listings, ${s.new_this_run} new. Failed sources keep their earlier listings until they recover.`;
   $("#healthList").innerHTML = src.map((x) => `<div class="hrow ${esc(x.st)}"><span class="hdot" aria-hidden="true"></span><div><b>${esc(x.name)}</b>` +
-    `<small>${esc(x.type)} · ${esc(H_LABEL[x.st] || x.st)}${x.st === "ok" || x.st === "scheduled" ? ` · ${x.count.toLocaleString("en-GB")} ${x.type === "register" ? "organisations" : x.count === 1 ? "listing" : "listings"}` : ""}</small>` +
+    `<small>${esc(x.type)} · ${esc(H_LABEL[x.st] || x.st)}${x.st === "ok" || x.st === "scheduled" ? ` · ${x.count.toLocaleString("en-GB")} ${x.type === "register" ? "organisations" : x.type === "directory" ? "directory records / checks" : x.type === "research" ? "research leads" : x.count === 1 ? "matching listing" : "matching listings"}` : ""}</small>` +
     `${x.error ? `<p>${esc(x.error)}</p>` : ""}</div></div>`).join("");
   $("#health").showModal();
 }
