@@ -57,6 +57,7 @@ T0 = time.time()
 S = requests.Session()
 S.headers.update({"User-Agent": CFG.get("user_agent", "GlobalOppRadar/1.0"), "Accept": "application/json, text/html;q=0.9, */*;q=0.5"})
 HEALTH = []
+LANG_DROPS = {}         # language -> listings dropped because they need it
 _last_hit = {}
 
 
@@ -446,24 +447,27 @@ def fetch_jsearch(src):
         raise NotConfigured("needs a free key: subscribe to JSearch's free plan on RapidAPI, then add the RAPIDAPI_KEY secret (see README)")
     host = "jsearch.p.rapidapi.com"
     per = {"year": "a year", "month": "a month", "week": "a week", "day": "a day", "hour": "an hour"}
-    out, errors = [], 0
+    out, errors, first_error = [], 0, ""
     # two sets of searches on alternate days: twice the coverage for the same monthly quota
     queries = src.get("queries_alt") if src.get("queries_alt") and NOW.toordinal() % 2 else src["queries"]
     for q in queries:
         q = q if isinstance(q, dict) else {"q": q}
-        params = {"query": q["q"], "page": 1, "num_pages": 1, "date_posted": "week", "country": q.get("country", src.get("country", "gb"))}
+        params = {"query": q["q"], "num_pages": 1, "date_posted": "week", "country": q.get("country", src.get("country", "gb"))}
         if q.get("remote"):
-            params["remote_jobs_only"] = "true"
+            params["work_from_home"] = "true"
         if q.get("types"):
             params["employment_types"] = q["types"]
         try:
-            r = polite_get(f"https://{host}/search", params=params, headers={"X-RapidAPI-Key": key, "X-RapidAPI-Host": host})
+            # JSearch v5: GET /search-v2 (the old /search endpoint no longer answers)
+            r = polite_get(f"https://{host}/search-v2", params=params, headers={"X-RapidAPI-Key": key, "X-RapidAPI-Host": host})
             data = r.json().get("data") or []
             rows = data.get("jobs", []) if isinstance(data, dict) else data
         except requests.exceptions.ProxyError:
             raise
-        except Exception:
+        except Exception as e:
             errors += 1
+            resp = getattr(e, "response", None)
+            first_error = first_error or (f"HTTP {resp.status_code}: {one_line(resp.text, 120)}" if resp is not None else str(e)[:160])
             continue
         for j in rows:
             if not isinstance(j, dict):
@@ -479,7 +483,7 @@ def fetch_jsearch(src):
                                 location=loc, text=j.get("job_description", ""), posted=j.get("job_posted_at_datetime_utc") or j.get("job_posted_at_timestamp"),
                                 salary=sal, team=j.get("job_publisher", ""), default_country=cc))
     if errors == len(queries):
-        raise RuntimeError("every JSearch request failed (check the key or the monthly quota)")
+        raise RuntimeError(f"every JSearch request failed ({first_error})")
     return f"https://{host}/search", out
 
 
@@ -663,9 +667,9 @@ MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec"
 DATE_PAT = rf"(?P<date>\d{{1,2}}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:{MONTHS})[a-z]*\.?,?\s+\d{{4}}|(?:{MONTHS})[a-z]*\.?\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+\d{{4}})"
 DEADLINE_RX = re.compile(rf"(deadline|closing date|applications? (close|closes|are due|must be (received|submitted))|apply by|"
                          rf"submit[^.]{{0,40}}? by|due by|closes on|until)[^.\n]{{0,60}}?{DATE_PAT}", re.I)
-OPENS_RX = re.compile(rf"(applications?|the call|call for applications|nominations?|registration|the (programme|program|fellowship|scheme)|"
+OPENS_RX = re.compile(rf"(applications?|the call|call for applications|nominations?|registration|they|it|the (programme|program|fellowship|scheme)|"
                       rf"(next|new|\d{{4}}) (round|intake|cohort|call|cycle))[^.\n]{{0,30}}?"
-                      rf"(will |are expected to |is expected to )?(re-?open|open|launch)s?( on| in| from| around| by)?\s+"
+                      rf"(will |are expected to |is expected to )?(re-?open|open|launch)s?( again)?( on| in| from| around| by)?\s+"
                       rf"(?P<when>(?:early |mid-?|late )?(?:\d{{1,2}}\s+)?(?:{MONTHS})[a-z]*(?:\s+\d{{1,2}}(?:st|nd|rd|th)?)?,?(?:\s+\d{{4}})?)", re.I)
 
 
@@ -847,16 +851,28 @@ def fetch_workday(src):
     uses. Every posting is listed; the full advert is read for roles whose title fits the profile."""
     host, tenant, site = src["host"], src["tenant"], src["site"]
     api = f"https://{host}/wday/cxs/{tenant}/{site}"
-    rows, offset, total = [], 0, None
-    while offset < src.get("max_jobs", 2500):
-        data = polite_post(f"{api}/jobs", json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": src.get("search", "")}).json()
-        if total is None:
-            total = data.get("total") or 0          # Workday only reports the total on the first page
-        page = data.get("jobPostings") or []
-        rows += page
-        offset += 20
-        if not page or offset >= total:
-            break
+    hdrs = {"Accept": "application/json", "Content-Type": "application/json", "Accept-Language": "en-GB,en;q=0.8"}
+    try:
+        polite_get(f"https://{host}/{site}")          # the careers page sets the session cookies the JSON API expects
+    except requests.exceptions.ProxyError:
+        raise
+    except Exception:
+        pass
+    rows, seen_paths, total = [], set(), 0
+    for search in src.get("searches", [src.get("search", "")]):     # big employers: one search per keyword
+        offset, found = 0, None
+        while offset < src.get("max_jobs", 2500):
+            data = polite_post(f"{api}/jobs", headers=hdrs,
+                               json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": search}).json()
+            if found is None:
+                found = data.get("total") or 0       # Workday only reports the total on the first page
+                total += found
+            page = data.get("jobPostings") or []
+            rows += [p for p in page if p.get("externalPath") not in seen_paths]
+            seen_paths.update(p.get("externalPath") for p in page)
+            offset += 20
+            if not page or offset >= found:
+                break
     out, budget = [], src.get("detail_limit", 120)
     for p in rows:
         title, path = p.get("title") or "", p.get("externalPath") or ""
@@ -868,7 +884,7 @@ def fetch_workday(src):
         if budget > 0 and worth_reading(title):
             budget -= 1
             try:
-                info = polite_get(f"{api}{path}").json().get("jobPostingInfo") or {}
+                info = polite_get(f"{api}{path}", headers=hdrs).json().get("jobPostingInfo") or {}
                 it["text"] = text_of(info.get("jobDescription") or "")
                 it["location"] = one_line(info.get("location") or it["location"], 120) + (" (Remote)" if "remote" in str(info.get("remoteType") or "").lower() else "")
             except requests.exceptions.ProxyError:
@@ -878,6 +894,7 @@ def fetch_workday(src):
         out.append(it)
     if total and not out:
         raise RuntimeError("the site reported jobs but none could be read")
+    src["_diag"] = f"listed {len(rows)} of {total} postings"
     return f"https://{host}/{site}", out
 
 
@@ -918,6 +935,7 @@ def fetch_avature(src):
                 pass
     if not out:
         raise RuntimeError("search pages loaded but no jobs were found: the layout may have changed")
+    src["_diag"] = f"listed {len(out)} postings"
     return f"{base}/SearchJobs/", out
 
 
@@ -1030,6 +1048,10 @@ def normalise(item, src, registers):
     item["fit"], item["fit_terms"], title_hit = PROFILE.match(item)
     keep, why = PROFILE.relevant(item, item["fit"], title_hit)
     if not keep:
+        if why == "needs a language you don't speak":
+            for lang in item.get("langs") or []:
+                if lang.lower() not in PROFILE.lang_ok:
+                    LANG_DROPS[lang] = LANG_DROPS.get(lang, 0) + 1
         return False, why
     item["hours"] = PROFILE.hours_check(item)
     item["id"] = make_id(item["url"] or "", item["title"], item["org"])
@@ -1096,7 +1118,7 @@ def run():
                     continue
                 fresh.append(it)
                 kept_here += 1
-            health(src["name"], src["kind"], True, kept_here, ms=int((time.time() - t) * 1000), url=url)
+            health(src["name"], src["kind"], True, kept_here, src.pop("_diag", ""), ms=int((time.time() - t) * 1000), url=url)
         except NotConfigured as e:     # optional source without a key
             health(src["name"], src["kind"], True, 0, str(e), status="disabled")
         except requests.exceptions.ProxyError as e:
@@ -1369,7 +1391,7 @@ def write_outputs(items, new_count, dropped):
         "by_visa_pay": count(lambda i: (i.get("visa_pay") or {}).get("status")),
         "strong_matches": sum(1 for i in items if (i.get("fit") or 0) >= 60),
         "remote": sum(1 for it in items if it.get("remote")), "with_salary": sum(1 for it in items if it.get("salary")),
-        "dropped": dropped, "sources": HEALTH, "history": ([run] + prev_stats.get("history", []))[:48],
+        "dropped": dropped, "dropped_languages": dict(sorted(LANG_DROPS.items(), key=lambda x: -x[1])), "sources": HEALTH, "history": ([run] + prev_stats.get("history", []))[:48],
     }
     (DATA / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1))
 

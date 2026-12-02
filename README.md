@@ -72,7 +72,9 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 
 **Remote / WFH internships.** Remotive, Remote OK, Jobicy and Working Nomads (free public feeds, credited and linked back) are searched for internships, traineeships and fellowships; roles limited to other countries ("USA only", "LATAM") are dropped, and Reed, JSearch and the employer boards add remote internships too. They have their own tab on the radar.
 
-**Company career sites.** Employers that don't use the common job boards are read from their own careers sites: Reuters (Thomson Reuters, Workday) for the Reuters News Internship Programme and newsroom jobs, Dow Jones/WSJ (Workday) and Bloomberg (Avature) for its Summer News Internships. Add another Workday employer under `sites` with the host, tenant and site from its careers address. LinkedIn and Indeed aren't scraped (both forbid it); their listings arrive through Google for Jobs (JSearch).
+**Company career sites.** Employers that don't use the common job boards are read from their own careers sites: Reuters (Thomson Reuters, Workday) for the Reuters News Internship Programme and newsroom jobs, Dow Jones/WSJ (Workday) and Bloomberg (Avature) for its Summer News Internships. CNN (Warner Bros. Discovery, Workday) adds the CNN London internships. Add another Workday employer under `sites` with the host, tenant and site from its careers address. LinkedIn and Indeed aren't scraped (both forbid it); their listings arrive through Google for Jobs (JSearch).
+
+**Salaried PhDs in Europe.** Swedish universities post doctoral positions on Varbi; the radar reads the RSS feed of 15 of them (Lund, Uppsala, Stockholm, Linköping, Umeå, KTH, Chalmers, Malmö, Linnaeus, Örebro, Karlstad, Mid Sweden, Södertörn, Jönköping, Karolinska). Swedish doctoral students are employees with a salary, so a post that describes the employment or pay scale counts as funding confirmed.
 
 **Work hours (Student visa).** Internships and part-time roles are checked against the 20-hours-a-week term-time limit: stated hours, "3 days a week", full-time or part-time. Settings are in `profile.json` under `student_visa`.
 
