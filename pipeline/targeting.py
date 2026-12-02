@@ -2,7 +2,7 @@
 import datetime as dt
 import re
 
-VERSION = "personal-v4"
+VERSION = "personal-v5"
 COURSE_END = dt.date(2027, 9, 30)  # conservative planning boundary; confirm official completion
 PRIORITY = re.compile(r"\b(reuters|bloomberg|financial times|bbc|cnn|warner bros|guardian|economist|bellingcat|dow jones|associated press|politico|icij|occrp|semafor|axios|financial news|channel 4|sky news|thomson reuters)\b", re.I)
 ROLE = re.compile(r"\b(journalis\w*|reporter|correspondent|newsroom|news desk|news editor|newsletter editor|markets editor|business editor|editorial|digital (?:news|video|content) producer|news producer|video journalist|data visuali[sz]ation|graphics (?:editor|journalist|reporter|producer)|fact[- ]check\w*|osint|open[- ]source investigat\w*|investigative (?:reporter|researcher|journalist)|news (?:intern|trainee|programming|production)|(?:research|policy|data|economic|intelligence|media|audience|financial) analyst|research assistant|research associate|policy researcher|media researcher|communications (?:officer|assistant|intern|trainee)|(?:ai|technology|tech|digital|platform) policy|news engineering)\b", re.I)
@@ -119,19 +119,27 @@ def assess(item, now=None):
     max_hours = max(hours) if hours else None
     neg = bool(NEG_SP.search(text))
     positive = bool(SP_YES.search(desc)) and bool(re.search(r"\b(?:visa|immigration|work permit|skilled worker|h-?1b|certificate of sponsorship)\b", desc, re.I)) and not neg
-    sponsorship = "Confirmed" if positive else "No" if neg else "Unclear"
+    feed_evidence = item.get("visa_feed") is True and not neg
+    licensed = bool(item.get("on_register")) and not neg
+    sponsorship = "No" if neg else "Confirmed" if positive else "Employer marked" if feed_evidence else "Licensed employer" if licensed else "Unclear"
     future = bool(start and start > COURSE_END)
     uk = cc == "GB"
     full = bool(FULL_TIME.search(title + "\n" + kind)) or bool(FULL_TIME.search(desc) and not PART_TIME.search(desc) and max_hours is None)
-    if max_hours is not None and max_hours > 20 and not future:
-        return False, "hours exceed 20 before course completion"
-    if not future and full:
-        return False, "full-time before or without confirmed post-course start"
-    if not uk and not future:
+    # Current Student permission and future career relevance are separate.
+    incompatible = not future and (not uk or full or (max_hours is not None and max_hours > 20))
+    sponsor_lead = cat == "job" and sponsorship in ("Confirmed", "Employer marked", "Licensed employer")
+    if incompatible and not sponsor_lead:
+        if max_hours is not None and max_hours > 20 and not future:
+            return False, "hours exceed 20 before course completion"
+        if not future and full:
+            return False, "full-time before or without confirmed post-course start"
         return False, "overseas work before confirmed post-course start"
-    if not uk and (not positive or neg):
-        return False, "overseas role lacks explicit sponsorship"
-    if future and uk:
+    if not uk and not sponsor_lead and not (cat == "internship" and future and positive):
+        return False, "overseas role lacks sponsorship evidence"
+    if incompatible and sponsor_lead:
+        status, label = "career", "Career lead • not eligible now"
+        why = "Current hours or location are incompatible with the MSc schedule/work permission. Use this as a future employer lead; the present vacancy may close before graduation."
+    elif future and uk:
         status, label = "review", "Post-MSc start • work permission pending"
         why = "Start is after September 2027. Graduate or other work permission must be secured; not yet granted."
         if neg: why += " Employer does not sponsor; check future work-rights requirements."
@@ -145,14 +153,15 @@ def assess(item, now=None):
         item["visa_pay"] = {"status": "n/a", "label": "", "rule": ""}
     else:
         status, label = "review", "Post-MSc • sponsorship stated"
-        why = "Employer explicitly offers sponsorship and start is after the course. Confirm visa route, salary and eligibility."
-    if not uk and (item.get("visa_pay") or {}).get("status") == "below":
-        return False, "advertised pay below tracked visa threshold"
+        why = "Start is after the course. Confirm role-level sponsorship, visa route, salary and eligibility."
+    if sponsor_lead and status != "ready" and (item.get("visa_pay") or {}).get("status") == "below":
+        status, label = "career", "Career lead • pay barrier"
+        why += " Advertised pay is below the tracked visa threshold; do not treat as an eligible sponsored role."
     fit = min(99, 74 + (12 if editorial else 0) + (8 if priority else 0) + (5 if cat == "internship" else 0) + (3 if TOPIC.search(text) else 0))
     terms = [m.group(0) for m in (ROLE.search(title), TOPIC.search(text), ADJACENT.search(text)) if m]
     item.update(target_status=status, target_label=label, target_reason=why, sponsorship_status=sponsorship, funding_status="Not applicable",
-                badge="Verified" if positive else "Check Description", signals=["Advert explicitly offers sponsorship" if positive else "Advert rules out sponsorship" if neg else "No explicit sponsorship offer verified"],
+                badge="Verified" if positive else "Likely" if (feed_evidence or licensed) else "Check Description", signals=["Advert explicitly offers sponsorship" if positive else "Advert rules out sponsorship" if neg else "Employer marked sponsorship in job feed; verify advert" if feed_evidence else "Employer is licensed; sponsorship for this role is not confirmed" if licensed else "No explicit sponsorship offer verified"],
                 clauses=[s for s in (evidence(text, SP_YES if positive else NEG_SP if neg else SP_MAY), evidence(text, HOURS), evidence(text, DATES)) if s],
                 fit=fit, fit_terms=list(dict.fromkeys(terms))[:6], start_date=start.isoformat() if start else None, work_hours=max_hours,
-                priority=(100 if status == "ready" and cat == "internship" and priority else 90 if status == "ready" and cat == "internship" else 70 if status == "ready" else 50 if priority and cat == "internship" else 20))
+                priority=(100 if status == "ready" and cat == "internship" and priority else 90 if status == "ready" and cat == "internship" else 70 if status == "ready" else 50 if priority and cat == "internship" else 15 if status == "career" and positive else 10 if status == "career" else 20))
     return True, ""

@@ -317,7 +317,7 @@ def fetch_arbeitnow(src):
             loc = (j.get("location") or "") + (" (Remote)" if j.get("remote") else "")
             out.append(new_item(src, j.get("title"), j.get("url"), org=j.get("company_name", ""), location=loc,
                                 text=text_of(j.get("description", "")), posted=j.get("created_at"),
-                                team=", ".join((j.get("tags") or [])[:3]), visa_feed=True,
+                                team=", ".join((j.get("tags") or [])[:3]), visa_feed=(j.get("visa_sponsorship") is True),
                                 job_types=", ".join(j.get("job_types") or []), default_country=src.get("country", "").upper()))
         if not rows or not (data.get("links") or {}).get("next"):
             break
@@ -587,6 +587,24 @@ def fetch_page(src):
     return url, out
 
 
+def fetch_pinpoint(src):
+    url = src["base"].rstrip("/") + "/postings.json"
+    rows = polite_get(url, tries=1).json()["data"]
+    out = []
+    for j in rows:
+        title = j.get("title") or ""
+        if not targeting.candidate_title(title, src["org"]):
+            continue
+        desc = "\n\n".join(text_of(j.get(k) or "") for k in ("description","key_responsibilities","skills_knowledge_expertise","benefits"))
+        loc = (j.get("location") or {}).get("name", "")
+        job_type = j.get("employment_type_text") or (j.get("employment_type") or "").replace("_", " ")
+        department = (j.get("job") or {}).get("department") or j.get("department") or {}
+        out.append(new_item(src, title, j.get("url") or urljoin(src["base"], j.get("path") or ""), location=loc,
+                            text=desc, salary=j.get("compensation") or "", team=department.get("name", ""),
+                            deadline=iso(j.get("deadline_at"))[:10], job_types=job_type, default_country=src.get("country", "")))
+    return url, out
+
+
 def fetch_smartrecruiters(src):
     base = "https://api.smartrecruiters.com/v1/companies/" + src["slug"] + "/postings"
     out = []
@@ -614,7 +632,7 @@ def fetch_smartrecruiters(src):
     return base, out
 
 
-FETCHERS = {"himalayas": fetch_himalayas, "jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+FETCHERS = {"pinpoint": fetch_pinpoint, "himalayas": fetch_himalayas, "jobicy": fetch_jobicy, "smartrecruiters": fetch_smartrecruiters, "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "rss": fetch_feed, "page": fetch_page}
 
@@ -715,6 +733,8 @@ def normalise(item, src, registers):
     item["id"] = make_id(item["url"] or "", item["title"], item["org"])
     item["summary"] = one_line(item["text"], 240)
     if SET.get("personal_targeting"):
+        if not item.get("deadline"):
+            item["deadline"] = extract_deadline(item["text"]) or None
         keep, why = targeting.assess(item, NOW.date())
         if not keep: return False, why
         item["last_verified_at"] = NOW_ISO
@@ -728,7 +748,7 @@ def build_sources():
     for s in CFG.get("ats", []):
         out.append(dict(s, key=f"{s['ats']}-{s['slug']}", name=s["org"], kind=s["ats"]))
     for s in CFG.get("apis", []):
-        out.append(dict(s, key=f"api-{s['type']}-{s.get('country', 'x')}", kind=s["type"]))
+        out.append(dict(s, key=s.get("key") or f"api-{s['type']}-{s.get('country', 'x')}", kind=s["type"]))
     for s in CFG.get("feeds", []):
         out.append(dict(s, key="feed-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="rss"))
     for s in CFG.get("pages", []):
@@ -828,14 +848,17 @@ def run():
 
     rescore_carried(items)
     if SET.get("personal_targeting"):
-        items = [i for i in items if i.get("target_status") in ("ready", "review")]
+        items = [i for i in items if i.get("target_status") in ("ready", "review", "career")]
 
     cutoff = (NOW - dt.timedelta(days=SET.get("prune_days", 30))).isoformat(timespec="seconds").replace("+00:00", "Z")
     today = NOW.strftime("%Y-%m-%d")
     kept = []
     for it in items:
         when = it.get("posted_at") or it.get("first_seen_at") or NOW_ISO
-        if when < cutoff:
+        # Current authoritative ATS boards list open jobs even if first posted more than a month ago.
+        # Never extend the life of a stale listing solely because it had an old verification.
+        active_board = SET.get("personal_targeting") and it.get("last_verified_at") == NOW_ISO and it.get("source_key", "").split("-")[0] in {"greenhouse","lever","ashby","smartrecruiters","pinpoint"}
+        if when < cutoff and not active_board:
             dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
         elif it.get("deadline") and it["deadline"] < today:
             dropped["deadline passed"] = dropped.get("deadline passed", 0) + 1
@@ -870,8 +893,9 @@ def rescore_carried(items):
             if keep:
                 probe.pop("text", None)
                 it.update(probe)
-                it["target_status"] = "review"
-                it["target_label"] = "Source not reverified"
+                if it.get("target_status") != "career":
+                    it["target_status"] = "review"
+                it["target_label"] = "Career lead • not reverified" if it.get("target_status") == "career" else "Source not reverified"
                 it["target_reason"] = "Retained from an earlier scan. Verify the original advert is still open and its conditions are unchanged. " + it["target_reason"]
             else:
                 it["target_status"] = "excluded"
@@ -879,7 +903,7 @@ def rescore_carried(items):
 
 PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "field", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
-                 "source_key", "summary", "domain", "team", "job_types", "target_status", "target_label", "target_reason", "sponsorship_status", "funding_status", "priority", "start_date", "work_hours", "last_verified_at")
+                 "source_key", "summary", "domain", "team", "job_types", "target_status", "target_label", "target_reason", "sponsorship_status", "funding_status", "priority", "start_date", "work_hours", "last_verified_at", "on_register", "visa_feed")
 
 
 def write_outputs(items, new_count, dropped):
@@ -938,6 +962,10 @@ def write_outputs(items, new_count, dropped):
         "strong_matches": sum(1 for i in items if (i.get("fit") or 0) >= 60 and (not SET.get("personal_targeting") or i.get("target_status") == "ready")),
         "ready": sum(1 for i in items if i.get("target_status") == "ready"),
         "review": sum(1 for i in items if i.get("target_status") == "review"),
+        "career": sum(1 for i in items if i.get("target_status") == "career"),
+        "sponsorship_confirmed": sum(1 for i in items if i.get("category") == "job" and i.get("sponsorship_status") == "Confirmed"),
+        "sponsorship_marked": sum(1 for i in items if i.get("category") == "job" and i.get("sponsorship_status") == "Employer marked"),
+        "sponsor_employer": sum(1 for i in items if i.get("category") == "job" and i.get("sponsorship_status") == "Licensed employer"),
         "remote": sum(1 for it in items if it.get("remote")), "with_salary": sum(1 for it in items if it.get("salary")),
         "dropped": dropped, "sources": HEALTH, "history": ([run] + prev_stats.get("history", []))[:48],
     }

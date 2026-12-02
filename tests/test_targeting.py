@@ -69,3 +69,35 @@ def test_unspecified_uk_hours_is_review_not_rejection():
     x = role("Data Journalist", "Join the newsroom to analyse public data.")
     x["category"] = "job"
     assert targeting.assess(x, NOW)[0] and x["target_status"] == "review"
+
+
+def test_explicit_sponsor_fulltime_job_is_future_career_lead():
+    x = role("Data Journalist", "Full-time: 40 hours per week. We offer visa sponsorship.")
+    x["category"] = "job"
+    assert targeting.assess(x, NOW)[0]
+    assert x["target_status"] == "career" and x["sponsorship_status"] == "Confirmed"
+
+def test_license_never_means_role_sponsorship():
+    x = role("Reporter", "Full-time: 35 hours per week.", on_register=True)
+    x["category"] = "job"
+    assert targeting.assess(x, NOW)[0] and x["target_status"] == "career"
+    assert x["sponsorship_status"] == "Licensed employer" and x["badge"] != "Verified"
+
+def test_negative_overrides_register_and_api_flag():
+    x = role("Reporter", "Full-time: 35 hours per week. No visa sponsorship available.", on_register=True, visa_feed=True)
+    x["category"] = "job"
+    assert not targeting.assess(x, NOW)[0]
+
+def test_overseas_sponsor_job_future_lead_not_student_work():
+    x = role("Data Journalist", "Full-time: 40 hours per week. We offer visa sponsorship.")
+    x.update(category="job", country="DE")
+    assert targeting.assess(x, NOW)[0] and x["target_status"] == "career"
+
+def test_all_jobs_feed_not_sponsorship(pipeline, monkeypatch):
+    import json
+    class R:
+        def json(self):
+            return {"data":[{"title":"Reporter","url":"https://example.com/job","company_name":"Example","description":"News reporting","location":"London"}]}
+    monkeypatch.setattr(pipeline,"polite_get",lambda *a,**kw:R())
+    _, items = pipeline.fetch_arbeitnow({"name":"UK","key":"uk","country":"gb","sponsored_only":False,"pages":1})
+    assert items[0]["visa_feed"] is False

@@ -2,13 +2,13 @@
 import { store, emit, BADGE_ORDER } from "./util.js";
 
 const DEFAULTS = { cat: "all", regions: [], fields: [], badges: [], visa: [], posted: "any", salary: false, strong: false, review: true, q: "", sort: "best" };
-const saved = store.get("filters-v4", {});
+const saved = store.get("filters-v5", {});
 export const F = { ...DEFAULTS, ...saved };
 for (const k of ["regions", "fields", "badges", "visa"]) if (!Array.isArray(F[k])) F[k] = [];
 export const POSTED = { any: ["Any time", Infinity], "1h": ["Last hour", 3600e3], "24h": ["Last 24 hours", 864e5], "7d": ["Last 7 days", 6048e5] };
 
-export function setFilter(patch) { Object.assign(F, patch); store.set("filters-v4", F); emit("filters:change"); }
-export function resetFilters() { Object.assign(F, DEFAULTS, { sort: F.sort }); store.set("filters-v4", F); emit("filters:change"); }
+export function setFilter(patch) { Object.assign(F, patch); store.set("filters-v5", F); emit("filters:change"); }
+export function resetFilters() { Object.assign(F, DEFAULTS, { sort: F.sort }); store.set("filters-v5", F); emit("filters:change"); }
 export const activeCount = () => F.regions.length + F.fields.length + F.badges.length + F.visa.length + (F.posted !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0);
 export const VISA = { "meets": "Meets main threshold", "lower-rate": "Meets a lower rate", "depends": "Depends on offer", "below": "Below threshold", "unknown": "Pay not stated" };
 
@@ -17,8 +17,14 @@ const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
 function terms(q) { return q.toLowerCase().split(/\s+/).filter(Boolean); }
 
 export function matches(it, skip = "", now = Date.now()) {
-  if (it.target_status === "review" && !F.review) return false;
-  if (skip !== "cat" && F.cat !== "all" && it.category !== F.cat) return false;
+  if (["review","career"].includes(it.target_status) && !F.review) return false;
+  if (skip !== "cat" && F.cat !== "all") {
+    if (F.cat === "sponsored") {
+      if (it.category !== "job" || !["Confirmed","Employer marked"].includes(it.sponsorship_status)) return false;
+    } else if (F.cat === "licensed") {
+      if (it.category !== "job" || it.sponsorship_status !== "Licensed employer") return false;
+    } else if (it.category !== F.cat) return false;
+  }
   if (skip !== "regions" && F.regions.length) {
     const ok = F.regions.some((r) => (r === "Remote" ? it.remote : it.region === r));
     if (!ok) return false;

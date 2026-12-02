@@ -4,7 +4,7 @@
  "settings": {
   "max_per_board": 150,
   "max_total": 6000,
-  "prune_days": 30,
+  "prune_days": 60,
   "request_delay_s": 0.6,
   "max_detail_chars": 5000,
   "drop_negative": true,
@@ -510,6 +510,24 @@
    "slug": "theathletic",
    "field": "Data & Journalism",
    "domain": "nytimes.com"
+  },
+  {
+   "org": "Newsquest Media Group",
+   "ats": "pinpoint",
+   "slug": "newsquest",
+   "base": "https://careers.newsquest.co.uk",
+   "country": "GB",
+   "domain": "newsquest.co.uk",
+   "field": "Data & Journalism",
+   "every_hours": 3
+  },
+  {
+   "org": "GWI",
+   "ats": "greenhouse",
+   "slug": "globalwebindex",
+   "domain": "gwi.com",
+   "field": "Data & Journalism",
+   "every_hours": 6
   }
  ],
  "feeds": [
@@ -768,7 +786,17 @@
     "editorial intern",
     "research assistant media",
     "policy research intern",
-    "news producer"
+    "news producer",
+    "journalist",
+    "reporter",
+    "data visualisation journalist",
+    "financial journalist",
+    "editorial assistant",
+    "research analyst",
+    "policy researcher",
+    "research officer",
+    "communications officer",
+    "audience editor"
    ]
   },
   {
@@ -776,7 +804,7 @@
    "type": "arbeitnow",
    "base": "https://www.arbeitnow.co.uk/api/job-board-api",
    "country": "gb",
-   "pages": 4,
+   "pages": 6,
    "every_hours": 1,
    "_note": "Free public API; filter for role relevance and hours, not employer licence.",
    "sponsored_only": false
@@ -853,6 +881,17 @@
     "policy researcher",
     "research assistant"
    ]
+  },
+  {
+   "name": "Arbeitnow UK – sponsorship flagged search",
+   "type": "arbeitnow",
+   "base": "https://www.arbeitnow.co.uk/api/job-board-api",
+   "country": "gb",
+   "pages": 6,
+   "every_hours": 1,
+   "_note": "Free public API; filter for role relevance and hours, not employer licence.",
+   "sponsored_only": true,
+   "key": "api-arbeitnow-gb-sponsored"
   }
  ]
 }
