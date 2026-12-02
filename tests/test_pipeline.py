@@ -631,3 +631,17 @@ def test_links_and_repeats(pipeline):
                              mk("Local News Multimedia Journalist (MMJ)", "Hearst", "https://h.example/1", "Greenville, SC"),
                              mk("Local News Multimedia Journalist", "Hearst", "https://h.example/2", "Westbrook, ME")], {})
     assert len(out) == 2
+
+
+def test_remote_anywhere_walled_links_and_programmes(pipeline):
+    assert geo.parse_location("Anywhere (Remote)", "GB")[0] == ""            # not tied to the board's country
+    assert geo.parse_location("Work from home", "GB")[0] == "GB"              # a UK board's home-based role stays UK
+    j = {"job_apply_link": "https://uk.bebee.com/job/123", "job_apply_is_direct": False,
+         "apply_options": [{"publisher": "beBee", "apply_link": "https://uk.bebee.com/job/123", "is_direct": False},
+                           {"publisher": "LinkedIn", "apply_link": "https://www.linkedin.com/jobs/view/456", "is_direct": False}]}
+    assert pipeline.jsearch_link(j) == "https://www.linkedin.com/jobs/view/456"
+    assert pipeline.jsearch_link({"job_apply_link": "https://uk.bebee.com/job/1", "apply_options": []}) == ""
+    it = {"title": "Journalism, Publishing, & Media Internships", "org": "targetjobs UK",
+          "text": "Through our international journalism internships you will learn... apply to our award-winning internship program today."}
+    classifier.classify(it, {})
+    assert it["spam"]

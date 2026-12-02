@@ -459,6 +459,33 @@ def fetch_jooble(src):
     return f"https://{host}/api/", out
 
 
+# Aggregators that copy adverts and hide them behind a sign-up wall (beBee showed a "targetjobs" internship this way).
+WALLED = re.compile(r"bebee\.|jooble\.|talent\.com|jobrapido\.|jora\.com|careerjet\.|learn4good\.|jobilize\.|recruit\.net|jobsora\.|"
+                    r"whatjobs\.|adzuna\.|jobleads\.|joblift\.|trabajo\.org|simplyhired\.|ziprecruiter\.|jobtome\.|jobisjob\.|neuvoo\.|"
+                    r"getwork\.|jobcase\.|monster\.|tarta\.ai|lensa\.|grabjobs\.|jobgether\.|hiringcafe\.|bandana\.", re.I)
+TRUSTED = re.compile(r"linkedin\.com|indeed\.|glassdoor\.|reed\.co\.uk|totaljobs\.|guardian|jobs\.ac\.uk|greenhouse\.io|lever\.co|ashbyhq\.|"
+                     r"workable\.|myworkdayjobs\.|smartrecruiters\.|icims\.|successfactors|taleo\.|teamtailor\.|recruitee\.|bamboohr\.|"
+                     r"pinpointhq\.|careers\.|jobs\.", re.I)
+
+
+def jsearch_link(j):
+    """The best link for a Google for Jobs result: the employer's own page, then a trusted board, never a walled aggregator."""
+    opts = [o for o in (j.get("apply_options") or []) if isinstance(o, dict) and o.get("apply_link")]
+    main = j.get("job_apply_link") or ""
+    if main and j.get("job_apply_is_direct") and not WALLED.search(main):
+        return main
+    for o in opts:
+        if o.get("is_direct") and not WALLED.search(o["apply_link"]):
+            return o["apply_link"]
+    for link in [main] + [o["apply_link"] for o in opts]:
+        if link and TRUSTED.search(link) and not WALLED.search(link):
+            return link
+    for link in [main] + [o["apply_link"] for o in opts]:
+        if link and not WALLED.search(link):
+            return link
+    return ""
+
+
 def fetch_jsearch(src):
     """JSearch on RapidAPI (Google for Jobs results). The free plan allows about 200 requests a month."""
     key = os.getenv("RAPIDAPI_KEY")
@@ -498,7 +525,10 @@ def fetch_jsearch(src):
             loc = j.get("job_location") or ", ".join(x for x in (j.get("job_city"), j.get("job_state"), j.get("job_country")) if x)
             if j.get("job_is_remote"):
                 loc += " (Remote)"
-            out.append(new_item(src, j.get("job_title"), j.get("job_apply_link") or j.get("job_google_link"), org=j.get("employer_name", ""),
+            link = jsearch_link(j)
+            if not link:
+                continue          # only reachable through a registration-walled aggregator
+            out.append(new_item(src, j.get("job_title"), link, org=j.get("employer_name", ""),
                                 location=loc, text=j.get("job_description", ""), posted=j.get("job_posted_at_datetime_utc") or j.get("job_posted_at_timestamp"),
                                 salary=sal, team=j.get("job_publisher", ""), default_country=cc))
     if errors == len(queries):

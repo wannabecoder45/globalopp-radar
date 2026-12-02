@@ -80,6 +80,8 @@ LANG_REQ_RX = re.compile(rf"(fluen(t|cy)|native|proficien(t|cy)|business[- ]leve
 SOFT_LANG = re.compile(r"desirable|advantage|a plus|nice to have|preferred|bonus|beneficial|welcome", re.I)
 # course sellers posting 'trainee' adverts that are really paid training
 SPAM_RX = re.compile(r"no experience (needed|required)\W{0,3}\(ref|course fees?|pay for (the|your) (course|training)|"
+                     r"(award[- ]winning|international|global|virtual) internship program(me)?s?|internships? abroad|"
+                     r"(program(me)?|placement|participation) fees?|apply to our .{0,40}internship program|"
                      r"(funded|free) training (and|then) (a )?guaranteed|guaranteed (job|interview)|career (change|switch) programme|"
                      r"training provider|kick-?start your (new )?career in (it|data|tech|digital)|"
                      r"(complete|study) (our|an online) (course|qualification) (and|then)|(our|we) (partner|work) with (hundreds of )?employers to place", re.I)

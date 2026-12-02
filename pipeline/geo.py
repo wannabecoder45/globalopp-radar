@@ -149,8 +149,8 @@ def parse_location(text, default_country=""):
         for name, region in REGION_ONLY.items():
             if _word(name).search(t):
                 return "", region, remote
-    if not cc:
-        cc = default_country or ""
+    if not cc and not (remote and re.search(r"\b(anywhere|worldwide|global(ly)?|international)\b", t, re.I)):
+        cc = default_country or ""          # 'Anywhere (Remote)' isn't tied to the board's country
     return cc, region_of(cc), remote
 
 
