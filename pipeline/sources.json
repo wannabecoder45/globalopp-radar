@@ -446,6 +446,70 @@
    "field": "Policy & Think Tanks",
    "domain": "nesta.org.uk",
    "sponsor_history": false
+  },
+  {
+   "org": "Newsweek",
+   "ats": "greenhouse",
+   "slug": "newsweek",
+   "field": "Data & Journalism",
+   "domain": "newsweek.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "DMG Media",
+   "ats": "greenhouse",
+   "slug": "dmgmedia",
+   "field": "Data & Journalism",
+   "domain": "dmgmedia.co.uk",
+   "sponsor_history": false
+  },
+  {
+   "org": "Hearst",
+   "ats": "greenhouse",
+   "slug": "hearst",
+   "field": "Data & Journalism",
+   "domain": "hearst.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "Grist",
+   "ats": "greenhouse",
+   "slug": "grist",
+   "field": "Data & Journalism",
+   "domain": "grist.org",
+   "sponsor_history": false
+  },
+  {
+   "org": "Wikimedia Foundation",
+   "ats": "greenhouse",
+   "slug": "wikimedia",
+   "field": "Policy & Think Tanks",
+   "domain": "wikimediafoundation.org",
+   "sponsor_history": false
+  },
+  {
+   "org": "Mozilla",
+   "ats": "greenhouse",
+   "slug": "mozilla",
+   "field": "Policy & Think Tanks",
+   "domain": "mozilla.org",
+   "sponsor_history": false
+  },
+  {
+   "org": "The Athletic",
+   "ats": "lever",
+   "slug": "theathletic",
+   "field": "Data & Journalism",
+   "domain": "nytimes.com",
+   "sponsor_history": false
+  },
+  {
+   "org": "Reach plc",
+   "ats": "smartrecruiters",
+   "slug": "ReachPLC",
+   "field": "Data & Journalism",
+   "domain": "reachplc.com",
+   "sponsor_history": false
   }
  ],
  "feeds": [
@@ -506,9 +570,114 @@
    "field": "Data & Journalism",
    "country": "GB",
    "org": "University of Southampton"
+  },
+  {
+   "name": "BBC Careers: journalist",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=journalist",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: reporter",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=reporter",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: producer",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=producer",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: editor",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=editor",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: researcher",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=researcher",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: data",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=data",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: apprenticeship",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=apprenticeship",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: trainee",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=trainee",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
   }
  ],
  "pages": [
+  {
+   "name": "Journo Resources: jobs and internships",
+   "parser": "journoresources",
+   "url": "https://www.journoresources.org.uk/journalism-jobs-internships/",
+   "field": "Data & Journalism",
+   "country": "GB",
+   "category": "job",
+   "link_regex": "journoresources\\.org\\.uk/job/|totaljobs\\.com/job/|indeed\\.com/(viewjob|rc/clk)|workable\\.com/|lever\\.co/|greenhouse\\.io/|smartrecruiters\\.com/|myworkdayjobs\\.com/|ashbyhq\\.com/|teamtailor\\.com/|recruitee\\.com/|pinpointhq\\.com/|bamboohr\\.com/"
+  },
+  {
+   "name": "W4MP: parliament, politics and policy jobs",
+   "parser": "w4mp",
+   "url": "https://www.w4mpjobs.org/SearchJobs.aspx?search=alljobs",
+   "field": "Policy & Think Tanks",
+   "country": "GB",
+   "category": "job"
+  },
   {
    "name": "jobs.ac.uk Media & Communications PhDs",
    "url": "https://www.jobs.ac.uk/search/media-and-communications/phd",
@@ -615,15 +784,35 @@
    "type": "reed",
    "every_hours": 6,
    "terms": [
-    "data journalist",
     "journalist",
+    "trainee journalist",
+    "reporter",
+    "data journalist",
     "editor",
+    "sub editor",
+    "content editor",
+    "editorial assistant",
+    "news producer",
+    "fact checker",
+    "researcher",
+    "research assistant",
     "data analyst",
-    "research analyst",
-    "policy",
-    "internship",
-    "visa sponsorship"
-   ]
+    "junior data analyst",
+    "graduate data analyst",
+    "insight analyst",
+    "communications officer",
+    "press officer",
+    "policy officer",
+    "journalism internship",
+    "media internship",
+    "data internship",
+    "research internship",
+    "graduate scheme",
+    "visa sponsorship journalist",
+    "visa sponsorship data analyst"
+   ],
+   "max_items": 400,
+   "_note": "Free key. 26 searches every 6 hours; only listings that fit your profile are kept."
   },
   {
    "name": "Arbeitnow UK (visa-sponsored jobs)",

@@ -57,20 +57,20 @@ def page(site):
 rows = lambda pg: pg.locator(".row")
 row = lambda pg, title: pg.locator(".row").filter(has=pg.locator("h3", has_text=re.compile(f"^{re.escape(title)}$")))
 texts = lambda pg: [r.text_content() for r in rows(pg).all()]
-N = 24      # listings the pipeline keeps from the simulated sources
+N = 31      # listings the pipeline keeps from the simulated sources
 
 
 def test_feed_and_live_indicator(page):
     assert rows(page).count() == N
     assert "Updated" in page.inner_text("#liveText") and f"{N} live" in page.inner_text("#liveText")
     pills = page.inner_text("#pills")
-    assert "Sponsored Jobs" in pills and "Internships" in pills and "Funded PhDs" in pills
+    assert "Jobs" in pills and "Internships" in pills and "Funded PhDs" in pills
     assert "sources working" in page.inner_text("#footStats")
 
 
 def test_category_pills_and_facets(page):
     page.click('[data-cat="internship"]')
-    assert rows(page).count() == 1 and "Intern" in rows(page).first.inner_text()
+    assert rows(page).count() == 3 and all(re.search("Intern|Apprentice", t) for t in rows(page).all_inner_texts())
     page.click('[data-cat="all"]')
     page.check('input[name="region"][value="UK"]')
     assert rows(page).count() >= 2
@@ -78,7 +78,7 @@ def test_category_pills_and_facets(page):
     region = {i["id"]: i["region"] for i in data["items"]}
     assert all(region[r.get_attribute("data-id")] == "UK" for r in rows(page).all())
     page.check('input[name="badge"][value="Verified"]')
-    assert all("Verified" in r for r in rows(page).all_inner_texts())
+    assert all(("Sponsorship stated" in r) or ("Funding stated" in r) for r in rows(page).all_inner_texts())
     page.click("#clearFilters")
     assert rows(page).count() == N
 
@@ -254,3 +254,11 @@ def test_rss_feeds_served(page, site):
     for sel in ("#rssAll", "#rssBest"):
         r = page.request.get(site + page.get_attribute(sel, "href"))
         assert r.ok and "<rss" in r.text()
+
+
+def test_honest_labels(page):
+    assert "Sponsored job" not in page.locator("#list").text_content()
+    assert "Jobs" in page.inner_text("#pills") and "Sponsored" not in page.inner_text("#pills")
+    row(page, "Snr Journalist Team Manager, BBC Verify").click()
+    d = page.locator("#drawer").text_content()
+    assert "Sponsor employer" in d and "doesn't say whether this role is open to sponsorship" in d

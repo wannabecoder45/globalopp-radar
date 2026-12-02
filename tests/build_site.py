@@ -19,6 +19,7 @@ def build(dest: Path) -> Path:
         sys.modules.pop(m, None)
     import conftest
     os.environ["GOR_SOURCES"] = str(conftest.FIX / "sources.json")
+    os.environ["GOR_PROFILE"] = str(Path(__file__).resolve().parent / "profile_permissive.json")
     fo = importlib.import_module("fetch_opportunities")
     fo.S.get = conftest.make_fake()
     fo.S.post = conftest.make_fake()

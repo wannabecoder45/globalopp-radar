@@ -1,6 +1,6 @@
 # GlobalOpp Radar
 
-Visa-sponsored jobs, internships and fully funded PhDs from employer job boards, job-search APIs and university feeds, refreshed every hour. Every UK and Dutch listing is checked against the government sponsor registers and against the visa salary thresholds, every listing is scored against your own profile, and each one comes with a "Who to Approach" playbook. It costs nothing to run: a static site plus a scheduled GitHub Actions job. Three optional free keys (Reed, Jooble and JSearch) widen coverage.
+Journalism jobs first, then entry-level data and other roles that fit one profile, plus internships and funded PhDs in the same fields. Scrapers and APIs refresh it every hour on GitHub, so nothing runs on your computer. Anything that doesn't fit the profile is dropped, not just ranked lower. Every UK and Dutch listing is checked against the government sponsor registers and against the visa salary thresholds, every listing is scored against your own profile, and each one comes with a "Who to Approach" playbook. It costs nothing to run: a static site plus a scheduled GitHub Actions job. Three optional free keys (Reed, Jooble and JSearch) widen coverage.
 
 ## Deploy in about five minutes (GitHub Pages)
 
@@ -22,7 +22,7 @@ Three free job-search APIs widen coverage well beyond employer boards. Each one 
 
 Also built in: Arbeitnow's free UK and European feeds of visa-sponsored roles, which need no key.
 
-**Not included, and why.** Adzuna is built in but switched off: as of December 2026 new accounts get 25 test calls and full access needs a paid plan. Careerjet's free API requires a fixed, declared IP address, which GitHub's runners don't have. The government's Find a Job service has an official API, but DWP took it offline after a cyber incident in late 2026; it can be added when it returns.
+**Not included, and why.** LinkedIn blocks automated access (it refuses scrapers outright, and its terms forbid them); JSearch, above, is the legitimate way to get LinkedIn listings, since Google for Jobs indexes them. Hold the Front Page, GIJN and the FT's careers site also refuse automated requests. Adzuna is built in but switched off: as of December 2026 new accounts get 25 test calls and full access needs a paid plan. Careerjet's free API requires a fixed, declared IP address, which GitHub's runners don't have. The government's Find a Job service has an official API, but DWP took it offline after a cyber incident in late 2026; it can be added when it returns.
 
 ### Cloudflare Pages instead
 
@@ -54,14 +54,14 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 .github/workflows/         hourly-sync.yml (data + deploy), tests.yml
 ```
 
-**Sources.** Employer boards through their public APIs: Greenhouse (`boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true`), Lever (`api.lever.co/v0/postings/{slug}?mode=json`) and Ashby (`api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true`). Job-search APIs: Arbeitnow for [Europe](https://www.arbeitnow.com/) and [the UK](https://www.arbeitnow.co.uk/) (free, no key, only roles the employer marks as visa-sponsored), Reed (UK), Jooble (UK, optionally the Netherlands) and JSearch (Google for Jobs), each with a free key. Adzuna is built in but switched off because it now needs a paid plan. University RSS feeds, the DAAD PhD feed, and listing pages on jobs.ac.uk, EURAXESS and AcademicTransfer. Pages are read politely: one request at a time per host, robots.txt respected, backoff on errors.
+**Sources.** Employer boards through their public APIs: Greenhouse (`boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true`), Lever (`api.lever.co/v0/postings/{slug}?mode=json`) and Ashby (`api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true`). Journalism employers and boards: Newsweek, DMG Media, Hearst, The Athletic, Business Insider, ProPublica, Semafor, Axios, Vox Media, Grist, the Financial Times and The Economist (public job-board APIs), Reach plc (SmartRecruiters), BBC Careers (RSS), Journo Resources (UK journalism jobs and internships) and W4MP (jobs in parliament, politics and policy). Job-search APIs: Arbeitnow for [Europe](https://www.arbeitnow.com/) and [the UK](https://www.arbeitnow.co.uk/) (free, no key, only roles the employer marks as visa-sponsored), Reed (UK), Jooble (UK, optionally the Netherlands) and JSearch (Google for Jobs), each with a free key. Adzuna is built in but switched off because it now needs a paid plan. University RSS feeds, the DAAD PhD feed, and listing pages on jobs.ac.uk, EURAXESS and AcademicTransfer. Pages are read politely: one request at a time per host, robots.txt respected, backoff on errors.
 
 **Sponsor registers.** UK listings are checked against the Home Office register of licensed sponsors (Skilled Worker route). Dutch listings are checked against the IND public register of recognised sponsors for work and highly skilled migrants. Both are downloaded once a day and cached.
 
-**Badges.**
-- *Verified*: the advert states sponsorship (visa sponsorship, Skilled Worker, H-1B, EU Blue Card, relocation, work permit), or the job board marks the role as visa-sponsored; for PhDs, the advert states funding (fully funded, stipend, tuition waiver, salary scale, Marie Skłodowska-Curie).
-- *Likely*: the employer is on the UK or Dutch sponsor register, has a record of sponsoring visas (`sponsor_history` in `sources.json`), or is a university; for PhDs, a funder or studentship is named, or the country pays PhD candidates a salary.
-- *Check Description*: no signal either way.
+**Labels.** Every listing says plainly what is known about sponsorship (jobs and internships) or funding (PhDs):
+- *Sponsorship stated* / *Funding stated*: the advert states sponsorship (visa sponsorship, Skilled Worker, H-1B, EU Blue Card, relocation, work permit), or the job board marks the role as visa-sponsored; for PhDs, the advert states funding (fully funded, stipend, tuition waiver, salary scale, Marie Skłodowska-Curie).
+- *Sponsor employer* / *Likely funded*: the employer is on the UK or Dutch sponsor register, has a record of sponsoring visas (`sponsor_history` in `sources.json`), or is a university; for PhDs, a funder or studentship is named, or the country pays PhD candidates a salary.
+- *Sponsorship not stated* / *Funding unclear*: no signal either way, so don't assume.
 
 Adverts that rule sponsorship out ("no visa sponsorship", "must have existing right to work", "citizenship required") are removed, as are self-funded and home-students-only PhDs. Every badge shows the sentences that triggered it.
 
@@ -74,7 +74,7 @@ Adverts that rule sponsorship out ("no visa sponsorship", "must have existing ri
 
 Each job gets one of: *meets main threshold*, *meets a lower rate*, *depends on offer* (the range straddles the lowest rate), *below threshold*, or *pay not stated*, and you can filter on it. Pay that a job site estimated rather than the employer stated is ignored. The UK also applies a "going rate" for each occupation, which can be higher than £41,700, so treat a pass here as a good sign rather than a guarantee. Thresholds usually change in spring: update the numbers in `sources.json` when they do.
 
-**Best match.** Every listing gets a score from 0 to 100 against `pipeline/profile.json`. Terms in the title count double, terms in the `avoid` list pull the score down, and preferred countries and categories add a little. A score of 60 or more counts as a strong match, and that needs something relevant in the title itself, so generic overlaps in a long description can't produce one. Edit the profile, commit, and the next run re-scores every listing, including ones carried over from earlier runs.
+**Who it's for.** `pipeline/profile.json` decides what is kept. A job or internship stays only if its title contains one of your interests, roles or subjects (journalism, reporting, editing, fact-checking, OSINT, data journalism, entry-level data analysis, research, policy, communications and so on) and it scores at least `gate.min_score`. A PhD stays only if its title or opening lines mention one of `phd_topics` (journalism, media, communication, politics, misinformation, democracy, AI governance and similar), so agriculture or engineering PhDs never appear. Every kept listing gets a 0 to 100 match score; titles count double, the `avoid` list (software engineering, sales, compliance, senior management and so on) pulls a listing down hard, and UK and Dutch roles get a bonus. Edit the file, commit, and the next run re-scores and re-filters everything.
 
 **Alerts.** Subscribe to `data/feed.xml` (all new listings) or `data/feed-best-matches.xml` (new strong matches) in any RSS reader, or point an RSS-to-email service at the second one for daily alerts.
 

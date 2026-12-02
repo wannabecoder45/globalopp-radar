@@ -2,7 +2,7 @@ name: Hourly sync
 
 on:
   schedule:
-    - cron: '0 * * * *'          # every hour (GitHub may start scheduled runs a few minutes late)
+    - cron: '23 * * * *'   # minute 23: GitHub often drops top-of-the-hour schedules          # every hour (GitHub may start scheduled runs a few minutes late)
   workflow_dispatch:              # "Run workflow" button for manual runs
   push:
     branches: [main]

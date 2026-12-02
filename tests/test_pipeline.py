@@ -121,7 +121,7 @@ def test_full_run(pipeline):
     assert t["PhD candidate in Media and Democracy"]["org"] == "University of Amsterdam"
     assert t["PhD candidate in Media and Democracy"]["badge"] == "Verified"            # "Salary scale P" stated
     assert t["Postdoc in Computational Social Science"]["category"] == "job"          # staff post on a PhD site
-    assert t["Postdoc in Computational Social Science"]["badge"] == "Likely"
+    assert t["Postdoc in Computational Social Science"]["badge"] == "Check Description"   # being a university is no longer read as sponsorship
     for gone in ["Account Executive", "Staff Engineer, Old Posting", "Hidden role",
                  "PhD Studentship: Rural economics", "PhD Studentship: closed project"]:
         assert gone not in t, gone
@@ -262,7 +262,7 @@ def test_keyed_apis_registers_and_visa(pipeline, monkeypatch):
     assert nl["visa_pay"]["status"] == "lower-rate"
     r = t["Graduate Data Journalist"]
     assert r["visa_pay"]["status"] == "lower-rate" and r["deadline"] and r["fit"] >= 60
-    assert "Editorial Assistant" not in t                                      # Reed advert past its closing date
+    assert not any(i["title"] == "Editorial Assistant" and i["org"] == "Old Co" for i in opp["items"])   # Reed advert past its closing date
     assert {s["status"] for s in stats["sources"] if s["type"] in ("adzuna", "reed")} == {"ok"}
     assert stats["by_visa_pay"]["meets"] >= 1 and stats["strong_matches"] >= 1
     best = ET.fromstring((pipeline.DATA / "feed-best-matches.xml").read_text())
@@ -404,3 +404,46 @@ def test_profile_keeps_compliance_and_quant_roles_down():
     reporter = {"title": "Investigations Reporter", "category": "job", "country": "GB", "badge": "Likely",
                 "text": "Investigative journalism, data analysis and FOI requests for our newsroom."}
     assert prof.score(comp)[0] < 40 and prof.score(quant)[0] < 40 and prof.score(reporter)[0] >= 70
+
+
+# ------------------------------------------------------------------ journalism sources, honest badges, the relevance gate
+def test_journalism_sources(pipeline):
+    pipeline.run()
+    opp, stats, _ = outputs(pipeline)
+    t = {i["title"]: i for i in opp["items"]}
+    r = t["Reporter"]                                                           # Reach plc via SmartRecruiters
+    assert r["org"] == "Reach PLC" and r["url"].startswith("https://jobs.smartrecruiters.com/ReachPLC/744000101") and r["country"] == "GB"
+    b = t["Snr Journalist Team Manager, BBC Verify"]                            # BBC Careers RSS
+    assert b["location"] == "London, GB" and b["country"] == "GB"
+    assert b["badge"] == "Likely" and "On the UK licensed sponsor register" in b["signals"]   # via register_name
+    assert t["Junior Journalist Apprenticeship - BBC Radio Orkney"]["country"] == "GB"
+    p = t["Reporter, The Pharmacist"]                                           # Journo Resources: "Title, Employer"
+    assert p["org"] == "Cogora"
+    assert t["Editorial Assistant"]["url"] == "https://www.totaljobs.com/job/editorial-assistant/acme-job108302798"
+    intern = t["Journalism Intern"]
+    assert intern["category"] == "internship" and intern["url"] == "https://uk.indeed.com/viewjob?jk=20b3fb63b28835bf"
+    w = t["Parliamentary Researcher"]                                           # W4MP
+    assert w["org"] == "Office of an MP" and w["location"] == "London" and w["salary"].startswith("£30,000") and w["deadline"]
+    assert {s["status"] for s in stats["sources"] if s["type"] in ("smartrecruiters", "journoresources", "w4mp")} == {"ok"}
+
+
+def test_relevance_gate_with_real_profile(pipeline, monkeypatch):
+    monkeypatch.setattr(pipeline, "PROFILE", scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text())))
+    pipeline.run()
+    opp, stats, _ = outputs(pipeline)
+    titles = {i["title"] for i in opp["items"]}
+    for kept in ("Data Journalist", "Policy Analyst, Elections", "Reporter", "Parliamentary Researcher", "Journalism Intern",
+                 "Snr Journalist Team Manager, BBC Verify"):
+        assert kept in titles, kept
+    for gone in ("Backend Engineer", "Senior UX Designer", "Software Engineer, Payments", "Research Engineer", "Account Executive",
+                 "Software Engineering Intern, Summer 2027"):
+        assert gone not in titles, gone
+    assert stats["dropped"].get("job title doesn't match your profile", 0) >= 5
+
+
+def test_phd_gate_keeps_only_your_fields():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    ok = {"title": "PhD Studentship: Misinformation and AI in news", "category": "phd", "country": "GB", "badge": "Verified", "text": "Fully funded."}
+    farm = {"title": "Funded PhD: Soil microbiology and crop yield", "category": "phd", "country": "GB", "badge": "Verified", "text": "Agricultural science project."}
+    assert prof.relevant(ok)[0]
+    assert prof.relevant(farm) == (False, "PhD topic outside your fields")

@@ -54,7 +54,7 @@ def write(dest: Path):
 <article><a href="/en/jobs/354999/phd-candidate-media-and-democracy">PhD candidate in Media and Democracy</a><p>University of Amsterdam</p><p>Salary scale P</p></article>
 <article><a href="/en/jobs/355000/postdoc-computational-social-science">Postdoc in Computational Social Science</a><p>Utrecht University</p></article>
 <a href="/en/about">About AcademicTransfer and our services</a></div></body></html>"""
-    register = "Organisation Name,Town/City,County,Type & Rating,Route\nThe Financial Times Limited,London,,Worker (A rating),Skilled Worker\nStripe Payments UK Ltd,London,,Worker (A rating),Skilled Worker\n"
+    register = "Organisation Name,Town/City,County,Type & Rating,Route\nThe Financial Times Limited,London,,Worker (A rating),Skilled Worker\nStripe Payments UK Ltd,London,,Worker (A rating),Skilled Worker\nBritish Broadcasting Corporation,London,,Worker (A rating),Skilled Worker\n"
     secs = lambda days: int((now - dt.timedelta(days=days)).timestamp())
     dmy = lambda days: (now - dt.timedelta(days=days)).strftime("%d/%m/%Y")
     arbeitnow = {"data": [
@@ -112,13 +112,33 @@ def write(dest: Path):
          "job_apply_link": "https://www.linkedin.com/jobs/view/4000001", "job_description": "We sponsor Skilled Worker visas for this role. Find and tell data stories.",
          "job_city": "London", "job_state": "England", "job_country": "GB", "job_is_remote": False, "job_posted_at_datetime_utc": d(1),
          "job_min_salary": 42000, "job_max_salary": 50000, "job_salary_period": "YEAR"}]}
+    sr_list = {"content": [{"id": "744000101", "name": "Reporter ", "company": {"identifier": "ReachPLC", "name": "Reach PLC"}, "releasedDate": d(1),
+                            "location": {"city": "London", "region": "England", "country": "gb", "remote": False, "fullLocation": "London, England, United Kingdom"},
+                            "department": {"label": "Editorial"}, "ref": "https://api.smartrecruiters.com/v1/companies/ReachPLC/postings/744000101"}]}
+    sr_detail = {"postingUrl": "https://jobs.smartrecruiters.com/ReachPLC/744000101-reporter",
+                 "jobAd": {"sections": {"jobDescription": {"text": "<p>Report on politics and the courts for MyLondon. Shorthand preferred.</p>"}}}}
+    rfc = lambda days: (now - dt.timedelta(days=days)).strftime("%a, %d %b %Y %H:%M:%S GMT")
+    bbc = ('<?xml version="1.0"?><rss version="2.0"><channel><title>BBC Jobs</title>'
+           f'<item><title>Junior Journalist Apprenticeship - BBC Radio Orkney (Kirkwall, GB, KW15 1DT)</title><link>https://careers.bbc.co.uk/job/Kirkwall-Junior-Journalist-Apprenticeship/1201/?feedId=1&amp;utm_source=rss</link><description>Train as a journalist in local radio.</description><pubDate>{rfc(1)}</pubDate></item>'
+           f'<item><title>Snr Journalist Team Manager, BBC Verify (London, GB, W1A 1AA)</title><link>https://careers.bbc.co.uk/job/London-Snr-Journalist-Team-Manager-BBC-Verify/1202/?feedId=1</link><description>Lead verification and OSINT journalism.</description><pubDate>{rfc(2)}</pubDate></item>'
+           '</channel></rss>')
+    journo = ("<html><body><main>"
+              "<div class='job'><a href='https://www.journoresources.org.uk/job/reporter-the-pharmacist/'>Reporter, The Pharmacist, Cogora</a><p>London</p></div>"
+              "<div class='job'><a href='https://www.totaljobs.com/job/editorial-assistant/acme-job108302798?WT.mc_id=A_RE_JOUPPC'>Editorial Assistant, Acme Media</a></div>"
+              "<div class='job'><a href='https://uk.indeed.com/viewjob?jk=20b3fb63b28835bf&amp;tk=abc123&amp;from=serp'>Journalism Intern, Northern Voices</a></div>"
+              "<a href='https://www.journoresources.org.uk/journalism-jobs-internships/'>Jobs</a></main></body></html>")
+    dlong = lambda days: (now - dt.timedelta(days=days)).strftime("%d %B %Y").lstrip("0")
+    w4mp = ("<html><body><div class='leftcolumn'><div class='jobadvertdetailbox' id='jobid'><strong><a href='JobDetails.aspx?jobid=100881'>100881</a></strong>/"
+            "<span itemprop='title'>Parliamentary Researcher</span>, for <span itemprop='hiringOrganization'>Office of an MP</span></div>"
+            f"<div class='jobadvertdetailbox'>Location: London Salary: £30,000 - £34,000 Posted on {dlong(1)}, closes on {dlong(-20)}</div></div></body></html>")
     filler = "".join(f"<tr><td>Filler Company {i} B.V.</td><td>{10000000 + i}</td></tr>" for i in range(60))
     ind = f"<html><body><h1>Public register Work</h1><table><tr><th>Organisation</th><th>KVK number</th></tr><tr><td>Adyen N.V.</td><td>34259528</td></tr>{filler}</table></body></html>"
     files = {"gh_stripe.json": json.dumps(gh_stripe), "gh_ft.json": json.dumps(gh_ft), "lever_spotify.json": json.dumps(lever_spotify),
              "ashby_openai.json": json.dumps(ashby_openai), "feed.xml": rss, "page.html": page, "register.csv": register,
              "arbeitnow.json": json.dumps(arbeitnow), "adzuna_gb.json": json.dumps(adzuna_gb), "adzuna_nl.json": json.dumps(adzuna_nl),
              "reed.json": json.dumps(reed), "ind_register.html": ind, "arbeitnow_uk.json": json.dumps(arbeitnow_uk),
-             "jooble_uk.json": json.dumps(jooble_uk), "jsearch.json": json.dumps(jsearch)}
+             "jooble_uk.json": json.dumps(jooble_uk), "jsearch.json": json.dumps(jsearch), "sr_list.json": json.dumps(sr_list),
+             "sr_detail.json": json.dumps(sr_detail), "bbc.xml": bbc, "journo.html": journo, "w4mp.html": w4mp}
     for k, v in files.items():
         (dest / k).write_text(v)
     sources = {"user_agent": "test", "settings": {"max_per_board": 150, "max_total": 6000, "prune_days": 30, "request_delay_s": 0,
@@ -132,13 +152,21 @@ def write(dest: Path):
                         {"name": "Jooble (UK)", "type": "jooble", "host": "uk.jooble.org", "country": "gb", "terms": ["data journalist", "policy analyst"]},
                         {"name": "JSearch (Google for Jobs)", "type": "jsearch", "country": "gb", "queries": ["data journalist visa sponsorship in United Kingdom"]}],
                "ats": [{"org": "Stripe", "ats": "greenhouse", "slug": "stripe", "field": "Software & AI", "domain": "stripe.com", "sponsor_history": True},
+                       {"org": "Reach plc", "ats": "smartrecruiters", "slug": "ReachPLC", "field": "Data & Journalism", "domain": "reachplc.com", "sponsor_history": False},
                        {"org": "Financial Times", "ats": "greenhouse", "slug": "financialtimes33", "eu": True, "field": "Data & Journalism", "domain": "ft.com", "sponsor_history": False},
                        {"org": "Spotify", "ats": "lever", "slug": "spotify", "field": "Software & AI", "domain": "spotify.com", "sponsor_history": True},
                        {"org": "OpenAI", "ats": "ashby", "slug": "openai", "field": "Software & AI", "domain": "openai.com", "sponsor_history": True},
                        {"org": "Ghost Co", "ats": "greenhouse", "slug": "ghostco", "field": "Software & AI", "domain": "ghost.example", "sponsor_history": False}],
-               "feeds": [{"name": "University of Nottingham studentships", "url": "https://jobs.nottingham.ac.uk/RSS/rss.aspx?cat=213", "category": "phd",
+               "feeds": [{"name": "BBC Careers: journalist", "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=journalist", "org": "BBC",
+                          "register_name": "British Broadcasting Corporation", "title_location": True, "category": "job", "field": "Data & Journalism", "country": ""},
+                         {"name": "University of Nottingham studentships", "url": "https://jobs.nottingham.ac.uk/RSS/rss.aspx?cat=213", "category": "phd",
                           "field": "Academia & PhDs", "country": "GB", "org": "University of Nottingham"}],
-               "pages": [{"name": "AcademicTransfer (Netherlands)", "url": "https://www.academictransfer.com/en/jobs/", "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
+               "pages": [{"name": "Journo Resources: jobs and internships", "parser": "journoresources", "url": "https://www.journoresources.org.uk/journalism-jobs-internships/",
+                          "field": "Data & Journalism", "country": "GB", "category": "job",
+                          "link_regex": "journoresources\\.org\\.uk/job/|totaljobs\\.com/job/|indeed\\.com/(viewjob|rc/clk)"},
+                         {"name": "W4MP: parliament, politics and policy jobs", "parser": "w4mp", "url": "https://www.w4mpjobs.org/SearchJobs.aspx?search=alljobs",
+                          "field": "Policy & Think Tanks", "country": "GB", "category": "job"},
+                         {"name": "AcademicTransfer (Netherlands)", "url": "https://www.academictransfer.com/en/jobs/", "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
                           "category": "phd", "field": "Academia & PhDs", "country": "NL", "salaried": True}]}
     (dest / "sources.json").write_text(json.dumps(sources, indent=1))
     return dest

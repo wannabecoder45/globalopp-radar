@@ -1,5 +1,5 @@
 // Opportunity Radar: category pills, facet filters, the listing feed and keyboard selection.
-import { $, $$, esc, ago, flag, initials, CAT, BADGE, REGIONS, FIELDS, on, toast, daysLeft } from "./util.js";
+import { $, $$, esc, ago, flag, initials, CAT, BADGE, REGIONS, FIELDS, on, toast, daysLeft, badgeLabel } from "./util.js";
 import { state, tracker } from "./store.js";
 import { F, POSTED, VISA, setFilter, resetFilters, apply, facetCounts, activeCount } from "./filters.js";
 import { openDrawer } from "./drawer.js";
@@ -89,7 +89,7 @@ function rowHTML(it) {
     <div><h3>${esc(it.title)}</h3>
       <div class="meta"><span class="org">${esc(it.org)}</span><span>${flag(it.country)} ${esc(it.location || it.country || "Location not stated")}${it.remote && !/remote/i.test(it.location) ? " · Remote" : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}</div></div>
     <div class="right">
-      <div class="badges">${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.fellowship && it.category === "job" ? "Fellowship" : CAT[it.category]?.label || it.category)}</span><span class="b ${BADGE[it.badge] || "check"}">${esc(it.badge)}</span></div>
+      <div class="badges">${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.fellowship && it.category === "job" ? "Fellowship" : CAT[it.category]?.label || it.category)}</span><span class="b ${BADGE[it.badge] || "check"}">${esc(badgeLabel(it))}</span></div>
       <div class="sub">${visaChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}${dl !== null && dl >= 0 && dl <= 14 ? `<span style="color:var(--accent-ink);font-weight:600">Closes in ${dl}d</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
@@ -106,7 +106,7 @@ function visaChip(it) {
 function renderPills() {
   const c = facetCounts(state.items, "cat", (it) => it.category);
   const total = Object.values(c).reduce((a, b) => a + b, 0);
-  const pills = [["all", "All", total], ["job", "Sponsored Jobs", c.job || 0], ["internship", "Internships", c.internship || 0], ["phd", "Funded PhDs", c.phd || 0]];
+  const pills = [["all", "All", total], ["job", "Jobs", c.job || 0], ["internship", "Internships", c.internship || 0], ["phd", "Funded PhDs", c.phd || 0]];
   $("#pills").innerHTML = pills.map(([k, l, n]) => `<button class="pill" role="tab" data-cat="${k}" aria-selected="${F.cat === k}">${l}<small>${n.toLocaleString("en-GB")}</small></button>`).join("");
 }
 
@@ -118,7 +118,8 @@ function renderFacets() {
   const rc = facetCounts(state.items, "regions", (it) => [it.region, it.remote ? "Remote" : null]);
   $("#fRegion").innerHTML = checks("region", REGIONS, rc, F.regions);
   $("#fField").innerHTML = checks("field", FIELDS, facetCounts(state.items, "fields", (it) => it.field), F.fields);
-  $("#fBadge").innerHTML = checks("badge", ["Verified", "Likely", "Check Description"], facetCounts(state.items, "badges", (it) => it.badge), F.badges);
+  $("#fBadge").innerHTML = checks("badge", ["Verified", "Likely", "Check Description"], facetCounts(state.items, "badges", (it) => it.badge), F.badges,
+    (v) => ({ "Verified": "Sponsorship or funding stated", "Likely": "Sponsor employer, or likely funded", "Check Description": "Not stated" })[v]);
   $("#fPosted").innerHTML = Object.entries(POSTED).map(([k, [l]]) => `<label class="opt"><input type="radio" name="posted" value="${k}" ${F.posted === k ? "checked" : ""}><span>${l}</span></label>`).join("");
   const vc = facetCounts(state.items, "visa", (it) => it.visa_pay?.status);
   $("#fVisa").innerHTML = checks("visa", Object.keys(VISA), vc, F.visa, (v) => VISA[v]);
