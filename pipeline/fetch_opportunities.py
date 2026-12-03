@@ -781,7 +781,8 @@ def fetch_themuse(src):
         base += [("level", l) for l in q.get("levels", src.get("levels", []))]
         for page in range(1, q.get("pages", src.get("pages", 3)) + 1):
             try:
-                data = polite_get(url, params=[("page", page)] + base, tries=2).json()
+                # spaces as %20: The Muse reads '+' literally, so 'London,+United+Kingdom' matches nothing and answers 404
+                data = polite_get(url + "?" + urlencode([("page", page)] + base, quote_via=quote), tries=2).json()
             except (TimeUp, requests.exceptions.ProxyError):
                 raise
             except Exception as e:
