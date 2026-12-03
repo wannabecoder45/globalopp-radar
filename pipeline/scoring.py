@@ -286,8 +286,7 @@ class Profile:
                 return False, "fellowship outside your fields"
             if self.fellow_avoid_rx and self.fellow_avoid_rx.search(item.get("title", "")):
                 return False, "fellowship outside your fields"
-        elif not title_hit and not (self.part_time_uk(item) and self.pt_roles_rx and self.pt_roles_rx.search(item.get("title", ""))) \
-                and not (item.get("brand") and score is not None and score >= self.gate.get("min_score", 0)):
+        elif not title_hit and not (self.part_time_uk(item) and self.pt_roles_rx and self.pt_roles_rx.search(item.get("title", ""))):
             return False, "job title doesn't match your profile"
         floor = self.gate.get("min_score", 0)
         if self.part_time_uk(item):               # part-time work you can do now: a wider set of titles, a lower bar
