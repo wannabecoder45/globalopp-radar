@@ -73,8 +73,16 @@ jobs:
             echo "No changes this hour"
           else
             git commit -m "data: hourly sync $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git pull --rebase --autostash -X theirs origin main   # two runs racing: keep this run's newer data
-            git push
+            # two runs racing: keep this run's newer data. If the rebase can't settle a conflict (a file one run deleted
+            # and the other changed), put this run's data on top of the remote as one commit instead of failing.
+            for attempt in 1 2 3; do
+              if git pull --rebase --autostash -X theirs origin main && git push; then exit 0; fi
+              git rebase --abort 2>/dev/null || true
+              git fetch origin main
+              git reset --soft origin/main
+              git commit -m "data: hourly sync $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
+            done
+            exit 1
           fi
 
       - name: Start the timer for the next hourly update
