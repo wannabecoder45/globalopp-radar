@@ -100,6 +100,7 @@ OTHER_LANGS = ("fr", "de", "nl", "sv", "no", "da", "fi")
 HOURS_RX = re.compile(r"(\d{1,2}(?:\.\d{1,2})?)\s*(?:(?:-|–|to)\s*(\d{1,2}(?:\.\d{1,2})?)\s*)?(?:hours|hrs|hr|h)\b\s*(?:per|a|each|every|/)\s*week|"
                       r"hours\W{0,4}(?:of\s+work\W{0,3})?(\d{1,2}(?:\.\d{1,2})?)\s*(?:per|a|/)\s*week|(?:working|work) week of (\d{1,2}(?:\.\d{1,2})?) hours", re.I)
 DAYS_RX = re.compile(r"\b([1-5]|one|two|three|four|five)\s*days?\s*(?:per|a|each|/)\s*week", re.I)
+WHERE_RX = re.compile(r"office|on[- ]?site|in[- ]person|hybrid|remote(ly)?|from home|\bwfh\b|home[- ]working|in the studio|commut|travel|campus|attend", re.I)
 FT_RX = re.compile(r"\bfull[- ]time\b", re.I)
 PT_RX = re.compile(r"\bpart[- ]time\b", re.I)
 WORDNUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
@@ -114,11 +115,16 @@ def hours_of(title, text):
         nums = [float(g) for g in m.groups() if g]
         if nums and 1 <= max(nums) <= 60:
             out["per_week"], out["phrase"] = max(nums), one_phrase(m.group(0))
-    if out["per_week"] is None:
-        d = DAYS_RX.search(blob)
-        if d:
+    # 'N days a week' counts as working days only when it isn't about where you work ('2 days a week in the office' on a
+    # hybrid full-time job), and never on an advert that says full-time without also saying part-time
+    if out["per_week"] is None and not (out["full_time"] and not out["part_time"]):
+        for d in DAYS_RX.finditer(blob):
+            around = blob[max(0, d.start() - 70):d.end() + 60]
+            if WHERE_RX.search(around):
+                continue
             n = WORDNUM.get(d.group(1).lower()) or int(d.group(1))
             out["per_week"], out["phrase"], out["days"] = n * 7.0, one_phrase(d.group(0)), n
+            break
     return out
 
 

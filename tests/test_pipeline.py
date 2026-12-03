@@ -1030,3 +1030,13 @@ def test_every_real_source_has_its_own_key(monkeypatch):
     assert len(keys) == len(set(keys))
     reed = [s["key"] for s in fo.build_sources() if s["kind"] == "reed"]
     assert reed[0] == "api-reed-x" and len(set(reed)) == 3
+
+
+
+def test_hybrid_office_days_are_not_working_days():
+    h = classifier.hours_of("Senior Data Analyst", "Hybrid role: 2 days a week in our London office, the rest from home.")
+    assert h["per_week"] is None
+    h = classifier.hours_of("Data Analyst", "Full-time. Three days per week on-site.")
+    assert h["per_week"] is None
+    h = classifier.hours_of("Research Assistant", "Part-time, 2 days per week, flexible around your studies.")
+    assert h["per_week"] == 14 and h["part_time"]
