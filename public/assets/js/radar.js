@@ -39,9 +39,9 @@ function clearAll() { $("#q").value = ""; resetFilters(); }
 function onPillClick(e) {
   const b = e.target.closest("[data-cat]");
   if (!b) return;
-  // the Remote / WFH tab is its own switch, so its filter never lingers after you pick another tab
-  if (b.dataset.cat === "remote-intern") return setFilter({ cat: "internship", wfh: true });
-  setFilter({ cat: b.dataset.cat, wfh: false });
+  // the Remote / WFH, Visa sponsorship and Part-time tabs are their own switches, so none lingers after you pick another tab
+  const tab = { "remote-intern": { cat: "internship", wfh: true }, sponsored: { cat: "all", spons: true }, "part-time": { cat: "all", pt: true } }[b.dataset.cat];
+  setFilter({ wfh: false, pt: false, spons: false, ...(tab || { cat: b.dataset.cat }) });
 }
 
 function toggleSheet(open) {
@@ -109,7 +109,7 @@ function emptyHTML() {
   const fixes = sug.map((s) => `<button class="btn" data-patch='${esc(JSON.stringify(s.patch))}'>${esc(s.text)} <small>+${n(s.gain)}</small></button>`).join("");
   return `<div class="empty"><h3>Nothing matches all of these filters</h3>
     <p>${sug.length ? "These changes would bring listings back:" : "Try a broader search."}</p>
-    <div class="fixes">${fixes}<button class="btn ghost" data-patch='${esc(JSON.stringify({ cat: "all", wfh: false, loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "" }))}'>Clear all filters</button></div></div>`;
+    <div class="fixes">${fixes}<button class="btn ghost" data-patch='${esc(JSON.stringify({ cat: "all", wfh: false, pt: false, spons: false, loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "" }))}'>Clear all filters</button></div></div>`;
 }
 
 function more() {
@@ -162,12 +162,16 @@ function visaChip(it) {
 function renderPills() {
   const c = facetCounts(state.items, "cat", (it) => it.category);   // tab counts ignore the WFH switch
   const total = Object.values(c).reduce((a, b) => a + b, 0);
-  const remote = count(state.items, { ...F, cat: "internship", wfh: true });
-  const pills = [["all", "All", total], ["job", CAT.job.plural, c.job], ["internship", CAT.internship.plural, c.internship],
-    ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship], ["phd", CAT.phd.plural, c.phd]];
-  const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : F.cat === k && !(k === "internship" && F.wfh));
+  const remote = count(state.items, { ...F, cat: "internship", wfh: true, pt: false, spons: false });
+  const spons = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: true });
+  const pt = count(state.items, { ...F, cat: "all", wfh: false, spons: false, pt: true });
+  const pills = [["all", "All", total], ["job", CAT.job.plural, c.job], ["sponsored", "Visa sponsorship", spons], ["part-time", "Part-time, 20h or less", pt],
+    ["internship", CAT.internship.plural, c.internship], ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship],
+    ["phd", CAT.phd.plural, c.phd]];
+  const tabbed = F.wfh || F.pt || F.spons;
+  const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : k === "sponsored" ? F.spons : k === "part-time" ? F.pt : F.cat === k && !tabbed);
   const dot = (k) => (CAT[k] ? `<i class="dot" style="background:${CAT[k].color}"></i>` : "");
-  $("#pills").innerHTML = pills.map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
+  $("#pills").innerHTML = pills.map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
 }
 
 function renderWho() {

@@ -461,18 +461,18 @@ def test_relevance_gate_with_real_profile(pipeline, monkeypatch):
     pipeline.run()
     opp, stats, _ = outputs(pipeline)
     titles = {i["title"] for i in opp["items"]}
-    for kept in ("Data Journalist", "Reporter", "Parliamentary Researcher", "Journalism Intern", "Editorial Assistant"):
+    for kept in ("Data Journalist", "Reporter", "Parliamentary Researcher", "Journalism Intern", "Editorial Assistant",
+                 "Policy Analyst, Elections"):                  # Washington, DC, but the employer has sponsored visas before
         assert kept in titles, kept
     for gone in ("Backend Engineer", "Senior UX Designer", "Software Engineer, Payments", "Research Engineer", "Account Executive",
                  "Software Engineering Intern, Summer 2027",
-                 "Policy Analyst, Elections",                   # Washington, DC: not somewhere you can work
                  "Snr Journalist Team Manager, BBC Verify"):    # a management post
         assert gone not in titles, gone
     d = stats["dropped"]
-    assert d.get("based in a country where you can't work", 0) >= 3
+    assert d.get("abroad, and nothing says the employer sponsors visas", 0) >= 1
     assert d.get("too senior (management or academic staff post)", 0) >= 1
     assert sum(d.get(k, 0) for k in ("a different profession (law, sales, engineering, design, finance)", "job title doesn't match your profile",
-                                     "based in a country where you can't work")) >= 8
+                                     "abroad, and nothing says the employer sponsors visas")) >= 6
 
 
 def test_phd_gate_keeps_only_your_fields():
@@ -725,8 +725,9 @@ def test_reach_level_and_field_rules():
         it = dict({"title": title, "category": cat, "country": cc, "text": "", "badge": "Likely"}, **kw)
         s, _, th = prof.match(it)
         return prof.relevant(it, s, th)[0]
-    # where you can work: the UK, the Netherlands, remote work open to UK residents, or a role in a language you speak
-    assert keep("Data Journalist") and keep("Junior Data Analyst", "NL")
+    # where you can work: the UK, remote work open to UK residents, a role in a language you speak, or abroad with sponsorship
+    assert keep("Data Journalist") and not keep("Junior Data Analyst", "NL")
+    assert keep("Junior Data Analyst", "NL", checks=["On the Dutch IND recognised sponsor register"])
     assert not keep("Reporter", "HK") and not keep("Editorial Intern", "US", "internship")
     assert keep("Content Writer", "", remote=True, location="Remote (Worldwide)")
     assert not keep("Content Writer", "US", remote=True, location="Remote, USA")
@@ -844,8 +845,7 @@ def test_real_sources_file_is_sound():
         if s.get("link_regex"):
             __import__("re").compile(s["link_regex"])
         assert s.get("parser", "page") in fo.FETCHERS
-    slugs = {s["slug"] for s in cfg["ats"]}
-    assert not slugs & {"stripe", "robinhood", "coinbase", "datadog"}         # US fintech and dev-tool boards are gone
+    assert sum(1 for s in cfg["ats"] if s.get("sponsor_history")) >= 30     # employers known to sponsor visas
     assert sum(1 for s in cfg["pages"] if s.get("category") == "phd") >= 40
 
 
@@ -920,3 +920,63 @@ def test_fourth_round_fixes():
            "text": "Applicants must hold a PhD in data science or a related field. Digital technology research."}
     assert prof.relevant(fel) == (False, "needs a PhD you don't have yet")
     assert geo.parse_location("Macau", "GB")[0] == "MO"
+
+
+
+# ------------------------------------------------------------------ sponsorship and Student-visa hours (December 2026, round 2)
+def test_sponsored_jobs_abroad_come_back():
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    def keep(title, cc, cat="job", checks=(), **kw):
+        it = dict({"title": title, "category": cat, "country": cc, "text": "", "checks": list(checks),
+                   "badge": "Likely" if checks else "Check Description"}, **kw)
+        s, _, th = prof.match(it)
+        return prof.relevant(it, s, th)
+    assert keep("Data Journalist", "DE", checks=["Job board flags the role as visa-sponsored"])[0]
+    assert keep("Communications Officer", "US", checks=["Employer has sponsored visas before"])[0]
+    assert keep("Research Analyst", "IE", intl=True)[0]
+    assert keep("Data Journalist", "DE") == (False, "abroad, and nothing says the employer sponsors visas")
+    # internships abroad need the advert itself to offer sponsorship: a licence or past staff visas say nothing about interns
+    assert not keep("Communications Intern", "US", "internship", checks=["Employer has sponsored visas before"])[0]
+    assert keep("Communications Intern", "FR", "internship", checks=["Advert states visa sponsorship"])[0]
+
+
+def test_part_time_uk_work_fits_the_student_visa(pipeline):
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    def run(title, text, cc="GB"):
+        it = {"title": title, "text": text, "org": "Acme", "country": cc, "url": "https://example.org/job/1"}
+        ok, why = classifier.classify(it, {"category": "job"})
+        if not ok:
+            return ok, why, it
+        s, _, th = prof.match(it)
+        ok, why = prof.relevant(it, s, th)
+        it["hours"] = prof.hours_check(it)
+        return ok, why, it
+    # 'right to work in the UK' no longer rules out a part-time UK job: the Student visa gives that right for 20 hours a week
+    ok, _, it = run("Research Assistant (part-time)", "Part-time, 15 hours per week. You must have the right to work in the UK.")
+    assert ok and it["visa_route"] and it["hours"]["status"] == "fits"
+    ok, why, _ = run("Research Assistant", "Full-time, 37 hours per week. You must have the right to work in the UK.")
+    assert not ok and why == "asks for existing right to work"
+    # part-time UK work passes with a wider set of titles; other professions still don't
+    assert run("Student Ambassador", "Part-time, 10 hours per week, flexible around your studies.")[0]
+    assert not run("Student Ambassador", "Full-time, 37.5 hours per week.")[0]
+    assert not run("Part-time Sales Assistant", "Part-time, 16 hours per week.")[0]
+    # a stated 20 hours or less is checked even without the word 'part-time'
+    assert run("Content Writer", "Working 18 hours a week from our Cardiff office.")[2]["hours"]["status"] == "fits"
+
+
+def test_part_time_hints_and_reed_filters(pipeline, monkeypatch):
+    seen = []
+    def fake(url, timeout=None, params=None, **kw):
+        seen.append(dict(params or {}))
+        rows = [{"jobId": 7, "jobTitle": "Social Media Assistant", "employerName": "Acme", "locationName": "Cardiff",
+                 "jobUrl": "https://www.reed.co.uk/jobs/social-media-assistant/7", "date": "01/12/2026", "jobDescription": "Help with posts."}]
+        return pipeline.make_fake({"www.reed.co.uk/api/1.0/search": json.dumps({"results": rows})})(url)
+    monkeypatch.setenv("REED_API_KEY", "k")
+    monkeypatch.setattr(pipeline.S, "get", fake)
+    src = {"name": "Reed (UK part-time)", "key": "api-reed-pt", "kind": "reed", "terms": ["social media"], "params": {"partTime": "true"},
+           "part_time_hint": True, "detail_limit": 0, "country": "GB"}
+    items = pipeline.fetch_reed(src)[1]
+    assert seen[0]["partTime"] == "true"
+    it = items[0]
+    keep, why = pipeline.normalise(it, src, {})
+    assert "Listed as part-time by Reed" in it["text"] and it["hours"]["status"] == "check" and keep, why

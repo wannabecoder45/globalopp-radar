@@ -362,7 +362,8 @@
  ],
  "gate": {
   "min_score": 30,
-  "phd_min_score": 12
+  "phd_min_score": 12,
+  "part_time_min_score": 15
  },
  "weights": {
   "interests": 6,
@@ -756,10 +757,9 @@
   "urban planning"
  ],
  "reach": {
-  "_readme": "What you can realistically get. Countries are two-letter codes; regions are UK, EU (includes Norway and Switzerland), US, Canada.",
+  "_readme": "What you can realistically get. job_countries: where you can work without an employer sponsoring you (the UK: Student visa now, Graduate visa after your course). Everywhere else, including the Netherlands, a job stays only if the advert or job board offers visa sponsorship, the employer is on a government sponsor register, or it has sponsored visas before (internships abroad need the advert itself to offer sponsorship). Part-time UK roles (20 hours a week or less) fit your Student visa now: they may also match part_time_roles, pass a lower bar (gate.part_time_min_score) and get part_time_bonus points.",
   "job_countries": [
-   "GB",
-   "NL"
+   "GB"
   ],
   "remote_open": "worldwide|anywhere|global|international|europe|emea|\\buk\\b|united kingdom|britain|england|scotland|wales|\\bgmt\\b|\\bbst\\b",
   "phd_regions": [
@@ -940,7 +940,6 @@
    "market researcher",
    "data management",
    "teacher",
-   "tutor",
    "teaching assistant",
    "nurse",
    "carer",
@@ -1110,6 +1109,44 @@
    "Tower Research",
    "Maven Securities",
    "Qube Research"
-  ]
+  ],
+  "part_time_roles": [
+   "student ambassador",
+   "ambassador",
+   "content creator",
+   "student content",
+   "events assistant",
+   "event assistant",
+   "administrative assistant",
+   "admin assistant",
+   "office assistant",
+   "library assistant",
+   "invigilator",
+   "transcriber",
+   "transcription",
+   "proofreader",
+   "translator",
+   "interpreter",
+   "tutor",
+   "digital assistant",
+   "social media assistant",
+   "communications assistant",
+   "blogger",
+   "copywriter",
+   "note taker",
+   "notetaker",
+   "research participant recruiter",
+   "survey interviewer",
+   "field interviewer",
+   "data assistant",
+   "project assistant",
+   "student assistant",
+   "campaigns assistant",
+   "engagement assistant",
+   "outreach assistant",
+   "media assistant",
+   "digital content assistant"
+  ],
+  "part_time_bonus": 8
  }
 }

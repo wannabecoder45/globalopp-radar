@@ -461,3 +461,8 @@ html{scroll-padding-top:136px}
   .pill{padding:6px 11px}
 }
 @media (max-width:1279px){#shortcutsBtn{display:none}}
+
+/* the two tabs that matter most for a Student visa holder: visa sponsorship and part-time work within 20 hours */
+.pill.key{border-color:color-mix(in srgb,var(--accent) 35%,var(--line));font-weight:600}
+.pill.key[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.pill.key[aria-selected=true] small{color:#fff;opacity:.85}

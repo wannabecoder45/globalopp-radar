@@ -336,3 +336,21 @@ def test_coming_up_tab(page):
     t = page.locator("#upcoming").text_content()
     assert "Visa rules to watch" in t and "Skilled Worker visa" in t and "Updated salary thresholds." in t
     assert "Fellowships" in t and "Example Fellowship" in t and "Open now" in t and "fellowship is open now" in t
+
+
+def test_visa_sponsorship_and_part_time_tabs(page):
+    # the two tabs a Student visa holder needs most: employers that can sponsor, and work within 20 hours a week
+    page.click('[data-cat="sponsored"]')
+    page.wait_for_timeout(150)
+    assert page.get_attribute('[data-cat="sponsored"]', "aria-selected") == "true"
+    shown = rows(page).all_inner_texts()
+    assert shown and not any("Check description" in t for t in shown)
+    assert "Visa sponsorship" in page.inner_text("#chips")
+    page.click('[data-cat="part-time"]')
+    page.wait_for_timeout(150)
+    assert page.get_attribute('[data-cat="part-time"]', "aria-selected") == "true"
+    assert page.get_attribute('[data-cat="sponsored"]', "aria-selected") == "false"
+    page.click('[data-cat="all"]')
+    page.wait_for_timeout(150)
+    assert page.get_attribute('[data-cat="all"]', "aria-selected") == "true" and "Visa sponsorship" not in page.inner_text("#chips")
+    assert not page.errors

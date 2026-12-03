@@ -419,8 +419,8 @@ def fetch_reed(src):
         if term in short:
             continue
         try:
-            r = polite_get("https://www.reed.co.uk/api/1.0/search", params={"keywords": term, "resultsToTake": 100, "resultsToSkip": page * 100},
-                           auth=(key, ""))
+            r = polite_get("https://www.reed.co.uk/api/1.0/search", params={"keywords": term, "resultsToTake": 100, "resultsToSkip": page * 100,
+                                                                             **(src.get("params") or {})}, auth=(key, ""))
         except requests.exceptions.ProxyError:
             raise
         except Exception:
@@ -568,9 +568,12 @@ def fetch_jsearch(src):
             link = jsearch_link(j)
             if not link:
                 continue          # only reachable through a registration-walled aggregator
+            pt = q.get("types") == "PARTTIME" or (j.get("job_employment_type") or "").upper() == "PARTTIME"
             out.append(new_item(src, j.get("job_title"), link, org=j.get("employer_name", ""),
                                 location=loc, text=j.get("job_description", ""), posted=j.get("job_posted_at_datetime_utc") or j.get("job_posted_at_timestamp"),
                                 salary=sal, team=j.get("job_publisher", ""), default_country=cc))
+            if pt:
+                out[-1]["part_time_hint"] = True
     if errors == len(queries):
         raise RuntimeError(f"every JSearch request failed ({first_error})")
     return f"https://{host}/search", out
@@ -1345,6 +1348,8 @@ def normalise(item, src, registers):
     if not src["key"].startswith("prog-") and not deep_link(item.get("url")):
         return False, "link goes to a homepage, not the opening"
     item.update({"country": cc, "region": region, "remote": remote})
+    if (src.get("part_time_hint") or item.pop("part_time_hint", False)) and not classifier.PT_RX.search(item.get("text") or ""):
+        item["text"] = (item.get("text") or "") + f"\n\nListed as part-time by {src['name'].split(' (')[0]}."
     if not item.get("deadline"):
         dl = deadline_in((item.get("text") or "")[:6000])
         if dl:

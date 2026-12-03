@@ -161,6 +161,7 @@ class Profile:
         self.senior_rx = _words(r.get("senior_words", []))
         self.entry_rx = _words(r.get("entry_words", []))
         self.skip_orgs = [o.lower() for o in r.get("skip_orgs", []) if o.strip()]
+        self.pt_roles_rx = _words(r.get("part_time_roles", []))
 
     def reachable(self, item):
         """(keep, reason): a job or internship must be somewhere you can work (or remote work open to someone in the UK,
@@ -182,7 +183,27 @@ class Profile:
         if item.get("remote") and (not cc or cc in self.job_countries
                                    or (self.remote_open_rx and self.remote_open_rx.search(item.get("location") or ""))):
             return True, ""
-        return False, "based in a country where you can't work"
+        if self.offers_sponsorship(item):          # abroad, but the visa comes with the job
+            return True, ""
+        return False, "abroad, and nothing says the employer sponsors visas"
+
+    @staticmethod
+    def offers_sponsorship(item):
+        """Abroad you need the employer to sponsor you. Jobs: the advert or job board says so, the employer is on a
+        government sponsor register, or it has sponsored visas before. Internships: only the advert or job board
+        counts, because a sponsor licence or past visas for staff say nothing about interns."""
+        checks = item.get("checks") or []
+        advert = item.get("intl") or any(c in ("Advert states visa sponsorship", "Job board flags the role as visa-sponsored") for c in checks)
+        if item.get("category") == "internship":
+            return bool(advert)
+        return bool(advert or checks)
+
+    def part_time_uk(self, item):
+        """A UK job or internship that is part-time or states 20 hours a week or less: the Student visa covers it."""
+        h = item.get("hours_raw") or {}
+        limit = (self.data.get("student_visa") or {}).get("term_time_hours", 20)
+        return ((item.get("country") or "") == "GB" and item.get("category") in ("job", "internship")
+                and (bool(h.get("part_time")) or (h.get("per_week") is not None and h["per_week"] <= limit)))
 
     def level_and_field(self, item):
         """(keep, reason): drops management and academic-staff posts, other professions (law, sales, engineering,
@@ -252,9 +273,12 @@ class Profile:
                 return False, "fellowship outside your fields"
             if self.fellow_avoid_rx and self.fellow_avoid_rx.search(item.get("title", "")):
                 return False, "fellowship outside your fields"
-        elif not title_hit:
+        elif not title_hit and not (self.part_time_uk(item) and self.pt_roles_rx and self.pt_roles_rx.search(item.get("title", ""))):
             return False, "job title doesn't match your profile"
-        if score is not None and score < self.gate.get("min_score", 0):
+        floor = self.gate.get("min_score", 0)
+        if self.part_time_uk(item):               # part-time work you can do now: a wider set of titles, a lower bar
+            floor = min(floor, self.gate.get("part_time_min_score", 15))
+        if score is not None and score < floor:
             return False, "weak match for your profile"
         return True, ""
 
@@ -263,9 +287,9 @@ class Profile:
         term-time limit? Settings in profile.json 'student_visa'."""
         sv = self.data.get("student_visa") or {}
         limit = sv.get("term_time_hours", 20)
-        if not (item.get("category") == "internship" or (item.get("hours_raw") or {}).get("part_time")):
-            return None
         h = item.get("hours_raw") or {}
+        if not (item.get("category") == "internship" or h.get("part_time") or (h.get("per_week") is not None and h["per_week"] <= limit)):
+            return None
         ends = sv.get("course_ends", "")
         after = f" or after your course ends ({ends})" if ends else " or after your course ends"
         pw = h.get("per_week")
@@ -319,6 +343,8 @@ class Profile:
             s -= self.reach.get("senior_penalty", 0)          # 'Senior Reporter': possible, but a stretch for now
         if self.entry_rx and self.entry_rx.search(title):
             s += self.reach.get("entry_bonus", 0)             # junior, assistant, trainee, graduate roles first
+        if self.reach and self.part_time_uk(item):
+            s += self.reach.get("part_time_bonus", 0)         # work you can take now, within the Student visa hours
         if not title_hit:          # a strong match needs something relevant in the title itself
             s = min(s, 55)
         if raw <= 0:

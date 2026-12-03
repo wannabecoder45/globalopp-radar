@@ -2,14 +2,20 @@
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
 import { store, emit, BADGE_ORDER, daysLeft } from "./util.js";
 
-const DEFAULTS = { cat: "all", wfh: false, who: "intl", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
+const DEFAULTS = { cat: "all", wfh: false, pt: false, spons: false, who: "intl", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
 
 // Who can apply.
 //  intl: jobs with at least one sponsorship check, UK internships (Student and Graduate visa holders can take them within
 //        their work rules), fellowships and PhDs whose funding is stated, and anything that says international applicants are welcome.
 //  confirmed: two or more independent checks agree (sponsorship for jobs, funding for fellowships and PhDs).
-export const intlOk = (it) => it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") || !!it.intl || !!it.visa_route;
+//  Part-time UK work (20 hours a week or less) counts too: the Student visa allows it now.
+const isWork = (it) => it.category === "job" || it.category === "internship";
+// work you can take now: a UK job or internship that is part-time or within 20 hours a week (the Student visa's term-time limit)
+export const partTimeOk = (it) => it.country === "GB" && isWork(it) && (it.hours?.status === "fits" || it.hours?.status === "check");
+// an employer that can sponsor a visa: the advert or job board says so, it is on a sponsor register, or it has sponsored before
+export const sponsoredOk = (it) => isWork(it) && (it.badge === "Verified" || it.badge === "Likely");
+export const intlOk = (it) => it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") || !!it.intl || !!it.visa_route || partTimeOk(it);
 export const WHO = {
   intl: { label: "International-friendly", test: intlOk },
   confirmed: { label: "Confirmed", test: (it) => it.badge === "Verified" },
@@ -100,6 +106,8 @@ const terms = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
 export function matches(it, skip = "", now = Date.now(), f = F) {
   if (skip !== "cat" && f.cat !== "all" && it.category !== f.cat) return false;
   if (skip !== "cat" && f.wfh && !remoteOk(it)) return false;          // the Remote / WFH internships tab
+  if (skip !== "cat" && f.pt && !partTimeOk(it)) return false;          // the Part-time tab
+  if (skip !== "cat" && f.spons && !sponsoredOk(it)) return false;      // the Visa sponsorship tab
   if (skip !== "who" && !WHO[f.who].test(it)) return false;
   if (skip !== "loc" && f.loc.length && !locs(it).some((l) => f.loc.includes(l))) return false;
   if (skip !== "roles" && f.roles.length && !f.roles.includes(roleOf(it))) return false;
@@ -149,6 +157,8 @@ export function activeChips() {
   const label = { job: "Jobs", internship: "Internships", fellowship: "Fellowships", phd: "Funded PhDs" };
   if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all", wfh: false } });
   if (F.wfh) chips.push({ text: "Remote / WFH", patch: { wfh: false } });
+  if (F.pt) chips.push({ text: "Part-time, 20 hours or less", patch: { pt: false } });
+  if (F.spons) chips.push({ text: "Visa sponsorship", patch: { spons: false } });
   for (const v of F.loc) chips.push({ text: v, patch: { loc: F.loc.filter((x) => x !== v) } });
   for (const v of F.roles) chips.push({ text: v, patch: { roles: F.roles.filter((x) => x !== v) } });
   for (const v of F.visa) chips.push({ text: `Visa pay: ${VISA[v] || v}`, patch: { visa: F.visa.filter((x) => x !== v) } });

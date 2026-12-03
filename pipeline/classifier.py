@@ -375,7 +375,9 @@ def classify(item, source):
             checks.append("Funder named")
     else:
         hard, soft, pos = sponsor_read(title, text)
-        uk_route = cat == "internship" and item.get("country") == "GB"
+        h = item.get("hours_raw") or {}
+        part_time = bool(h.get("part_time")) or (h.get("per_week") is not None and h["per_week"] <= 20)
+        uk_route = item.get("country") == "GB" and (cat == "internship" or part_time)   # the Student visa covers these
         contradiction = False
         if hard or (soft and not pos):
             if not uk_route:
