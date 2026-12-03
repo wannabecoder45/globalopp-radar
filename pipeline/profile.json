@@ -128,7 +128,9 @@
   "assistant producer",
   "assistant editor",
   "news editor",
-  "copywriter, news"
+  "copywriter, news",
+  "producer",
+  "digital producer"
  ],
  "subjects": [
   "media",
@@ -396,7 +398,13 @@
   "LU": 1,
   "AU": 4,
   "NZ": 4,
-  "TR": 3
+  "TR": 3,
+  "AE": 2,
+  "QA": 2,
+  "SA": 0,
+  "BH": 0,
+  "OM": 0,
+  "KW": 0
  },
  "categories": {
   "internship": 8,
@@ -757,7 +765,7 @@
   "urban planning"
  ],
  "reach": {
-  "_readme": "What you can realistically get. job_countries: where you can work without an employer sponsoring you (the UK: Student visa now, Graduate visa after your course). Everywhere else, including the Netherlands, a job stays only if the advert or job board offers visa sponsorship, the employer is on a government sponsor register, or it has sponsored visas before (internships abroad need the advert itself to offer sponsorship). Part-time UK roles (20 hours a week or less) fit your Student visa now: they may also match part_time_roles, pass a lower bar (gate.part_time_min_score) and get part_time_bonus points.",
+  "_readme": "What you can realistically get. job_countries: where you can work without an employer sponsoring you (the UK: Student visa now, Graduate visa after your course). Everywhere else, including the Netherlands, a job stays only if the advert or job board offers visa sponsorship, the employer is on a government sponsor register, or it has sponsored visas before (internships abroad need the advert itself to offer sponsorship). Part-time UK roles (20 hours a week or less) fit your Student visa now: they may also match part_time_roles, pass a lower bar (gate.part_time_min_score) and get part_time_bonus points. employer_sponsored_countries: the Gulf states, where a foreign worker's residence visa always comes through the employer, so any job there you are qualified for is one you can take.",
   "job_countries": [
    "GB"
   ],
@@ -1155,6 +1163,14 @@
    "media assistant",
    "digital content assistant"
   ],
-  "part_time_bonus": 8
+  "part_time_bonus": 8,
+  "employer_sponsored_countries": [
+   "AE",
+   "QA",
+   "SA",
+   "BH",
+   "OM",
+   "KW"
+  ]
  }
 }

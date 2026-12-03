@@ -1040,3 +1040,28 @@ def test_hybrid_office_days_are_not_working_days():
     assert h["per_week"] is None
     h = classifier.hours_of("Research Assistant", "Part-time, 2 days per week, flexible around your studies.")
     assert h["per_week"] == 14 and h["part_time"]
+
+
+def test_more_countries_gulf_rule_and_himalayas(pipeline, monkeypatch):
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    def keep(title, cc, cat="job"):
+        it = {"title": title, "category": cat, "country": cc, "text": "", "checks": [], "badge": "Check Description"}
+        s, _, th = prof.match(it)
+        return prof.relevant(it, s, th)[0]
+    assert keep("Sub-Editor", "AE") and keep("Digital Producer", "QA")    # Gulf: the employer sponsors every foreign hire
+    assert not keep("Sub-Editor", "DE")                                   # elsewhere a sign of sponsorship is still needed
+    assert not keep("Editorial Intern", "AE", "internship")
+    cfg = json.loads((REPO / "pipeline" / "sources.json").read_text())
+    assert all(s.get("sponsor_history") for s in cfg["sites"])            # Reuters, Dow Jones, Bloomberg, CNN have sponsored visas
+    page = json.dumps({"jobs": [
+        {"title": "Junior Editor", "companyName": "Newsy", "applicationLink": "https://himalayas.app/companies/newsy/jobs/junior-editor-1",
+         "locationRestrictions": [], "description": "<p>Edit stories.</p>", "pubDate": 1764720000, "employmentType": "Full Time",
+         "minSalary": 30000, "maxSalary": 36000, "currency": "GBP"},
+        {"title": "Account Executive", "companyName": "SaaS", "applicationLink": "https://himalayas.app/companies/saas/jobs/ae-2",
+         "locationRestrictions": [{"alpha2": "US", "name": "United States"}], "description": "Sales.", "pubDate": 1764720000}]})
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"himalayas.app/jobs/api/search": page}))
+    src = {"name": "Himalayas", "key": "api-remote-himalayas", "provider": "himalayas", "searches": ["editor"], "open_to": "GB",
+           "roles_regex": r"\beditor\b|writer"}
+    jobs = pipeline.fetch_remote(src)[1]
+    assert [j["title"] for j in jobs] == ["Junior Editor"]
+    assert jobs[0]["url"].startswith("https://himalayas.app/") and jobs[0]["posted_at"].startswith("2025-12-03") and "30,000" in jobs[0]["salary"]

@@ -1,7 +1,7 @@
 // Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
 import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js";
 import { state, tracker } from "./store.js";
-import { F, WHO, LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
+import { F, WHO, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
   facetCounts, activeCount, activeChips, suggestions } from "./filters.js";
 import { openDrawer } from "./drawer.js";
 
@@ -171,7 +171,7 @@ function renderPills() {
   const tabbed = F.wfh || F.pt || F.spons;
   const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : k === "sponsored" ? F.spons : k === "part-time" ? F.pt : F.cat === k && !tabbed);
   const dot = (k) => (CAT[k] ? `<i class="dot" style="background:${CAT[k].color}"></i>` : "");
-  $("#pills").innerHTML = pills.map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
+  $("#pills").innerHTML = pills.filter(([k, , x]) => x || k === "all" || on(k)).map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
 }
 
 function renderWho() {
@@ -189,7 +189,12 @@ function checks(name, values, counts, selected, label = (v) => v, hideZero = fal
 const radios = (name, opts, cur) => Object.entries(opts).map(([k, [l]]) => `<label class="opt"><input type="radio" name="${name}" value="${k}" ${cur === k ? "checked" : ""}><span>${l}</span></label>`).join("");
 
 function renderFacets() {
-  $("#fLoc").innerHTML = checks("loc", LOC, facetCounts(state.items, "loc", locs), F.loc);
+  // only places that have listings: the UK first, then the most listings, then Remote and Not specified
+  const lc = facetCounts(state.items, "loc", locs);
+  const places = Object.keys(lc).filter((k) => lc[k] && !LOC_TAIL.includes(k) && !LEGACY_LOC.includes(k))
+    .sort((a, b) => (b === "UK") - (a === "UK") || lc[b] - lc[a] || a.localeCompare(b));
+  const shown = [...new Set([...places, ...LOC_TAIL.filter((k) => lc[k]), ...F.loc])];
+  $("#fLoc").innerHTML = checks("loc", shown.length ? shown : LOC, lc, F.loc);
   $("#fRole").innerHTML = checks("role", ROLES, facetCounts(state.items, "roles", roleOf), F.roles);
   const hc = facetCounts(state.items, "hours", (it) => it.hours?.status);
   $("#fHours").innerHTML = checks("hours", Object.keys(HOURS), hc, F.hours, (v) => HOURS[v]);

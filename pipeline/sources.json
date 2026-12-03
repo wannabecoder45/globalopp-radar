@@ -78,7 +78,7 @@
    "eu": true,
    "field": "Data & Journalism",
    "domain": "ft.com",
-   "sponsor_history": false
+   "sponsor_history": true
   },
   {
    "org": "Axios",
@@ -94,7 +94,7 @@
    "slug": "voxmedia",
    "field": "Data & Journalism",
    "domain": "voxmedia.com",
-   "sponsor_history": false
+   "sponsor_history": true
   },
   {
    "org": "BuzzFeed",
@@ -102,7 +102,7 @@
    "slug": "buzzfeed",
    "field": "Data & Journalism",
    "domain": "buzzfeed.com",
-   "sponsor_history": false
+   "sponsor_history": true
   },
   {
    "org": "Epoch AI",
@@ -135,7 +135,7 @@
    "slug": "insider",
    "field": "Data & Journalism",
    "domain": "businessinsider.com",
-   "sponsor_history": false
+   "sponsor_history": true
   },
   {
    "org": "ProPublica",
@@ -175,7 +175,7 @@
    "slug": "hearst",
    "field": "Data & Journalism",
    "domain": "hearst.com",
-   "sponsor_history": false
+   "sponsor_history": true
   },
   {
    "org": "Grist",
@@ -191,7 +191,7 @@
    "slug": "wikimedia",
    "field": "Policy & Think Tanks",
    "domain": "wikimediafoundation.org",
-   "sponsor_history": false
+   "sponsor_history": true
   },
   {
    "org": "Mozilla",
@@ -199,7 +199,7 @@
    "slug": "mozilla",
    "field": "Policy & Think Tanks",
    "domain": "mozilla.org",
-   "sponsor_history": false
+   "sponsor_history": true
   },
   {
    "org": "The Athletic",
@@ -207,7 +207,7 @@
    "slug": "theathletic",
    "field": "Data & Journalism",
    "domain": "nytimes.com",
-   "sponsor_history": false
+   "sponsor_history": true
   },
   {
    "org": "Reach plc",
@@ -2524,13 +2524,73 @@
    "_note": "Cardiff Students' Union and University Jobshop: casual and part-time work for Cardiff students.",
    "enabled": false,
    "off_reason": "its robots.txt asks automated readers to stay away; check it yourself at cardiffuniversityweb.eploy.net"
+  },
+  {
+   "name": "AcademicTransfer search: communication",
+   "url": "https://www.academictransfer.com/en/jobs/?q=communication",
+   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "NL",
+   "salaried": true,
+   "may_be_empty": true,
+   "every_hours": 6,
+   "hour_offset": 2
+  },
+  {
+   "name": "AcademicTransfer search: media",
+   "url": "https://www.academictransfer.com/en/jobs/?q=media",
+   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "NL",
+   "salaried": true,
+   "may_be_empty": true,
+   "every_hours": 6,
+   "hour_offset": 2
+  },
+  {
+   "name": "AcademicTransfer search: journalism",
+   "url": "https://www.academictransfer.com/en/jobs/?q=journalism",
+   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "NL",
+   "salaried": true,
+   "may_be_empty": true,
+   "every_hours": 6,
+   "hour_offset": 2
+  },
+  {
+   "name": "AcademicTransfer search: political",
+   "url": "https://www.academictransfer.com/en/jobs/?q=political",
+   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "NL",
+   "salaried": true,
+   "may_be_empty": true,
+   "every_hours": 6,
+   "hour_offset": 2
+  },
+  {
+   "name": "AcademicTransfer search: digital society",
+   "url": "https://www.academictransfer.com/en/jobs/?q=digital+society",
+   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
+   "category": "phd",
+   "field": "Academia & PhDs",
+   "country": "NL",
+   "salaried": true,
+   "may_be_empty": true,
+   "every_hours": 6,
+   "hour_offset": 2
   }
  ],
  "apis": [
   {
    "name": "Arbeitnow (visa-sponsored jobs, Europe)",
    "type": "arbeitnow",
-   "pages": 4,
+   "pages": 10,
    "every_hours": 1,
    "_note": "Free, no key. Only jobs the employer marks as offering visa sponsorship. Credit: arbeitnow.com"
   },
@@ -2835,6 +2895,31 @@
    ]
   },
   {
+   "name": "Himalayas (remote jobs open to the UK)",
+   "type": "remote",
+   "provider": "himalayas",
+   "searches": [
+    "journalist",
+    "editor",
+    "writer",
+    "researcher",
+    "data analyst",
+    "communications",
+    "content",
+    "policy",
+    "fact checker",
+    "social media",
+    "intern"
+   ],
+   "open_to": "GB",
+   "pages": 2,
+   "roles_regex": "journalis|reporter|\\beditor\\b|editorial|\\bwriter\\b|copy ?edit|fact.?check|research(er)?\\b|data analyst|communications|policy|content (writer|editor|producer)|newsletter|podcast",
+   "every_hours": 6,
+   "hour_offset": 4,
+   "url": "https://himalayas.app/jobs",
+   "_note": "Free public API from Himalayas (himalayas.app), credited on the site; apply through Himalayas' own link."
+  },
+  {
    "name": "Remotive (remote internships and writing, research, data roles)",
    "type": "remote",
    "provider": "remotive",
@@ -2916,7 +3001,8 @@
     "data journalist"
    ],
    "max_jobs": 100,
-   "hour_offset": 0
+   "hour_offset": 0,
+   "sponsor_history": true
   },
   {
    "name": "Dow Jones / WSJ careers (Workday)",
@@ -2939,7 +3025,8 @@
     "news"
    ],
    "max_jobs": 100,
-   "hour_offset": 2
+   "hour_offset": 2,
+   "sponsor_history": true
   },
   {
    "name": "Bloomberg careers (Avature)",
@@ -2963,7 +3050,8 @@
    "_note": "Bloomberg's 2027 Summer News Internships and newsroom jobs. robots.txt allows /careers.",
    "max_per_search": 120,
    "detail_limit": 40,
-   "hour_offset": 3
+   "hour_offset": 3,
+   "sponsor_history": true
   },
   {
    "name": "CNN / Warner Bros. Discovery careers (Workday)",
@@ -2988,7 +3076,8 @@
    ],
    "_note": "Includes the CNN London internships (news desk, digital video, business, sports, style).",
    "detail_limit": 40,
-   "hour_offset": 4
+   "hour_offset": 4,
+   "sponsor_history": true
   }
  ]
 }

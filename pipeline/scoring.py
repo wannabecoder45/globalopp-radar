@@ -162,6 +162,7 @@ class Profile:
         self.entry_rx = _words(r.get("entry_words", []))
         self.skip_orgs = [o.lower() for o in r.get("skip_orgs", []) if o.strip()]
         self.pt_roles_rx = _words(r.get("part_time_roles", []))
+        self.employer_sponsored = set(r.get("employer_sponsored_countries", []))
 
     def reachable(self, item):
         """(keep, reason): a job or internship must be somewhere you can work (or remote work open to someone in the UK,
@@ -184,6 +185,8 @@ class Profile:
                                    or (self.remote_open_rx and self.remote_open_rx.search(item.get("location") or ""))):
             return True, ""
         if self.offers_sponsorship(item):          # abroad, but the visa comes with the job
+            return True, ""
+        if cc in self.employer_sponsored and item.get("category") == "job":   # there, the employer sponsors every foreign hire
             return True, ""
         return False, "abroad, and nothing says the employer sponsors visas"
 

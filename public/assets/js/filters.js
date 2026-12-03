@@ -22,21 +22,37 @@ export const WHO = {
   all: { label: "Everything", test: () => true },
 };
 
-export const LOC = ["UK", "Netherlands", "Ireland", "Rest of Europe", "US & Canada", "Asia-Pacific", "Rest of world", "Remote", "Not specified"];
+// Location: the countries that actually have listings, by name, plus Remote and Not specified. The old region groups
+// ("Rest of Europe", "US & Canada"...) still match, so filters saved before December 2026 keep working.
+export const LEGACY_LOC = ["Rest of Europe", "US & Canada", "Asia-Pacific", "Rest of world"];
+export const LOC_TAIL = ["Remote", "Not specified"];
+export const LOC = ["UK", ...LOC_TAIL];
+const SHORT = { GB: "UK", US: "United States", AE: "UAE", KR: "South Korea", CZ: "Czechia", HK: "Hong Kong" };
+let names = null;
+export function countryLabel(cc) {
+  if (!cc) return "";
+  if (SHORT[cc]) return SHORT[cc];
+  try {
+    names = names || new Intl.DisplayNames(["en-GB"], { type: "region" });
+    return names.of(cc) || cc;
+  } catch {
+    return cc;
+  }
+}
 // "Remote" means remote work someone living in the UK can do: not a US-only or Asia-only remote role.
 export const remoteOk = (it) => !!it.remote && (!it.country || it.country === "GB" || it.region === "EU");
 export function locs(it) {
   const out = [];
   if (remoteOk(it)) out.push("Remote");
   const cc = it.country, r = it.region;
-  if (cc === "GB") out.push("UK");
-  else if (cc === "NL") out.push("Netherlands");
-  else if (cc === "IE") out.push("Ireland");
-  else if (r === "EU") out.push("Rest of Europe");
-  else if (r === "US" || r === "Canada") out.push("US & Canada");
-  else if (r === "Asia-Pacific") out.push("Asia-Pacific");
-  else if (r === "Other") out.push("Rest of world");
-  else if (!remoteOk(it)) out.push("Not specified");
+  if (cc) out.push(countryLabel(cc));
+  if (cc && cc !== "GB" && cc !== "NL" && cc !== "IE") {
+    if (r === "EU") out.push("Rest of Europe");
+    else if (r === "US" || r === "Canada") out.push("US & Canada");
+    else if (r === "Asia-Pacific") out.push("Asia-Pacific");
+    else if (r === "Other") out.push("Rest of world");
+  }
+  if (!cc && !remoteOk(it)) out.push("Not specified");
   return out;
 }
 export const ROLES = ["Journalism", "Comms & policy", "Data & research", "Academia & PhDs", "Tech & AI", "Other"];

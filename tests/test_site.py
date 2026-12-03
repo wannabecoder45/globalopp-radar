@@ -354,3 +354,13 @@ def test_visa_sponsorship_and_part_time_tabs(page):
     page.wait_for_timeout(150)
     assert page.get_attribute('[data-cat="all"]', "aria-selected") == "true" and "Visa sponsorship" not in page.inner_text("#chips")
     assert not page.errors
+
+
+def test_location_filter_lists_only_places_with_listings(page):
+    labels = page.locator("#fLoc label.opt")
+    assert labels.count() >= 2
+    for i in range(labels.count()):
+        txt = labels.nth(i).inner_text()
+        assert not txt.strip().endswith("0") or txt.strip().endswith(("10", "20", "30", "40", "50", "60", "70", "80", "90", "00")), txt
+    assert page.locator("#fLoc label.opt.zero").count() == 0
+    assert "UK" in labels.first.inner_text()
