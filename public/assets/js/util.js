@@ -41,10 +41,14 @@ const kind = (it) => (it.category === "phd" || it.category === "fellowship" ? it
 const ROUTE = "Student or Graduate visa route";
 // the only check is the sponsor register: the employer can sponsor, but this advert says nothing about it
 const registerOnly = (it) => kind(it) === "job" && it.badge === "Likely" && (it.signals || []).length === 1 && /sponsor register/i.test(it.signals[0]);
-export const badgeLabel = (it) => (it.visa_route && it.badge === "Check Description" ? ROUTE
+const GRAD = "Graduate visa route";
+export const badgeLabel = (it) => (it.grad_only && it.badge === "Check Description" ? GRAD
+  : it.visa_route && it.badge === "Check Description" ? ROUTE
   : registerOnly(it) ? "Licensed sponsor, ask first" : BADGE_LABEL[kind(it)][it.badge] || it.badge);
 export const badgeClass = (it) => (it.visa_route && it.badge === "Check Description" ? "route" : BADGE[it.badge] || "check");
-export const badgeHelp = (it) => (it.visa_route && it.badge === "Check Description"
+export const badgeHelp = (it) => (it.grad_only && it.badge === "Check Description"
+  ? "The employer won't sponsor a visa or wants existing right to work in the UK. The Graduate visa you can get after your course (from September 2027) gives you that right for two years without a sponsor, so you can apply for roles like this then."
+  : it.visa_route && it.badge === "Check Description"
   ? "The employer won't sponsor a visa or asks for existing right to work. A Student visa (up to 20 hours a week in term time, full-time in official vacations and after your course ends) or a Graduate visa gives you that right in the UK."
   : registerOnly(it) ? "The employer holds a sponsor licence (it is on the official register), but this advert says nothing about sponsoring this role. Treat it as a lead and ask before you apply."
   : BADGE_HELP[kind(it)][it.badge] || "");

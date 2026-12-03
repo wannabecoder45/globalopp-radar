@@ -314,6 +314,8 @@ def clip(sents, limit=2):
     return [s.strip() if len(s.strip()) <= 260 else s.strip()[:257] + "…" for s in sents[:limit]]
 
 
+GRAD_ROUTE = ("Says it won't sponsor a visa: open to you once you're on the Graduate visa (from September 2027), "
+              "which needs no sponsor")
 LOCALS_ONLY_RX = re.compile(r"\bnationals? only\b|\bonly (open )?to nationals\b|\bopen to nationals\b|\bnational (officer|consultant|personnel)\b|"
                             r"\bNPSA\b|\bNOA\b|\bNOB\b|\bNOC\b|\btier 1 (&|and) 2\b|\binternal (candidates|applicants) only\b|"
                             r"\b(open|restricted) to internal\b", re.I)
@@ -393,13 +395,17 @@ def classify(item, source):
         uk_route = item.get("country") == "GB" and (cat == "internship" or part_time)   # the Student visa covers these
         contradiction = False
         if hard or (soft and not pos):
-            if not uk_route:
+            if not uk_route and item.get("country") != "GB":
                 item["badge"] = "No sponsorship"
                 item["signals"] = ["Advert rules out sponsorship"]
                 item["clauses"] = clip(hard or soft)
                 return False, "advert rules out sponsorship" if hard else "asks for existing right to work"
             item["visa_route"] = True
-            signals.append(VISA_ROUTE)
+            if uk_route:
+                signals.append(VISA_ROUTE)
+            else:                               # a full-time UK job that won't sponsor: open to you on the Graduate visa
+                item["grad_only"] = True
+                signals.append(GRAD_ROUTE)
             clauses = clip(hard or soft)
             pos = []
         elif soft and pos:

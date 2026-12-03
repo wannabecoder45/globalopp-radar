@@ -40,8 +40,9 @@ function onPillClick(e) {
   const b = e.target.closest("[data-cat]");
   if (!b) return;
   // the Remote / WFH, Visa sponsorship and Part-time tabs are their own switches, so none lingers after you pick another tab
-  const tab = { "remote-intern": { cat: "internship", wfh: true }, sponsored: { cat: "all", spons: true }, "part-time": { cat: "all", pt: true } }[b.dataset.cat];
-  setFilter({ wfh: false, pt: false, spons: false, ...(tab || { cat: b.dataset.cat }) });
+  const tab = { "remote-intern": { cat: "internship", wfh: true }, sponsored: { cat: "all", spons: true }, "part-time": { cat: "all", pt: true },
+    brands: { cat: "all", brand: true } }[b.dataset.cat];
+  setFilter({ wfh: false, pt: false, spons: false, brand: false, ...(tab || { cat: b.dataset.cat }) });
 }
 
 function toggleSheet(open) {
@@ -139,12 +140,12 @@ function rowHTML(it) {
   const saved = tracker.has(it.id);
   const time = it.posted_at || it.first_seen_at;
   const place = `${it.country ? flag(it.country) + " " : it.remote ? "🌐 " : ""}${esc(it.location || it.country || (it.remote ? "Remote" : "Location not stated"))}${it.remote && !/remote/i.test(it.location || "") ? " · Remote" : ""}`;
-  return `<article class="row" role="listitem" data-id="${esc(it.id)}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
+  return `<article class="row${it.brand ? " brand" : ""}" role="listitem" data-id="${esc(it.id)}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
     <div class="av av-${esc(it.category)}" aria-hidden="true">${esc(initials(it.org))}</div>
     <div class="main"><h3>${esc(it.title)}</h3>
       <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}</div></div>
     <div class="right">
-      <div class="badges">${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
+      <div class="badges">${it.brand ? '<span class="b brand" title="A big name in news, media, tech or international work">★ Big name</span>' : ""}${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
       <div class="sub">${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
@@ -162,16 +163,17 @@ function visaChip(it) {
 function renderPills() {
   const c = facetCounts(state.items, "cat", (it) => it.category);   // tab counts ignore the WFH switch
   const total = Object.values(c).reduce((a, b) => a + b, 0);
-  const remote = count(state.items, { ...F, cat: "internship", wfh: true, pt: false, spons: false });
-  const spons = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: true });
-  const pt = count(state.items, { ...F, cat: "all", wfh: false, spons: false, pt: true });
-  const pills = [["all", "All", total], ["job", CAT.job.plural, c.job], ["sponsored", "Visa sponsorship", spons], ["part-time", "Part-time, 20h or less", pt],
+  const remote = count(state.items, { ...F, cat: "internship", wfh: true, pt: false, spons: false, brand: false });
+  const spons = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: true, brand: false });
+  const pt = count(state.items, { ...F, cat: "all", wfh: false, spons: false, pt: true, brand: false });
+  const brands = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: false, brand: true });
+  const pills = [["all", "All", total], ["brands", "★ Big brands", brands], ["job", CAT.job.plural, c.job], ["sponsored", "Visa sponsorship", spons], ["part-time", "Part-time, 20h or less", pt],
     ["internship", CAT.internship.plural, c.internship], ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship],
     ["phd", CAT.phd.plural, c.phd]];
-  const tabbed = F.wfh || F.pt || F.spons;
-  const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : k === "sponsored" ? F.spons : k === "part-time" ? F.pt : F.cat === k && !tabbed);
+  const tabbed = F.wfh || F.pt || F.spons || F.brand;
+  const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : k === "sponsored" ? F.spons : k === "part-time" ? F.pt : k === "brands" ? F.brand : F.cat === k && !tabbed);
   const dot = (k) => (CAT[k] ? `<i class="dot" style="background:${CAT[k].color}"></i>` : "");
-  $("#pills").innerHTML = pills.filter(([k, , x]) => x || on(k) || !["remote-intern", "sponsored", "part-time"].includes(k)).map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
+  $("#pills").innerHTML = pills.filter(([k, , x]) => x || on(k) || !["remote-intern", "sponsored", "part-time", "brands"].includes(k)).map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""} ${k === "brands" ? "brand" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
 }
 
 function renderWho() {

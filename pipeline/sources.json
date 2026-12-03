@@ -2,7 +2,7 @@
  "_readme": "Edit this file to add or remove sources. ats: companies' public job boards (find the slug in the careers page address, e.g. job-boards.greenhouse.io/stripe -> stripe). sponsor_history: true only for employers with a public record of sponsoring work visas. apis: job-search APIs (type remote: remote-work boards; internships, plus titles matching roles_regex); Reed, Jooble and JSearch need free keys stored as GitHub secrets; Adzuna is switched off because it now needs a paid plan (see README); every_hours limits calls to stay inside free quotas. sites: company career sites read directly (Workday: host, tenant, site from the careers address; Avature: base address). feeds: RSS/Atom. pages: public listing pages, read politely (robots.txt respected). settings.visa_rules: update when thresholds change. Swedish universities post on Varbi (each has an RSS feed at {code}.varbi.com/what:rssfeed/); Swedish PhD students are salaried employees. Sources are fetched in parallel (settings.fetch_workers), one request at a time per website. every_hours with hour_offset spreads slow sources over the day.",
  "user_agent": "GlobalOppRadar/1.0 (personal opportunity tracker; respects robots.txt)",
  "settings": {
-  "max_per_board": 150,
+  "max_per_board": 400,
   "max_total": 6000,
   "prune_days": 30,
   "request_delay_s": 0.6,
@@ -531,7 +531,9 @@
    "register_name": [
     "Telegraph Media Group"
    ],
-   "_note": "Telegraph Media Group's own Workable board (newsroom, newsletters, video, audience)."
+   "_note": "Telegraph Media Group's own Workable board (newsroom, newsletters, video, audience).",
+   "brand": true,
+   "detail_limit": 60
   }
  ],
  "feeds": [
@@ -2738,11 +2740,11 @@
     "editorial",
     "digital content"
    ],
-   "max_items": 500,
+   "max_items": 900,
    "_note": "Free key. 85 searches (two pages when the first is full) every 6 hours; only listings that fit your profile are kept. Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
    "detail_limit": 150,
    "hour_offset": 0,
-   "pages": 2,
+   "pages": 3,
    "strict_schedule": true
   },
   {
@@ -2930,6 +2932,20 @@
      },
      {
       "q": "journalism fellowship",
+      "pages": 2
+     }
+    ],
+    [
+     {
+      "q": "Guardian News & Media jobs London",
+      "pages": 2
+     },
+     {
+      "q": "Telegraph Media Group jobs London",
+      "pages": 1
+     },
+     {
+      "q": "Sky News or ITN jobs",
       "pages": 2
      }
     ]

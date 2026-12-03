@@ -58,7 +58,7 @@ def page(site):
 rows = lambda pg: pg.locator(".row")
 row = lambda pg, title: pg.locator(".row").filter(has=pg.locator("h3", has_text=re.compile(f"^{re.escape(title)}$")))
 texts = lambda pg: [r.text_content() for r in rows(pg).all()]
-N = 41      # listings the pipeline keeps from the simulated sources (two Court Reporter adverts become one row)
+N = 42      # listings the pipeline keeps from the simulated sources (two Court Reporter adverts become one row)
 
 
 def test_feed_and_live_indicator(page):
@@ -88,7 +88,7 @@ def test_category_pills_and_facets(page):
 def test_search_salary_and_posted(page):
     page.fill("#q", "stripe")
     page.wait_for_timeout(250)
-    assert rows(page).count() == 4 and all("Stripe" in r for r in rows(page).all_inner_texts())
+    assert rows(page).count() == 5 and all("Stripe" in r for r in rows(page).all_inner_texts())   # the 60-day-old one is still on Stripe's board
     page.fill("#q", "")
     page.wait_for_timeout(250)
     page.check("#fSalary")
@@ -364,3 +364,15 @@ def test_location_filter_lists_only_places_with_listings(page):
         assert not txt.strip().endswith("0") or txt.strip().endswith(("10", "20", "30", "40", "50", "60", "70", "80", "90", "00")), txt
     assert page.locator("#fLoc label.opt.zero").count() == 0
     assert "UK" in labels.first.inner_text()
+
+
+
+def test_big_brands_tab_and_highlight(page):
+    data = page.request.get(page.url.split("#")[0].split("?")[0] + "data/opportunities.json").json()
+    brands = [i for i in data["items"] if i.get("brand")]
+    assert brands, "the fixtures should include at least one big name"
+    page.click('[data-cat="brands"]')
+    assert rows(page).count() == len(brands)
+    assert page.locator(".row.brand").count() == len(brands) and "Big name" in page.inner_text(".row.brand >> nth=0")
+    page.click('[data-cat="all"]')
+    assert rows(page).count() == N

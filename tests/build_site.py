@@ -21,6 +21,7 @@ def build(dest: Path) -> Path:
     os.environ["GOR_SOURCES"] = str(conftest.FIX / "sources.json")
     os.environ["GOR_PROFILE"] = str(Path(__file__).resolve().parent / "profile_permissive.json")
     os.environ["GOR_WATCHLIST"] = str(conftest.FIX / "watchlist.json")
+    os.environ["GOR_DISCOVERY"] = str(dest / "no-discovery.json")     # board discovery has its own tests
     fo = importlib.import_module("fetch_opportunities")
     fo.S.get = conftest.make_fake()
     fo.S.post = conftest.make_fake()

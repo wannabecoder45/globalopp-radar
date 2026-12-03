@@ -466,3 +466,18 @@ html{scroll-padding-top:136px}
 .pill.key{border-color:color-mix(in srgb,var(--accent) 35%,var(--line));font-weight:600}
 .pill.key[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .pill.key[aria-selected=true] small{color:#fff;opacity:.85}
+
+/* Big brands (December 2026): a gold edge and a chip on cards from well-known employers, and their own tab */
+.row.brand{box-shadow:inset 4px 0 0 #d4a017;background:color-mix(in srgb,#f5c542 7%,var(--panel,transparent))}
+.row.brand:hover{background:color-mix(in srgb,#f5c542 13%,var(--panel2,transparent))}
+.row.brand .org{font-weight:700}
+.b.brand{background:#fff3cd;color:#7a5200;border:1px solid #e9c46a;font-weight:700}
+.pill.brand{border-color:#e9c46a;font-weight:600}
+.pill.brand[aria-selected=true]{background:#d4a017;border-color:#d4a017;color:#fff}
+.pill.brand[aria-selected=true] small{color:#fff;opacity:.85}
+:root[data-theme=dark] .row.brand{background:color-mix(in srgb,#f5c542 9%,transparent)}
+:root[data-theme=dark] .b.brand{background:#3d3000;color:#ffd970;border-color:#7a5f00}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]) .row.brand{background:color-mix(in srgb,#f5c542 9%,transparent)}
+  :root:not([data-theme=light]) .b.brand{background:#3d3000;color:#ffd970;border-color:#7a5f00}
+}

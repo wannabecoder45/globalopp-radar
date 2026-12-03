@@ -158,6 +158,9 @@ class Profile:
         self.wrong_field_rx = _words(r.get("other_professions", []))
         self.lab_rx = _stems(r.get("lab_and_science", []))
         self.newsroom_rx = _words(r.get("newsroom_titles", []))
+        self.adjacent_rx = _words(r.get("adjacent_titles", []))      # writing and comms roles that sit next to a listed profession
+        self.stretch_rx = _words(r.get("stretch_titles", []))        # lead and managing roles: possible, ranked lower
+        self.brand_rx = _words(self.data.get("big_brands", []))
         self.senior_rx = _words(r.get("senior_words", []))
         self.entry_rx = _words(r.get("entry_words", []))
         self.skip_orgs = [o.lower() for o in r.get("skip_orgs", []) if o.strip()]
@@ -211,6 +214,10 @@ class Profile:
         return ((item.get("country") or "") == "GB" and item.get("category") in ("job", "internship")
                 and (bool(h.get("part_time")) or (h.get("per_week") is not None and h["per_week"] <= limit)))
 
+    def is_brand(self, org):
+        """A big name: the site highlights it and ranks it first."""
+        return bool(org and self.brand_rx and self.brand_rx.search(org))
+
     def level_and_field(self, item):
         """(keep, reason): drops management and academic-staff posts, other professions (law, sales, engineering,
         design, finance) and lab science jobs. A newsroom word in the title (reporter, journalist, producer...) wins,
@@ -222,7 +229,7 @@ class Profile:
             return False, "too senior (management or academic staff post)"
         if cat == "internship" and re.search(r"\bph\.?d\b", title, re.I):
             return False, "for current PhD students only"
-        newsroom = bool(self.newsroom_rx and self.newsroom_rx.search(title))
+        newsroom = bool(self.newsroom_rx and self.newsroom_rx.search(title)) or bool(self.adjacent_rx and self.adjacent_rx.search(title))
         generic = bool(GENERIC_RESEARCH_RX.match(title))      # 'Research Assistant' alone: the advert says which lab
         if generic and not newsroom and self.lab_rx and self.lab_rx.search((item.get("text") or item.get("summary") or "")[:500]):
             return False, "lab or science job outside your field"
@@ -279,7 +286,8 @@ class Profile:
                 return False, "fellowship outside your fields"
             if self.fellow_avoid_rx and self.fellow_avoid_rx.search(item.get("title", "")):
                 return False, "fellowship outside your fields"
-        elif not title_hit and not (self.part_time_uk(item) and self.pt_roles_rx and self.pt_roles_rx.search(item.get("title", ""))):
+        elif not title_hit and not (self.part_time_uk(item) and self.pt_roles_rx and self.pt_roles_rx.search(item.get("title", ""))) \
+                and not (item.get("brand") and score is not None and score >= self.gate.get("min_score", 0)):
             return False, "job title doesn't match your profile"
         floor = self.gate.get("min_score", 0)
         if self.part_time_uk(item):               # part-time work you can do now: a wider set of titles, a lower bar
@@ -348,8 +356,14 @@ class Profile:
         if self.senior_rx and item.get("category") == "job" and self.senior_rx.search(title) \
                 and not ((self.newsroom_rx and self.newsroom_rx.search(title)) or re.search(r"\beditors?\b", title, re.I)):
             s -= self.reach.get("senior_penalty", 0)          # 'Senior Policy Manager' is a stretch; 'Senior Reporter' fits 7 years in newsrooms
+        if self.stretch_rx and item.get("category") == "job" and self.stretch_rx.search(title):
+            s -= self.reach.get("stretch_penalty", 0)         # 'Lead Producer', 'Managing Editor': a stretch, so lower down
         if self.entry_rx and self.entry_rx.search(title):
             s += self.reach.get("entry_bonus", 0)             # junior, assistant, trainee, graduate roles first
+        if item.get("brand"):
+            s += self.data.get("brand_bonus", 0)              # big names first
+        if item.get("grad_only"):
+            s -= 6                                            # says it won't sponsor: fine on the Graduate visa, after sponsored roles
         if self.reach and self.part_time_uk(item):
             s += self.reach.get("part_time_bonus", 0)         # work you can take now, within the Student visa hours
         if not title_hit:          # a strong match needs something relevant in the title itself

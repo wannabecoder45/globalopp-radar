@@ -151,9 +151,9 @@ def test_full_run(pipeline):
     assert t["PhD candidate in Media and Democracy"]["badge"] == "Verified"            # "Salary scale P" stated
     assert t["Postdoc in Computational Social Science"]["category"] == "job"          # staff post on a PhD site
     assert t["Postdoc in Computational Social Science"]["badge"] == "Check Description"   # being a university is no longer read as sponsorship
-    for gone in ["Account Executive", "Staff Engineer, Old Posting", "Hidden role",
-                 "PhD Studentship: Rural economics", "PhD Studentship: closed project"]:
+    for gone in ["Account Executive", "Hidden role", "PhD Studentship: Rural economics", "PhD Studentship: closed project"]:
         assert gone not in t, gone
+    assert "Staff Engineer, Old Posting" in t      # an employer's own board lists only open jobs, so age alone doesn't remove it
 
     # details shard holds full text for the drawer
     shard = json.loads((pipeline.DETAILS / "greenhouse-stripe.json").read_text())
@@ -465,12 +465,11 @@ def test_relevance_gate_with_real_profile(pipeline, monkeypatch):
                  "Policy Analyst, Elections"):                  # Washington, DC, but the employer has sponsored visas before
         assert kept in titles, kept
     for gone in ("Backend Engineer", "Senior UX Designer", "Software Engineer, Payments", "Research Engineer", "Account Executive",
-                 "Software Engineering Intern, Summer 2027",
-                 "Snr Journalist Team Manager, BBC Verify"):    # a management post
+                 "Software Engineering Intern, Summer 2027"):
         assert gone not in titles, gone
+    assert "Snr Journalist Team Manager, BBC Verify" in titles      # a team-manager post is a stretch now, shown lower down
     d = stats["dropped"]
     assert d.get("abroad, and nothing says the employer sponsors visas", 0) >= 1
-    assert d.get("too senior (management or academic staff post)", 0) >= 1
     assert sum(d.get(k, 0) for k in ("a different profession (law, sales, engineering, design, finance)", "job title doesn't match your profile",
                                      "abroad, and nothing says the employer sponsors visas")) >= 6
 
@@ -734,9 +733,13 @@ def test_reach_level_and_field_rules():
     assert keep("Broadcast Journalist, BBC Bangla", "IN", langs=["Bengali"])
     # level: management and academic staff posts go; 'senior' newsroom roles fit seven years in newsrooms, other 'senior'
     # roles are allowed but ranked lower
-    for t in ("Head of Newsletters", "Lead Data Journalist", "Managing Editor", "Snr Journalist Team Manager, BBC Verify",
-              "Postdoctoral Researcher in Media", "Lecturer in Journalism", "Director of Communications"):
+    for t in ("Head of Newsletters", "Postdoctoral Researcher in Media", "Lecturer in Journalism", "Director of Communications"):
         assert not keep(t), t
+    # lead and managing roles are a stretch after seven years in newsrooms: shown, but ranked below the plain role
+    for t in ("Lead Data Journalist", "Managing Editor", "Snr Journalist Team Manager, BBC Verify"):
+        assert keep(t), t
+    assert prof.match({"title": "Lead Data Journalist", "category": "job", "country": "GB", "text": ""})[0] < \
+        prof.match({"title": "Data Journalist", "category": "job", "country": "GB", "text": ""})[0]
     score = lambda t: prof.match({"title": t, "category": "job", "country": "GB", "text": ""})[0]
     assert keep("Senior Reporter") and score("Senior Reporter") == score("Reporter")
     assert score("Senior Investing Editor") == score("Investing Editor")
@@ -962,8 +965,10 @@ def test_part_time_uk_work_fits_the_student_visa(pipeline):
     # 'right to work in the UK' no longer rules out a part-time UK job: the Student visa gives that right for 20 hours a week
     ok, _, it = run("Research Assistant (part-time)", "Part-time, 15 hours per week. You must have the right to work in the UK.")
     assert ok and it["visa_route"] and it["hours"]["status"] == "fits"
-    ok, why, _ = run("Research Assistant", "Full-time, 37 hours per week. You must have the right to work in the UK.")
-    assert not ok and why == "asks for existing right to work"
+    # a full-time UK job that asks for existing right to work stays too: the Graduate visa (from September 2027) gives that right
+    ok, why, it = run("Research Assistant", "Full-time, 37 hours per week. You must have the right to work in the UK.")
+    assert ok and it["grad_only"] and it["visa_route"] and it["badge"] == "Check Description"
+    assert not run("Research Assistant", "Full-time. You must have the right to work in Germany.", "DE")[0]
     # part-time UK work passes with a wider set of titles; other professions still don't
     assert run("Student Ambassador", "Part-time, 10 hours per week, flexible around your studies.")[0]
     assert not run("Student Ambassador", "Full-time, 37.5 hours per week.")[0]

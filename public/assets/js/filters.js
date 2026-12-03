@@ -2,7 +2,7 @@
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
 import { store, emit, BADGE_ORDER, daysLeft } from "./util.js";
 
-const DEFAULTS = { cat: "all", wfh: false, pt: false, spons: false, who: "intl", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
+const DEFAULTS = { cat: "all", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
 
 // Who can apply.
@@ -15,7 +15,7 @@ const isWork = (it) => it.category === "job" || it.category === "internship";
 export const partTimeOk = (it) => it.country === "GB" && isWork(it) && (it.hours?.status === "fits" || it.hours?.status === "check");
 // an employer that can sponsor a visa: the advert or job board says so, it is on a sponsor register, or it has sponsored before
 export const sponsoredOk = (it) => isWork(it) && (it.badge === "Verified" || it.badge === "Likely");
-export const intlOk = (it) => it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") || !!it.intl || !!it.visa_route || partTimeOk(it);
+export const intlOk = (it) => !it.grad_only && (it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") || !!it.intl || !!it.visa_route || partTimeOk(it));
 export const WHO = {
   intl: { label: "International-friendly", test: intlOk },
   confirmed: { label: "Confirmed", test: (it) => it.badge === "Verified" },
@@ -87,9 +87,14 @@ function fromURL() {
   }
   return out;
 }
-export const F = { ...DEFAULTS, ...migrate(store.get("filters", {})), ...(fromURL() || {}) };
+// December 2026: everything is shown by default (sponsored roles rank first and carry their badge). Browsers that saved the
+// old default ("International-friendly", which hid roles that don't mention sponsorship) switch over once.
+const VERSION = 3;
+const saved = migrate(store.get("filters", {}));
+if ((store.get("filters_v", 0) || 0) < VERSION) { saved.who = "all"; store.set("filters_v", VERSION); }
+export const F = { ...DEFAULTS, ...saved, ...(fromURL() || {}) };
 for (const k of LISTS) if (!Array.isArray(F[k])) F[k] = [];
-if (!WHO[F.who]) F.who = "intl";
+if (!WHO[F.who]) F.who = "all";
 if (!SORTS[F.sort]) F.sort = "best";
 
 export function queryString(f = F) {
@@ -124,6 +129,7 @@ export function matches(it, skip = "", now = Date.now(), f = F) {
   if (skip !== "cat" && f.wfh && !remoteOk(it)) return false;          // the Remote / WFH internships tab
   if (skip !== "cat" && f.pt && !partTimeOk(it)) return false;          // the Part-time tab
   if (skip !== "cat" && f.spons && !sponsoredOk(it)) return false;      // the Visa sponsorship tab
+  if (skip !== "cat" && f.brand && !it.brand) return false;             // the Big brands tab
   if (skip !== "who" && !WHO[f.who].test(it)) return false;
   if (skip !== "loc" && f.loc.length && !locs(it).some((l) => f.loc.includes(l))) return false;
   if (skip !== "roles" && f.roles.length && !f.roles.includes(roleOf(it))) return false;

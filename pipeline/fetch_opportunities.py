@@ -594,7 +594,59 @@ class NotABoard(Exception):
 
 
 def fetch_workable(src):
-    """Workable's public widget API: every job on a company's Workable board."""
+    """Workable careers pages. The API the careers page itself uses (v3) lists every published job, with the full advert from
+    v2 for titles worth reading; the older widget feed (v1) is the fallback."""
+    slug, out = src["slug"], []
+    base = f"https://apply.workable.com/api/v3/accounts/{slug}/jobs"
+    try:
+        rows, token = [], None
+        for _ in range(src.get("pages", 10)):
+            body = {"query": "", "location": [], "department": [], "worktype": [], "remote": []}
+            if token:
+                body["token"] = token
+            data = polite_post(base, json=body, tries=2, headers={"Accept": "application/json"}).json()
+            if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+                raise NotABoard("not a Workable board")
+            rows += data["results"]
+            token = data.get("nextPage")
+            if not token or not data["results"]:
+                break
+    except (TimeUp, requests.exceptions.ProxyError):
+        raise
+    except Exception as e:
+        if isinstance(e, NotABoard) or getattr(getattr(e, "response", None), "status_code", 0) in (404, 410):
+            return fetch_workable_widget(src)
+        raise
+    budget = src.get("detail_limit", 40)
+    for j in rows:
+        if j.get("isInternal") or (j.get("state") and j.get("state") != "published"):
+            continue
+        sc = j.get("shortcode") or ""
+        locs = [l for l in (j.get("locations") or [j.get("location") or {}]) if isinstance(l, dict)]
+        where = " / ".join(", ".join(x for x in (l.get("city"), l.get("country")) if x) for l in locs[:3])
+        if j.get("remote") or str(j.get("workplace") or "").lower() == "remote":
+            where += " (Remote)"
+        text = ""
+        if sc and budget > 0 and worth_reading(j.get("title") or ""):
+            budget -= 1
+            try:
+                d = polite_get(f"https://apply.workable.com/api/v2/accounts/{slug}/jobs/{sc}", tries=1).json()
+                text = text_of(" ".join(d.get(k) or "" for k in ("description", "requirements", "benefits")))
+            except (TimeUp, requests.exceptions.ProxyError):
+                raise
+            except Exception:
+                pass
+        kind = {"full": "Full-time.", "part": "Part-time.", "contract": "Contract.", "temporary": "Temporary.", "internship": "Internship."}.get(str(j.get("type") or ""), "")
+        dept = j.get("department")
+        out.append(new_item(src, j.get("title"), f"https://apply.workable.com/{slug}/j/{sc}/", location=where,
+                            text=(kind + " " + text).strip(), posted=j.get("published") or j.get("created"),
+                            team=", ".join(dept) if isinstance(dept, list) else (dept or "")))
+    src["_diag"] = f"listed {len(out)} published jobs"
+    return base, out
+
+
+def fetch_workable_widget(src):
+    """Workable's older public widget feed: every job the account shows in its widget."""
     url = f"https://apply.workable.com/api/v1/widget/accounts/{src['slug']}?details=true"
     data = polite_get(url, tries=2).json()
     if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
@@ -1703,6 +1755,7 @@ def normalise(item, src, registers):
         return False, why
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
     classifier.settle(item)
+    item["brand"] = bool(src.get("brand")) or PROFILE.is_brand(item.get("org") or "")
     item["fit"], item["fit_terms"], title_hit = PROFILE.match(item)
     keep, why = PROFILE.relevant(item, item["fit"], title_hit)
     if not keep:
@@ -1796,7 +1849,7 @@ def discovery():
                 every = sett.get("board_every_hours", 3)
                 src = {"ats": p, "slug": slug, "org": org, "country": cc, "sponsor_history": bool(e.get("sponsor_history")),
                        "discovered": True, "key": f"disc-{p}-{slug}", "name": f"{org} ({p})", "kind": p, "detail_limit": 6,
-                       "max_items": 80, "cid": cid, "every_hours": every, "hour_offset": int(hashlib.sha1(cid.encode()).hexdigest(), 16) % max(1, every)}
+                       "max_items": 200, "cid": cid, "every_hours": every, "hour_offset": int(hashlib.sha1(cid.encode()).hexdigest(), 16) % max(1, every)}
                 if rec.get("status") == "ok":
                     working.append(src)
                     found_orgs.add(org)
@@ -1899,6 +1952,10 @@ def build_sources():
             s["key"] = s["key"] + "-" + re.sub(r"[^a-z0-9]+", "-", s.get("name", "").lower()).strip("-")
         seen.add(s["key"])
     return out
+
+
+BOARD_KEYS = ("greenhouse-", "lever-", "ashby-", "workable-", "smartrecruiters-", "recruitee-", "personio-", "teamtailor-", "pinpoint-",
+              "bamboohr-", "breezy-", "site-", "disc-")
 
 
 def run():
@@ -2072,7 +2129,8 @@ def run():
     kept = []
     for it in items:
         when = it.get("posted_at") or it.get("first_seen_at") or NOW_ISO
-        if when < cutoff and not it.get("source_key", "").startswith("prog-"):     # programme pages are re-read daily
+        board = it.get("source_key", "").startswith(BOARD_KEYS)     # an employer's own board shows only open jobs
+        if when < cutoff and not board and not it.get("source_key", "").startswith("prog-"):     # programme pages are re-read daily
             dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
         elif it.get("deadline") and it["deadline"] < today:
             dropped["deadline passed"] = dropped.get("deadline passed", 0) + 1
@@ -2291,6 +2349,7 @@ def rescore_carried(items, dropped):
             dropped["advert rules out sponsorship"] = dropped.get("advert rules out sponsorship", 0) + 1
             continue
         it["visa_pay"] = scoring.visa_pay(it, SET.get("visa_rules", {}))
+        it["brand"] = it.get("brand") or PROFILE.is_brand(it.get("org") or "")
         probe = dict(it, text=text)
         it["fit"], it["fit_terms"], title_hit = PROFILE.match(probe)
         ok, why = PROFILE.relevant(probe, it["fit"], title_hit)
@@ -2302,7 +2361,7 @@ def rescore_carried(items, dropped):
     return kept
 
 
-PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "role", "langs", "visa_route", "contradiction",
+PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "role", "langs", "visa_route", "grad_only", "brand", "contradiction",
                  "variants", "also", "evidence", "hours", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
                  "source_key", "summary", "domain", "team")
