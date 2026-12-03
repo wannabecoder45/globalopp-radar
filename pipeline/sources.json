@@ -2933,7 +2933,8 @@
       "pages": 2
      }
     ]
-   ]
+   ],
+   "hour_offset": 12
   },
   {
    "name": "Himalayas (remote jobs open to the UK)",
@@ -3092,7 +3093,9 @@
      "pages": 2
     }
    ],
-   "_note": "Free public API (no key for light use). Covers The Washington Post's London hub and POLITICO Europe, whose own career sites the radar can't read."
+   "_note": "Free public API (no key for light use). Covers The Washington Post's London hub and POLITICO Europe, whose own career sites the radar can't read.",
+   "enabled": false,
+   "off_reason": "The Muse's public API answers 404 to every filtered search from the radar's server; left off until that changes"
   },
   {
    "name": "Arbetsförmedlingen JobSearch (Sweden)",
