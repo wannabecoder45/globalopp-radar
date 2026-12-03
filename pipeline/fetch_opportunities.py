@@ -68,7 +68,7 @@ class NotConfigured(Exception):
 
 
 # ======================================================================== http
-SLOW_HOSTS = {"myworkdayjobs.com": 2.5, "avature.net": 1.5, "reed.co.uk": 1.0}    # career platforms that rate-limit quickly (seen: Workday 429)
+SLOW_HOSTS = {"myworkdayjobs.com": 2.5, "avature.net": 1.5, "reed.co.uk": 0.7}    # career platforms that rate-limit quickly (seen: Workday 429)
 
 
 _host_locks, _locks_guard = {}, threading.Lock()
@@ -1396,6 +1396,13 @@ def build_sources():
     for s in CFG.get("pages", []):
         prefix = "prog-" if s.get("parser") == "programmes" else "page-"
         out.append(dict(s, key=prefix + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind=s.get("parser", "page")))
+    # every source needs its own key: results, schedules and carried listings are all filed under it. The first source
+    # keeps the plain key (so its listing history still matches); a later one with the same key gets its name added.
+    seen = set()
+    for s in out:
+        if s["key"] in seen:
+            s["key"] = s["key"] + "-" + re.sub(r"[^a-z0-9]+", "-", s.get("name", "").lower()).strip("-")
+        seen.add(s["key"])
     return out
 
 

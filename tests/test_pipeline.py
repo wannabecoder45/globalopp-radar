@@ -1018,3 +1018,15 @@ def test_reed_reports_a_mostly_refused_run(pipeline, monkeypatch):
         assert False, "a mostly refused run must be reported, so last run's listings are kept"
     except RuntimeError as e:
         assert "refused" in str(e)
+
+
+
+def test_every_real_source_has_its_own_key(monkeypatch):
+    # three Reed searches once shared one key, so two of them were never read and their listings were thrown away
+    import fetch_opportunities as fo
+    cfg = json.loads((REPO / "pipeline" / "sources.json").read_text())
+    monkeypatch.setattr(fo, "CFG", cfg)
+    keys = [s["key"] for s in fo.build_sources()]
+    assert len(keys) == len(set(keys))
+    reed = [s["key"] for s in fo.build_sources() if s["kind"] == "reed"]
+    assert reed[0] == "api-reed-x" and len(set(reed)) == 3
