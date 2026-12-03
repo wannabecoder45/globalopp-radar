@@ -937,7 +937,10 @@ def test_sponsored_jobs_abroad_come_back():
         s, _, th = prof.match(it)
         return prof.relevant(it, s, th)
     assert keep("Data Journalist", "DE", checks=["Job board flags the role as visa-sponsored"])[0]
-    assert keep("Communications Officer", "US", checks=["Employer has sponsored visas before"])[0]
+    assert keep("Communications Officer", "NL", checks=["Employer has sponsored visas before"])[0]
+    # in the US only an advert that offers a visa counts: H-1B visas are drawn by lottery, so past sponsorship isn't enough
+    assert not keep("Communications Officer", "US", checks=["Employer has sponsored visas before"])[0]
+    assert keep("Communications Officer", "US", checks=["Advert states visa sponsorship"])[0]
     assert keep("Research Analyst", "IE", intl=True)[0]
     assert keep("Data Journalist", "DE") == (False, "abroad, and nothing says the employer sponsors visas")
     # internships abroad need the advert itself to offer sponsorship: a licence or past staff visas say nothing about interns

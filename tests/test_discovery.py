@@ -225,3 +225,16 @@ def test_pinpoint_smartrecruiters_probe_and_oracle(pipeline, monkeypatch):
     o = pipeline.fetch_oracle_hcm({"name": "UNDP", "key": "site-oracle-undp", "host": "estm.fa.em2.oraclecloud.com", "org": "UNDP",
                                    "searches": ["communication"]})[1]
     assert o[0]["url"].endswith("/sites/CX_1/job/21") and "Information integrity" in o[0]["text"] and o[0]["location"] == "Brussels, Belgium"
+
+
+def test_nationals_only_posts_and_engineering_phds_go():
+    import classifier
+    import scoring
+    it = {"title": "Communications Intern (Nationals only)", "text": "", "org": "UNDP", "location": "Ulan Bator, Mongolia"}
+    assert classifier.classify(it, {"category": "job"}) == (False, "only for nationals of that country or internal staff")
+    it = {"title": "Policy Analyst [Open to Tier 1 & 2 applicants]", "text": "", "org": "UNDP", "location": "Kampala"}
+    assert not classifier.classify(it, {"category": "job"})[0]
+    prof = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    phd = {"title": "PhD student in Reactive Multiphase Flow modeling with AI integration", "category": "phd", "country": "SE",
+           "badge": "Likely", "text": "The project develops a digital platform for communication between models."}
+    assert not prof.relevant(phd)[0]

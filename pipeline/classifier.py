@@ -314,10 +314,17 @@ def clip(sents, limit=2):
     return [s.strip() if len(s.strip()) <= 260 else s.strip()[:257] + "…" for s in sents[:limit]]
 
 
+LOCALS_ONLY_RX = re.compile(r"\bnationals? only\b|\bonly (open )?to nationals\b|\bopen to nationals\b|\bnational (officer|consultant|personnel)\b|"
+                            r"\bNPSA\b|\bNOA\b|\bNOB\b|\bNOC\b|\btier 1 (&|and) 2\b|\binternal (candidates|applicants) only\b|"
+                            r"\b(open|restricted) to internal\b", re.I)
+
+
 def classify(item, source):
     """Fill category, field, role, badge, signals, clauses, salary. Returns (keep, reason)."""
     title, text = item["title"], item.get("text", "")
     blob = f"{title}\n{text}"
+    if LOCALS_ONLY_RX.search(title):          # UN 'national officer' posts, 'Tier 1 & 2' (staff) calls
+        return False, "only for nationals of that country or internal staff"
     item["category"] = category_of(title, item.pop("category_hint", None) or source.get("category", "job"))
     item["fellowship"] = item["category"] == "fellowship"
     # the organisation's own name must not decide the field ("Financial Times Data Journalist")

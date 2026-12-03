@@ -68,8 +68,8 @@ class NotConfigured(Exception):
 
 
 # ======================================================================== http
-SLOW_HOSTS = {"myworkdayjobs.com": 2.5, "avature.net": 1.5, "reed.co.uk": 0.7, "recruitee.com": 0.4, "personio.de": 0.4, "pinpointhq.com": 0.5,
-              "personio.com": 0.4, "teamtailor.com": 0.4, "bamboohr.com": 0.5, "breezy.hr": 0.4, "workable.com": 0.6}    # career platforms that rate-limit quickly (seen: Workday 429)
+SLOW_HOSTS = {"myworkdayjobs.com": 2.5, "avature.net": 1.5, "reed.co.uk": 0.7, "recruitee.com": 0.4, "personio.de": 1.0, "pinpointhq.com": 0.5,
+              "personio.com": 1.0, "teamtailor.com": 0.5, "bamboohr.com": 0.6, "breezy.hr": 0.5, "workable.com": 2.0}    # career platforms that rate-limit quickly (seen: Workday 429)
 
 
 _host_locks, _locks_guard = {}, threading.Lock()
@@ -772,16 +772,22 @@ def fetch_pinpoint(src):
 def fetch_themuse(src):
     """The Muse's public jobs API (no key needed for light use): editorial, communications and data jobs by city,
     including The Washington Post's London hub and POLITICO Europe."""
-    url, out, seen = "https://www.themuse.com/api/public/jobs", [], set()
+    url, out, seen, failed, first = "https://www.themuse.com/api/public/jobs", [], set(), 0, ""
     for q in src.get("searches", []):
-        params = [("page", 0), ("descending", "true")]
-        params += [("category", c) for c in q.get("categories", src.get("categories", []))]
-        params += [("location", l) for l in q.get("locations", src.get("locations", []))]
-        params += [("company", c) for c in q.get("companies", [])]
-        params += [("level", l) for l in q.get("levels", src.get("levels", []))]
-        for page in range(q.get("pages", src.get("pages", 3))):
-            params[0] = ("page", page)
-            data = polite_get(url, params=params).json()
+        base = [("descending", "true")]
+        base += [("category", c) for c in q.get("categories", src.get("categories", []))]
+        base += [("location", l) for l in q.get("locations", src.get("locations", []))]
+        base += [("company", c) for c in q.get("companies", [])]
+        base += [("level", l) for l in q.get("levels", src.get("levels", []))]
+        for page in range(1, q.get("pages", src.get("pages", 3)) + 1):
+            try:
+                data = polite_get(url, params=[("page", page)] + base, tries=2).json()
+            except (TimeUp, requests.exceptions.ProxyError):
+                raise
+            except Exception as e:
+                failed += 1
+                first = first or scrub(str(e))[:120]
+                break
             for j in data.get("results", []):
                 link = (j.get("refs") or {}).get("landing_page")
                 if not link or link in seen:
@@ -792,8 +798,12 @@ def fetch_themuse(src):
                 out.append(new_item(src, j.get("name"), link, org=(j.get("company") or {}).get("name", ""), location=where,
                                     text=(f"Level: {levels}.\n\n" if levels else "") + text_of(j.get("contents") or ""),
                                     posted=j.get("publication_date"), team=", ".join(c.get("name", "") for c in (j.get("categories") or [])[:2])))
-            if page + 1 >= int(data.get("page_count") or 0):
+            if page >= int(data.get("page_count") or 0):
                 break
+    if failed and not out:
+        raise RuntimeError(f"every search failed ({first})")
+    if failed:
+        src["_diag"] = f"{failed} of {len(src.get('searches', []))} searches refused ({first})"
     return url, out
 
 
@@ -1099,6 +1109,13 @@ def fetch_page(src):
     if not robots_ok(url):
         raise RuntimeError("robots.txt disallows this page")
     soup = BeautifulSoup(polite_get(url).text, "html.parser")
+    for more in src.get("more_urls", []):              # the board's next pages
+        try:
+            soup.append(BeautifulSoup(polite_get(more).text, "html.parser"))
+        except (TimeUp, requests.exceptions.ProxyError):
+            raise
+        except Exception:
+            break
     rx = re.compile(src["link_regex"])
     out, seen, budget = [], set(), src.get("detail_limit", 25)
     for a in soup.find_all("a", href=True):
@@ -1845,7 +1862,7 @@ def fetch_probe(src):
     except (TimeUp, requests.exceptions.ProxyError):
         raise
     except Exception as e:
-        src["_probe"] = probe_failure(e)
+        src["_probe"], src["_probe_err"] = probe_failure(e), scrub(str(e))[:80]
         return "", []
     src["_probe"] = verify_board(src, items)
     return url, (items if src["_probe"] == "ok" else [])
@@ -1949,6 +1966,8 @@ def run():
                     continue                     # not tried after all: stays in the queue for the next run
                 outcome = probe_failure(err) if err is not None else src.get("_probe", "ok")
                 disc_state[src["cid"]] = {"status": outcome, "checked": NOW.strftime("%Y-%m-%d"), "org": src["org"], "jobs": len(items)}
+                if outcome == "error":
+                    disc_state[src["cid"]]["why"] = src.get("_probe_err") or scrub(str(err))[:80]
                 disc_tried += 1
                 if outcome != "ok":
                     continue
@@ -1975,7 +1994,7 @@ def run():
                 health(src["name"], src["kind"], False, 0, err, ms=ms, url=src.get("url", ""))
                 carry_keys.add(src["key"])
                 continue
-            kept_here = 0
+            kept_here, why_here = 0, {}
             items.sort(key=lambda x: x.get("posted_at") or "", reverse=True)
             for it in items:
                 if not it["title"] or not it["url"]:
@@ -1983,6 +2002,7 @@ def run():
                 keep, why = normalise(it, src, registers)
                 if not keep:
                     dropped[why] = dropped.get(why, 0) + 1
+                    why_here[why] = why_here.get(why, 0) + 1
                     continue
                 if kept_here >= src.get("max_items", max_board):
                     dropped["over per-source cap"] = dropped.get("over per-source cap", 0) + 1
@@ -1990,6 +2010,9 @@ def run():
                 fresh.append(it)
                 kept_here += 1
             diag = src.pop("_diag", "")
+            if items and not kept_here and why_here:       # say why a source that answered shows nothing
+                top = sorted(why_here.items(), key=lambda kv: -kv[1])[:3]
+                diag = "; ".join(x for x in (diag, f"none of its {len(items)} listings fit: " + ", ".join(f"{w} ({n})" for w, n in top)) if x)
             if src.get("discovered"):
                 disc_kept += kept_here
                 if not kept_here:

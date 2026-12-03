@@ -2552,17 +2552,24 @@
    "category": "job",
    "country": "GB",
    "details": true,
-   "detail_limit": 40,
+   "detail_limit": 60,
    "every_hours": 3,
    "hour_offset": 2,
    "org": "",
    "org_rx": "(?im)^\\s*(?:employer(?:'s name)?|company|organisation|recruiter)\\s*:?\\s*(?:\\n\\s*)?([^\\n:]{2,80})\\s*$",
    "location_rx": "(?im)^\\s*(?:location|address)\\s*:?\\s*(?:\\n\\s*)?([^\\n:]{2,80})\\s*$",
-   "_note": "The NCTJ's journalism jobs board carries The Times, The Sun, Sky News and many regional newsroom vacancies."
+   "_note": "The NCTJ's journalism jobs board carries The Times, The Sun, Sky News and many regional newsroom vacancies.",
+   "more_urls": [
+    "https://www.nctj.com/find-a-job/jobs-board/page/2/",
+    "https://www.nctj.com/find-a-job/jobs-board/page/3/",
+    "https://www.nctj.com/find-a-job/jobs-board/page/4/",
+    "https://www.nctj.com/find-a-job/jobs-board/page/5/",
+    "https://www.nctj.com/find-a-job/jobs-board/page/6/"
+   ]
   },
   {
    "name": "News UK careers (The Times, The Sunday Times, The Sun, Times Radio)",
-   "url": "https://www.newscareers.co.uk/vacancies.html",
+   "url": "https://www.newscareers.co.uk/",
    "link_regex": "newscareers\\.co\\.uk/vacancies/\\d+/",
    "category": "job",
    "country": "GB",
@@ -2592,7 +2599,9 @@
    "register_name": [
     "Guardian News & Media"
    ],
-   "_note": "The Guardian's WordPress careers front end; applications go to its Oracle recruiting site."
+   "_note": "The Guardian's WordPress careers front end; applications go to its Oracle recruiting site.",
+   "enabled": false,
+   "off_reason": "the careers page loads its jobs with JavaScript; Guardian jobs reach the radar through Google for Jobs (JSearch) instead"
   }
  ],
  "apis": [
@@ -3009,10 +3018,7 @@
    "hour_offset": 1,
    "categories": [
     "Writing and Editing",
-    "Editor",
-    "Writer",
     "Media, PR, and Communications",
-    "Public Relations",
     "Data and Analytics"
    ],
    "searches": [
