@@ -2583,7 +2583,9 @@
     "News Group Newspapers",
     "News UK"
    ],
-   "_note": "News UK's own vacancy site; apply links from the NCTJ board point here."
+   "_note": "News UK's own vacancy site; apply links from the NCTJ board point here.",
+   "enabled": false,
+   "off_reason": "its careers site shows vacancies only through JavaScript; News UK jobs come through the NCTJ board and Google for Jobs"
   },
   {
    "name": "The Guardian careers (Guardian News & Media)",
@@ -3016,59 +3018,78 @@
    "provider": "themuse",
    "every_hours": 6,
    "hour_offset": 1,
-   "categories": [
-    "Writing and Editing",
-    "Media, PR, and Communications",
-    "Data and Analytics"
-   ],
    "searches": [
     {
      "locations": [
-      "London, United Kingdom",
-      "Manchester, United Kingdom",
-      "Edinburgh, United Kingdom",
-      "Flexible / Remote"
+      "London, United Kingdom"
      ],
-     "pages": 5
-    },
-    {
-     "locations": [
-      "Brussels, Belgium",
-      "Berlin, Germany",
-      "Munich, Germany",
-      "Hamburg, Germany",
-      "Amsterdam, Netherlands",
-      "Paris, France",
-      "Dublin, Ireland",
-      "Stockholm, Sweden",
-      "Copenhagen, Denmark",
-      "Oslo, Norway",
-      "Helsinki, Finland",
-      "Madrid, Spain",
-      "Barcelona, Spain",
-      "Lisbon, Portugal",
-      "Vienna, Austria",
-      "Zurich, Switzerland",
-      "Geneva, Switzerland",
-      "Warsaw, Poland",
-      "Prague, Czech Republic",
-      "Milan, Italy",
-      "Rome, Italy",
-      "Luxembourg, Luxembourg"
-     ],
-     "pages": 5
+     "pages": 6
     },
     {
      "companies": [
-      "The Washington Post",
-      "POLITICO Europe",
-      "POLITICO",
-      "Bloomberg",
-      "Thomson Reuters",
-      "The Economist Group"
+      "The Washington Post"
      ],
-     "categories": [],
      "pages": 3
+    },
+    {
+     "companies": [
+      "POLITICO Europe"
+     ],
+     "pages": 2
+    },
+    {
+     "companies": [
+      "POLITICO"
+     ],
+     "pages": 2
+    },
+    {
+     "locations": [
+      "Brussels, Belgium"
+     ],
+     "pages": 3
+    },
+    {
+     "locations": [
+      "Berlin, Germany"
+     ],
+     "pages": 3
+    },
+    {
+     "locations": [
+      "Amsterdam, Netherlands"
+     ],
+     "pages": 2
+    },
+    {
+     "locations": [
+      "Dublin, Ireland"
+     ],
+     "pages": 2
+    },
+    {
+     "locations": [
+      "Paris, France"
+     ],
+     "pages": 2
+    },
+    {
+     "categories": [
+      "Writing and Editing"
+     ],
+     "locations": [
+      "Flexible / Remote"
+     ],
+     "pages": 2
+    },
+    {
+     "categories": [
+      "Data and Analytics"
+     ],
+     "locations": [
+      "London, United Kingdom"
+     ],
+     "pages": 2
     }
    ],
    "_note": "Free public API (no key for light use). Covers The Washington Post's London hub and POLITICO Europe, whose own career sites the radar can't read."

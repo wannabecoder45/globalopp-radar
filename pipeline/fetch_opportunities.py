@@ -69,7 +69,7 @@ class NotConfigured(Exception):
 
 # ======================================================================== http
 SLOW_HOSTS = {"myworkdayjobs.com": 2.5, "avature.net": 1.5, "reed.co.uk": 0.7, "recruitee.com": 0.4, "personio.de": 1.0, "pinpointhq.com": 0.5,
-              "personio.com": 1.0, "teamtailor.com": 0.5, "bamboohr.com": 0.6, "breezy.hr": 0.5, "workable.com": 2.0}    # career platforms that rate-limit quickly (seen: Workday 429)
+              "personio.com": 1.0, "teamtailor.com": 0.5, "bamboohr.com": 0.6, "breezy.hr": 0.5, "workable.com": 6.0}    # career platforms that rate-limit quickly (seen: Workday 429)
 
 
 _host_locks, _locks_guard = {}, threading.Lock()
@@ -772,7 +772,7 @@ def fetch_pinpoint(src):
 def fetch_themuse(src):
     """The Muse's public jobs API (no key needed for light use): editorial, communications and data jobs by city,
     including The Washington Post's London hub and POLITICO Europe."""
-    url, out, seen, failed, first = "https://www.themuse.com/api/public/jobs", [], set(), 0, ""
+    url, out, seen, failed, first, bad = "https://www.themuse.com/api/public/jobs", [], set(), 0, "", []
     for q in src.get("searches", []):
         base = [("descending", "true")]
         base += [("category", c) for c in q.get("categories", src.get("categories", []))]
@@ -787,6 +787,7 @@ def fetch_themuse(src):
             except Exception as e:
                 failed += 1
                 first = first or scrub(str(e))[:120]
+                bad.append(" + ".join(v for k, v in base if k != "descending")[:60])
                 break
             for j in data.get("results", []):
                 link = (j.get("refs") or {}).get("landing_page")
@@ -803,7 +804,7 @@ def fetch_themuse(src):
     if failed and not out:
         raise RuntimeError(f"every search failed ({first})")
     if failed:
-        src["_diag"] = f"{failed} of {len(src.get('searches', []))} searches refused ({first})"
+        src["_diag"] = f"{failed} of {len(src.get('searches', []))} searches refused ({first}): " + "; ".join(bad)
     return url, out
 
 
@@ -1808,7 +1809,10 @@ def discovery():
     # parallel fetchers aren't all queued on one website; employers with a board already found are skipped
     for p in waiting:
         waiting[p] = [t for t in sorted(waiting[p], key=lambda t: (t[0], t[1])) if t[2]["org"] not in found_orgs]
-    batch, limit = [], sett.get("probe_per_run", 900)
+    batch, limit, caps = [], sett.get("probe_per_run", 900), sett.get("platform_caps", {})
+    for p, cap in caps.items():                        # platforms that throttle get only a few tries per run
+        if p in waiting:
+            waiting[p] = waiting[p][:cap]
     while len(batch) < limit and any(waiting.values()):
         for p in list(waiting):
             if waiting[p] and len(batch) < limit:
