@@ -15,6 +15,9 @@ class Resp:
         self.text, self.status_code, self.headers = text, status, headers or {}
     def json(self):
         return json.loads(self.text)
+    @property
+    def content(self):
+        return self.text.encode()
     def raise_for_status(self):
         if self.status_code >= 400:
             import requests
@@ -80,6 +83,7 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setenv("GOR_SOURCES", str(FIX / "sources.json"))
     monkeypatch.setenv("GOR_PROFILE", str(Path(__file__).resolve().parent / "profile_permissive.json"))   # no relevance gate
     monkeypatch.setenv("GOR_WATCHLIST", str(FIX / "watchlist.json"))
+    monkeypatch.setenv("GOR_DISCOVERY", str(tmp_path / "no-discovery.json"))      # board discovery has its own tests
     for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY", "GOR_RUN_ALL"):
         monkeypatch.delenv(k, raising=False)
     for m in ("fetch_opportunities", "classifier", "geo", "scoring"):

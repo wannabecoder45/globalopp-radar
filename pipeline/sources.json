@@ -512,6 +512,26 @@
    "field": "Software & AI",
    "domain": "faculty.ai",
    "sponsor_history": false
+  },
+  {
+   "ats": "greenhouse",
+   "slug": "thenewyorktimes",
+   "org": "The New York Times",
+   "sponsor_history": true,
+   "register_name": [
+    "The New York Times",
+    "New York Times"
+   ],
+   "_note": "NYT's London newsroom hires editors, reporters, researchers and community staff."
+  },
+  {
+   "ats": "workable",
+   "slug": "telegraph",
+   "org": "The Telegraph",
+   "register_name": [
+    "Telegraph Media Group"
+   ],
+   "_note": "Telegraph Media Group's own Workable board (newsroom, newsletters, video, audience)."
   }
  ],
  "feeds": [
@@ -2524,6 +2544,55 @@
    "_note": "Cardiff Students' Union and University Jobshop: casual and part-time work for Cardiff students.",
    "enabled": false,
    "off_reason": "its robots.txt asks automated readers to stay away; check it yourself at cardiffuniversityweb.eploy.net"
+  },
+  {
+   "name": "NCTJ jobs board (UK newsrooms: News UK, Sky News, ITN, Reach and others)",
+   "url": "https://www.nctj.com/find-a-job/jobs-board/",
+   "link_regex": "nctj\\.com/jobs/[a-z0-9-]+/?$",
+   "category": "job",
+   "country": "GB",
+   "details": true,
+   "detail_limit": 40,
+   "every_hours": 3,
+   "hour_offset": 2,
+   "org": "",
+   "org_rx": "(?im)^\\s*(?:employer(?:'s name)?|company|organisation|recruiter)\\s*:?\\s*(?:\\n\\s*)?([^\\n:]{2,80})\\s*$",
+   "location_rx": "(?im)^\\s*(?:location|address)\\s*:?\\s*(?:\\n\\s*)?([^\\n:]{2,80})\\s*$",
+   "_note": "The NCTJ's journalism jobs board carries The Times, The Sun, Sky News and many regional newsroom vacancies."
+  },
+  {
+   "name": "News UK careers (The Times, The Sunday Times, The Sun, Times Radio)",
+   "url": "https://www.newscareers.co.uk/vacancies.html",
+   "link_regex": "newscareers\\.co\\.uk/vacancies/\\d+/",
+   "category": "job",
+   "country": "GB",
+   "org": "News UK",
+   "details": true,
+   "detail_limit": 40,
+   "every_hours": 3,
+   "hour_offset": 1,
+   "register_name": [
+    "Times Media",
+    "News Group Newspapers",
+    "News UK"
+   ],
+   "_note": "News UK's own vacancy site; apply links from the NCTJ board point here."
+  },
+  {
+   "name": "The Guardian careers (Guardian News & Media)",
+   "url": "https://workwithus.theguardian.com/",
+   "link_regex": "oraclecloud\\.com/hcmUI/CandidateExperience/[^\\s\\\"']*/job/\\d+|workwithus\\.theguardian\\.com/(jobs?|vacanc[a-z]*|careers?|roles?)/[a-z0-9-]+",
+   "org": "Guardian News & Media",
+   "country": "GB",
+   "category": "job",
+   "details": true,
+   "detail_limit": 30,
+   "every_hours": 3,
+   "hour_offset": 0,
+   "register_name": [
+    "Guardian News & Media"
+   ],
+   "_note": "The Guardian's WordPress careers front end; applications go to its Oracle recruiting site."
   }
  ],
  "apis": [
@@ -2790,48 +2859,69 @@
    "every_hours": 24,
    "queries": [
     {
+     "q": "journalist, reporter or editor jobs in London",
+     "pages": 3
+    },
+    {
+     "q": "news producer, correspondent or sub-editor jobs in United Kingdom",
+     "pages": 3
+    },
+    {
      "q": "journalism internship United Kingdom",
-     "types": "INTERN"
-    },
-    {
-     "q": "data or research internship United Kingdom",
-     "types": "INTERN"
-    },
-    {
-     "q": "part time research, content, social media or communications job United Kingdom",
-     "types": "PARTTIME"
-    },
-    "journalist visa sponsorship United Kingdom",
-    "data analyst visa sponsorship United Kingdom",
-    "graduate scheme visa sponsorship United Kingdom"
-   ],
-   "_note": "Free plan: 200 requests a month, 10 results each (hard limit, never charged). Six searches a day, about 186 a month, alternating between 'queries' (UK internships and sponsored jobs) and 'queries_alt' (remote internships, fellowships). Results include LinkedIn, Indeed and Glassdoor listings indexed by Google for Jobs. More results need a paid JSearch plan.",
-   "strict_schedule": true,
-   "queries_alt": [
-    {
-     "q": "journalism internship",
-     "remote": true,
-     "types": "INTERN"
-    },
-    {
-     "q": "data analyst internship",
-     "remote": true,
-     "types": "INTERN"
-    },
-    {
-     "q": "journalism fellowship United Kingdom"
-    },
-    {
-     "q": "research or policy internship United Kingdom",
-     "types": "INTERN"
-    },
-    {
-     "q": "communications officer visa sponsorship United Kingdom"
-    },
-    {
-     "q": "part time journalist, editor, writer or researcher job United Kingdom",
-     "types": "PARTTIME"
+     "types": "INTERN",
+     "pages": 2
     }
+   ],
+   "_note": "Google for Jobs through JSearch: this is how listings that are also on LinkedIn, Indeed and newsroom career sites (The Guardian, The Times, Sky News, ITN) reach the radar. Free plan about 200 requests a month: one set of three searches a day in turn, a few result pages each.",
+   "strict_schedule": true,
+   "date_posted": "week",
+   "query_sets": [
+    [
+     {
+      "q": "journalist, reporter or editor jobs in London",
+      "pages": 3
+     },
+     {
+      "q": "news producer, correspondent or sub-editor jobs in United Kingdom",
+      "pages": 3
+     },
+     {
+      "q": "journalism internship United Kingdom",
+      "types": "INTERN",
+      "pages": 2
+     }
+    ],
+    [
+     {
+      "q": "data journalist, researcher or fact checker jobs United Kingdom",
+      "pages": 3
+     },
+     {
+      "q": "communications, content or policy officer visa sponsorship United Kingdom",
+      "pages": 3
+     },
+     {
+      "q": "part time research, content, social media or communications job United Kingdom",
+      "types": "PARTTIME",
+      "pages": 2
+     }
+    ],
+    [
+     {
+      "q": "English-speaking journalist or editor jobs Europe visa sponsorship",
+      "country": "de",
+      "pages": 3
+     },
+     {
+      "q": "journalist or communications jobs in Brussels",
+      "country": "be",
+      "pages": 3
+     },
+     {
+      "q": "journalism fellowship",
+      "pages": 2
+     }
+    ]
    ]
   },
   {
@@ -2910,6 +3000,95 @@
    "every_hours": 12,
    "_note": "Free public feed, no key. Credit and link back to Working Nomads.",
    "roles_regex": "journalis|reporter|\\beditor\\b|editorial|\\bwriter\\b|copy ?edit|fact.?check|research(er)?\\b|data analyst|communications|policy|content (writer|editor|producer)|newsletter|podcast"
+  },
+  {
+   "name": "The Muse (editorial, communications and data jobs)",
+   "type": "themuse",
+   "provider": "themuse",
+   "every_hours": 6,
+   "hour_offset": 1,
+   "categories": [
+    "Writing and Editing",
+    "Editor",
+    "Writer",
+    "Media, PR, and Communications",
+    "Public Relations",
+    "Data and Analytics"
+   ],
+   "searches": [
+    {
+     "locations": [
+      "London, United Kingdom",
+      "Manchester, United Kingdom",
+      "Edinburgh, United Kingdom",
+      "Flexible / Remote"
+     ],
+     "pages": 5
+    },
+    {
+     "locations": [
+      "Brussels, Belgium",
+      "Berlin, Germany",
+      "Munich, Germany",
+      "Hamburg, Germany",
+      "Amsterdam, Netherlands",
+      "Paris, France",
+      "Dublin, Ireland",
+      "Stockholm, Sweden",
+      "Copenhagen, Denmark",
+      "Oslo, Norway",
+      "Helsinki, Finland",
+      "Madrid, Spain",
+      "Barcelona, Spain",
+      "Lisbon, Portugal",
+      "Vienna, Austria",
+      "Zurich, Switzerland",
+      "Geneva, Switzerland",
+      "Warsaw, Poland",
+      "Prague, Czech Republic",
+      "Milan, Italy",
+      "Rome, Italy",
+      "Luxembourg, Luxembourg"
+     ],
+     "pages": 5
+    },
+    {
+     "companies": [
+      "The Washington Post",
+      "POLITICO Europe",
+      "POLITICO",
+      "Bloomberg",
+      "Thomson Reuters",
+      "The Economist Group"
+     ],
+     "categories": [],
+     "pages": 3
+    }
+   ],
+   "_note": "Free public API (no key for light use). Covers The Washington Post's London hub and POLITICO Europe, whose own career sites the radar can't read."
+  },
+  {
+   "name": "Arbetsförmedlingen JobSearch (Sweden)",
+   "type": "jobtech",
+   "provider": "jobtech",
+   "country": "SE",
+   "every_hours": 12,
+   "hour_offset": 5,
+   "searches": [
+    "visa sponsorship",
+    "relocation package",
+    "work permit support",
+    "English speaking journalist",
+    "communications officer English",
+    "data analyst English",
+    "research assistant English",
+    "doctoral student media",
+    "PhD student communication",
+    "fact-checking",
+    "disinformation",
+    "data journalist"
+   ],
+   "_note": "Sweden's public employment service: open API, no key. Swedish PhD posts are paid jobs open to international applicants."
   }
  ],
  "sites": [
@@ -2927,20 +3106,17 @@
     "Thomson Reuters"
    ],
    "_note": "Includes the Reuters News Internship Programme and Reuters newsroom jobs.",
-   "detail_limit": 30,
+   "detail_limit": 25,
    "searches": [
-    "intern",
-    "internship",
+    "Reuters",
     "journalist",
     "reporter",
     "correspondent",
     "editor",
     "producer",
-    "graphics",
-    "trainee",
-    "data journalist"
+    "intern"
    ],
-   "max_jobs": 100,
+   "max_jobs": 60,
    "hour_offset": 0,
    "sponsor_history": true,
    "strict_schedule": true
@@ -2955,7 +3131,7 @@
    "every_hours": 6,
    "domain": "dowjones.com",
    "register_name": "Dow Jones",
-   "detail_limit": 40,
+   "detail_limit": 25,
    "searches": [
     "intern",
     "reporter",
@@ -2965,7 +3141,7 @@
     "data",
     "news"
    ],
-   "max_jobs": 100,
+   "max_jobs": 60,
    "hour_offset": 2,
    "sponsor_history": true,
    "strict_schedule": true
@@ -3010,7 +3186,7 @@
     "journalist",
     "producer"
    ],
-   "max_jobs": 100,
+   "max_jobs": 60,
    "every_hours": 6,
    "register_name": [
     "Warner Bros. Discovery",
@@ -3018,10 +3194,35 @@
     "Cable News International"
    ],
    "_note": "Includes the CNN London internships (news desk, digital video, business, sports, style).",
-   "detail_limit": 40,
+   "detail_limit": 25,
    "hour_offset": 4,
    "sponsor_history": true,
    "strict_schedule": true
+  },
+  {
+   "name": "UNDP jobs (Oracle 'Quantum' careers site)",
+   "type": "oracle_hcm",
+   "org": "UNDP",
+   "host": "estm.fa.em2.oraclecloud.com",
+   "site": "CX_1",
+   "searches": [
+    "communication",
+    "information integrity",
+    "media",
+    "journalist",
+    "digital",
+    "data",
+    "knowledge management",
+    "research",
+    "policy"
+   ],
+   "max_jobs": 150,
+   "detail_limit": 40,
+   "every_hours": 12,
+   "hour_offset": 6,
+   "sponsor_history": true,
+   "strict_schedule": true,
+   "_note": "UN Development Programme posts, including its information-integrity work on misinformation. International posts come with a UN visa; national posts are for citizens of the country and are dropped by the classifier."
   }
  ]
 }

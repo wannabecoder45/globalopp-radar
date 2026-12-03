@@ -342,8 +342,9 @@ class Profile:
             hits = own + hits
         if (item.get("visa_pay") or {}).get("status") == "below":
             s -= 12
-        if self.senior_rx and item.get("category") == "job" and self.senior_rx.search(title):
-            s -= self.reach.get("senior_penalty", 0)          # 'Senior Reporter': possible, but a stretch for now
+        if self.senior_rx and item.get("category") == "job" and self.senior_rx.search(title) \
+                and not ((self.newsroom_rx and self.newsroom_rx.search(title)) or re.search(r"\beditors?\b", title, re.I)):
+            s -= self.reach.get("senior_penalty", 0)          # 'Senior Policy Manager' is a stretch; 'Senior Reporter' fits 7 years in newsrooms
         if self.entry_rx and self.entry_rx.search(title):
             s += self.reach.get("entry_bonus", 0)             # junior, assistant, trainee, graduate roles first
         if self.reach and self.part_time_uk(item):

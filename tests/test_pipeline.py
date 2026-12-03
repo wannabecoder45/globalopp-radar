@@ -732,12 +732,17 @@ def test_reach_level_and_field_rules():
     assert keep("Content Writer", "", remote=True, location="Remote (Worldwide)")
     assert not keep("Content Writer", "US", remote=True, location="Remote, USA")
     assert keep("Broadcast Journalist, BBC Bangla", "IN", langs=["Bengali"])
-    # level: management and academic staff posts go; 'senior' is allowed but ranked lower
+    # level: management and academic staff posts go; 'senior' newsroom roles fit seven years in newsrooms, other 'senior'
+    # roles are allowed but ranked lower
     for t in ("Head of Newsletters", "Lead Data Journalist", "Managing Editor", "Snr Journalist Team Manager, BBC Verify",
               "Postdoctoral Researcher in Media", "Lecturer in Journalism", "Director of Communications"):
         assert not keep(t), t
-    senior, plain = (prof.match({"title": t, "category": "job", "country": "GB", "text": ""})[0] for t in ("Senior Reporter", "Reporter"))
-    assert keep("Senior Reporter") and senior < plain
+    score = lambda t: prof.match({"title": t, "category": "job", "country": "GB", "text": ""})[0]
+    assert keep("Senior Reporter") and score("Senior Reporter") == score("Reporter")
+    assert score("Senior Investing Editor") == score("Investing Editor")
+    assert score("Senior Policy Officer") < score("Policy Officer")
+    # newsroom internships named after a desk stay, even when the desk sounds like another profession
+    assert keep("Reuters News Internship Program 2027 - Finance & Markets, London", cat="internship")
     # other professions and lab jobs go, unless the title is a newsroom one
     for t in ("Legal Editor", "Senior AI Engineer", "UX Researcher", "Research Assistant (Biochemistry)", "Account Executive",
               "Video Editor", "Paid Media Manager", "HR Coordinator"):

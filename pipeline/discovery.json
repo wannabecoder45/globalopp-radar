@@ -1,0 +1,2085 @@
+{
+ "_readme": "Employers that fit your profile: newsrooms, fact-checkers, OSINT and research groups, think tanks, digital-rights and media NGOs, international organisations, and European tech and data companies that hire for content, policy, research and data roles. For each, the radar tries likely job-board addresses on Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, Teamtailor, BambooHR and Breezy (platforms chosen by country; add 'slugs' when you know the address, 'platforms' to choose). Boards that exist become regular sources and their jobs go through the same profile gate; missing addresses are tried again after retry_missing_days. sponsor_history: true only for employers with a public record of sponsoring work visas. Progress is saved in public/data/discovery_state.json.",
+ "settings": {
+  "probe_per_run": 900,
+  "slugs_per_employer": 3,
+  "retry_missing_days": 30,
+  "board_every_hours": 3,
+  "retry_empty_days": 14
+ },
+ "employers": [
+  {
+   "org": "Politico Europe",
+   "country": "BE",
+   "slugs": [
+    "politico",
+    "politicoeurope"
+   ]
+  },
+  {
+   "org": "Euronews",
+   "country": "FR",
+   "sponsor_history": true
+  },
+  {
+   "org": "Deutsche Welle",
+   "country": "DE",
+   "slugs": [
+    "deutschewelle"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Agence France-Presse",
+   "country": "FR",
+   "slugs": [
+    "afpcareers"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Euractiv",
+   "country": "BE"
+  },
+  {
+   "org": "EUobserver",
+   "country": "BE"
+  },
+  {
+   "org": "The Brussels Times",
+   "country": "BE",
+   "slugs": [
+    "brusselstimes"
+   ]
+  },
+  {
+   "org": "The Parliament Magazine",
+   "country": "BE"
+  },
+  {
+   "org": "Investigate Europe",
+   "country": "DE"
+  },
+  {
+   "org": "OCCRP",
+   "country": "NL",
+   "slugs": [
+    "occrp"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Lighthouse Reports",
+   "country": "NL"
+  },
+  {
+   "org": "Bellingcat",
+   "country": "NL",
+   "slugs": [
+    "bellingcat"
+   ]
+  },
+  {
+   "org": "Follow the Money",
+   "country": "NL",
+   "slugs": [
+    "followthemoney"
+   ]
+  },
+  {
+   "org": "DutchNews",
+   "country": "NL",
+   "slugs": [
+    "dutchnews"
+   ]
+  },
+  {
+   "org": "NL Times",
+   "country": "NL",
+   "slugs": [
+    "nltimes"
+   ]
+  },
+  {
+   "org": "De Correspondent",
+   "country": "NL",
+   "slugs": [
+    "decorrespondent"
+   ]
+  },
+  {
+   "org": "RTL Nederland",
+   "country": "NL"
+  },
+  {
+   "org": "DPG Media",
+   "country": "NL",
+   "slugs": [
+    "dpgmedia"
+   ]
+  },
+  {
+   "org": "Mediahuis",
+   "country": "BE"
+  },
+  {
+   "org": "Correctiv",
+   "country": "DE",
+   "slugs": [
+    "correctiv"
+   ]
+  },
+  {
+   "org": "Der Spiegel",
+   "country": "DE",
+   "slugs": [
+    "spiegel"
+   ]
+  },
+  {
+   "org": "Zeit Online",
+   "country": "DE",
+   "slugs": [
+    "zeitonline"
+   ]
+  },
+  {
+   "org": "Axel Springer",
+   "country": "DE",
+   "slugs": [
+    "axelspringer"
+   ]
+  },
+  {
+   "org": "Table.Media",
+   "country": "DE",
+   "slugs": [
+    "tablemedia"
+   ]
+  },
+  {
+   "org": "Tagesspiegel",
+   "country": "DE"
+  },
+  {
+   "org": "Mediapart",
+   "country": "FR"
+  },
+  {
+   "org": "Le Grand Continent",
+   "country": "FR"
+  },
+  {
+   "org": "France Medias Monde",
+   "country": "FR"
+  },
+  {
+   "org": "El Confidencial",
+   "country": "ES"
+  },
+  {
+   "org": "Maldita",
+   "country": "ES",
+   "slugs": [
+    "maldita"
+   ]
+  },
+  {
+   "org": "Newtral",
+   "country": "ES",
+   "slugs": [
+    "newtral"
+   ]
+  },
+  {
+   "org": "Il Post",
+   "country": "IT",
+   "slugs": [
+    "ilpost"
+   ]
+  },
+  {
+   "org": "Pagella Politica",
+   "country": "IT"
+  },
+  {
+   "org": "Notes from Poland",
+   "country": "PL"
+  },
+  {
+   "org": "The Kyiv Independent",
+   "country": "UA",
+   "slugs": [
+    "kyivindependent"
+   ]
+  },
+  {
+   "org": "Meduza",
+   "country": "LV",
+   "slugs": [
+    "meduza"
+   ]
+  },
+  {
+   "org": "Balkan Investigative Reporting Network",
+   "country": "RS",
+   "slugs": [
+    "birn"
+   ]
+  },
+  {
+   "org": "Coda Story",
+   "country": "GE",
+   "slugs": [
+    "codastory"
+   ]
+  },
+  {
+   "org": "Rest of World",
+   "country": "US",
+   "slugs": [
+    "restofworld"
+   ]
+  },
+  {
+   "org": "The Local Europe",
+   "country": "SE",
+   "slugs": [
+    "thelocal"
+   ]
+  },
+  {
+   "org": "Yle",
+   "country": "FI"
+  },
+  {
+   "org": "Schibsted",
+   "country": "NO",
+   "slugs": [
+    "schibsted"
+   ]
+  },
+  {
+   "org": "Aftenposten",
+   "country": "NO"
+  },
+  {
+   "org": "NRK",
+   "country": "NO"
+  },
+  {
+   "org": "Bonnier News",
+   "country": "SE",
+   "slugs": [
+    "bonniernews"
+   ]
+  },
+  {
+   "org": "Dagens Nyheter",
+   "country": "SE"
+  },
+  {
+   "org": "Zetland",
+   "country": "DK"
+  },
+  {
+   "org": "Berlingske Media",
+   "country": "DK"
+  },
+  {
+   "org": "JP Politikens Hus",
+   "country": "DK",
+   "slugs": [
+    "jppol"
+   ]
+  },
+  {
+   "org": "The Irish Times",
+   "country": "IE",
+   "slugs": [
+    "irishtimes"
+   ]
+  },
+  {
+   "org": "The Journal",
+   "country": "IE",
+   "slugs": [
+    "thejournal",
+    "journalmedia"
+   ]
+  },
+  {
+   "org": "Business Post",
+   "country": "IE"
+  },
+  {
+   "org": "Storyful",
+   "country": "IE",
+   "slugs": [
+    "storyful"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Tortoise Media",
+   "country": "GB"
+  },
+  {
+   "org": "Telegraph Media Group",
+   "country": "GB",
+   "slugs": [
+    "telegraph"
+   ]
+  },
+  {
+   "org": "Guardian News and Media",
+   "country": "GB",
+   "slugs": [
+    "guardian"
+   ]
+  },
+  {
+   "org": "News UK",
+   "country": "GB",
+   "slugs": [
+    "newsuk"
+   ]
+  },
+  {
+   "org": "Sky News",
+   "country": "GB"
+  },
+  {
+   "org": "Channel 4",
+   "country": "GB",
+   "slugs": [
+    "channel4"
+   ]
+  },
+  {
+   "org": "Prospect Magazine",
+   "country": "GB"
+  },
+  {
+   "org": "New Statesman",
+   "country": "GB",
+   "slugs": [
+    "newstatesman"
+   ]
+  },
+  {
+   "org": "The Spectator",
+   "country": "GB"
+  },
+  {
+   "org": "The Conversation UK",
+   "country": "GB",
+   "slugs": [
+    "theconversation"
+   ]
+  },
+  {
+   "org": "openDemocracy",
+   "country": "GB",
+   "slugs": [
+    "opendemocracy"
+   ]
+  },
+  {
+   "org": "Byline Times",
+   "country": "GB"
+  },
+  {
+   "org": "The Ferret",
+   "country": "GB"
+  },
+  {
+   "org": "The Bureau of Investigative Journalism",
+   "country": "GB",
+   "slugs": [
+    "thebureauinvestigates"
+   ]
+  },
+  {
+   "org": "Novara Media",
+   "country": "GB"
+  },
+  {
+   "org": "Global Witness",
+   "country": "GB",
+   "slugs": [
+    "globalwitness"
+   ]
+  },
+  {
+   "org": "Full Fact",
+   "country": "GB",
+   "slugs": [
+    "fullfact"
+   ]
+  },
+  {
+   "org": "Logically",
+   "country": "GB",
+   "slugs": [
+    "logically"
+   ]
+  },
+  {
+   "org": "Which?",
+   "country": "GB",
+   "slugs": [
+    "whichuk"
+   ]
+  },
+  {
+   "org": "The Bristol Cable",
+   "country": "GB"
+  },
+  {
+   "org": "Future plc",
+   "country": "GB",
+   "slugs": [
+    "futureplc"
+   ]
+  },
+  {
+   "org": "Immediate Media",
+   "country": "GB"
+  },
+  {
+   "org": "Haymarket Media Group",
+   "country": "GB",
+   "slugs": [
+    "haymarket"
+   ]
+  },
+  {
+   "org": "Bauer Media Group",
+   "country": "GB",
+   "slugs": [
+    "bauermedia"
+   ]
+  },
+  {
+   "org": "Conde Nast",
+   "country": "GB",
+   "slugs": [
+    "condenast"
+   ]
+  },
+  {
+   "org": "Global Media and Entertainment",
+   "country": "GB"
+  },
+  {
+   "org": "Monocle",
+   "country": "GB"
+  },
+  {
+   "org": "Euromoney",
+   "country": "GB",
+   "slugs": [
+    "euromoney"
+   ]
+  },
+  {
+   "org": "Informa",
+   "country": "GB"
+  },
+  {
+   "org": "Economist Impact",
+   "country": "GB"
+  },
+  {
+   "org": "VICE Media",
+   "country": "GB",
+   "slugs": [
+    "vicemedia"
+   ]
+  },
+  {
+   "org": "LADbible Group",
+   "country": "GB",
+   "slugs": [
+    "ladbible"
+   ]
+  },
+  {
+   "org": "Dazed Media",
+   "country": "GB"
+  },
+  {
+   "org": "PA Media",
+   "country": "GB",
+   "slugs": [
+    "pamediagroup"
+   ]
+  },
+  {
+   "org": "The i Paper",
+   "country": "GB",
+   "slugs": [
+    "inews"
+   ]
+  },
+  {
+   "org": "Evening Standard",
+   "country": "GB",
+   "slugs": [
+    "eveningstandard"
+   ]
+  },
+  {
+   "org": "Newsquest",
+   "country": "GB",
+   "slugs": [
+    "newsquest"
+   ]
+  },
+  {
+   "org": "National World",
+   "country": "GB",
+   "slugs": [
+    "nationalworld"
+   ]
+  },
+  {
+   "org": "Middle East Eye",
+   "country": "GB",
+   "slugs": [
+    "middleeasteye"
+   ]
+  },
+  {
+   "org": "The Week",
+   "country": "GB"
+  },
+  {
+   "org": "Signal AI",
+   "country": "GB",
+   "slugs": [
+    "signalai"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Meltwater",
+   "country": "NO",
+   "slugs": [
+    "meltwater"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Cision",
+   "country": "GB",
+   "slugs": [
+    "cision"
+   ]
+  },
+  {
+   "org": "Onclusive",
+   "country": "GB",
+   "slugs": [
+    "onclusive"
+   ]
+  },
+  {
+   "org": "Muck Rack",
+   "country": "US",
+   "slugs": [
+    "muckrack"
+   ]
+  },
+  {
+   "org": "Dataminr",
+   "country": "US",
+   "slugs": [
+    "dataminr"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Associated Press",
+   "country": "US",
+   "slugs": [
+    "associatedpress"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "TRT World",
+   "country": "TR",
+   "slugs": [
+    "trtworld"
+   ]
+  },
+  {
+   "org": "South China Morning Post",
+   "country": "HK",
+   "slugs": [
+    "scmp"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "SPH Media",
+   "country": "SG",
+   "slugs": [
+    "sphmedia"
+   ]
+  },
+  {
+   "org": "Mediacorp",
+   "country": "SG",
+   "slugs": [
+    "mediacorp"
+   ]
+  },
+  {
+   "org": "The National",
+   "country": "AE",
+   "slugs": [
+    "thenationalnews"
+   ]
+  },
+  {
+   "org": "Swissinfo",
+   "country": "CH",
+   "slugs": [
+    "swissinfo"
+   ]
+  },
+  {
+   "org": "NewsGuard",
+   "country": "US",
+   "slugs": [
+    "newsguard"
+   ]
+  },
+  {
+   "org": "Lead Stories",
+   "country": "US"
+  },
+  {
+   "org": "Institute for Strategic Dialogue",
+   "country": "GB",
+   "slugs": [
+    "isdglobal"
+   ]
+  },
+  {
+   "org": "Center for Countering Digital Hate",
+   "country": "GB",
+   "slugs": [
+    "counterhate"
+   ]
+  },
+  {
+   "org": "Centre for Information Resilience",
+   "country": "GB",
+   "slugs": [
+    "inforesilience"
+   ]
+  },
+  {
+   "org": "Graphika",
+   "country": "US",
+   "slugs": [
+    "graphika"
+   ]
+  },
+  {
+   "org": "Alethea",
+   "country": "US",
+   "slugs": [
+    "alethea"
+   ]
+  },
+  {
+   "org": "Valent Projects",
+   "country": "GB"
+  },
+  {
+   "org": "Reset Tech",
+   "country": "GB"
+  },
+  {
+   "org": "AlgorithmWatch",
+   "country": "DE",
+   "slugs": [
+    "algorithmwatch"
+   ]
+  },
+  {
+   "org": "AI Forensics",
+   "country": "FR"
+  },
+  {
+   "org": "Tactical Tech",
+   "country": "DE",
+   "slugs": [
+    "tacticaltech"
+   ]
+  },
+  {
+   "org": "Who Targets Me",
+   "country": "GB"
+  },
+  {
+   "org": "Check First",
+   "country": "FI",
+   "slugs": [
+    "checkfirst"
+   ]
+  },
+  {
+   "org": "EU DisinfoLab",
+   "country": "BE"
+  },
+  {
+   "org": "Forensic Architecture",
+   "country": "GB"
+  },
+  {
+   "org": "Airwars",
+   "country": "GB",
+   "slugs": [
+    "airwars"
+   ]
+  },
+  {
+   "org": "Human Rights Watch",
+   "country": "GB",
+   "sponsor_history": true
+  },
+  {
+   "org": "Amnesty International",
+   "country": "GB",
+   "slugs": [
+    "amnesty"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Article 19",
+   "country": "GB",
+   "slugs": [
+    "article19"
+   ]
+  },
+  {
+   "org": "Privacy International",
+   "country": "GB",
+   "slugs": [
+    "privacyinternational"
+   ]
+  },
+  {
+   "org": "Open Rights Group",
+   "country": "GB"
+  },
+  {
+   "org": "Big Brother Watch",
+   "country": "GB"
+  },
+  {
+   "org": "Access Now",
+   "country": "BE",
+   "slugs": [
+    "accessnow"
+   ]
+  },
+  {
+   "org": "European Digital Rights",
+   "country": "BE"
+  },
+  {
+   "org": "Index on Censorship",
+   "country": "GB"
+  },
+  {
+   "org": "Reporters Without Borders",
+   "country": "FR"
+  },
+  {
+   "org": "International Press Institute",
+   "country": "AT"
+  },
+  {
+   "org": "European Journalism Centre",
+   "country": "NL"
+  },
+  {
+   "org": "Global Investigative Journalism Network",
+   "country": "US"
+  },
+  {
+   "org": "Thomson Reuters Foundation",
+   "country": "GB",
+   "slugs": [
+    "thomsonreutersfoundation"
+   ]
+  },
+  {
+   "org": "BBC Media Action",
+   "country": "GB"
+  },
+  {
+   "org": "Internews",
+   "country": "GB",
+   "slugs": [
+    "internews"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Free Press Unlimited",
+   "country": "NL"
+  },
+  {
+   "org": "RNW Media",
+   "country": "NL",
+   "slugs": [
+    "rnwmedia"
+   ]
+  },
+  {
+   "org": "DW Akademie",
+   "country": "DE"
+  },
+  {
+   "org": "Fojo Media Institute",
+   "country": "SE"
+  },
+  {
+   "org": "International Media Support",
+   "country": "DK",
+   "slugs": [
+    "mediasupport"
+   ]
+  },
+  {
+   "org": "Media Defence",
+   "country": "GB"
+  },
+  {
+   "org": "Committee to Protect Journalists",
+   "country": "US"
+  },
+  {
+   "org": "Freedom House",
+   "country": "US",
+   "slugs": [
+    "freedomhouse"
+   ]
+  },
+  {
+   "org": "Ranking Digital Rights",
+   "country": "US"
+  },
+  {
+   "org": "Mozilla Foundation",
+   "country": "DE",
+   "slugs": [
+    "mozillafoundation"
+   ]
+  },
+  {
+   "org": "Wikimedia Deutschland",
+   "country": "DE",
+   "slugs": [
+    "wikimediadeutschland"
+   ]
+  },
+  {
+   "org": "Open Knowledge Foundation",
+   "country": "GB",
+   "slugs": [
+    "okfn"
+   ]
+  },
+  {
+   "org": "mySociety",
+   "country": "GB",
+   "slugs": [
+    "mysociety"
+   ]
+  },
+  {
+   "org": "Open Data Institute",
+   "country": "GB",
+   "slugs": [
+    "theodi"
+   ]
+  },
+  {
+   "org": "Democracy Club",
+   "country": "GB"
+  },
+  {
+   "org": "Our World in Data",
+   "country": "GB",
+   "slugs": [
+    "ourworldindata"
+   ]
+  },
+  {
+   "org": "Flourish",
+   "country": "GB",
+   "slugs": [
+    "flourishstudio"
+   ]
+  },
+  {
+   "org": "Datawrapper",
+   "country": "DE",
+   "slugs": [
+    "datawrapper"
+   ]
+  },
+  {
+   "org": "Infogram",
+   "country": "LV",
+   "slugs": [
+    "infogram"
+   ]
+  },
+  {
+   "org": "Statista",
+   "country": "DE",
+   "slugs": [
+    "statista"
+   ]
+  },
+  {
+   "org": "YouGov",
+   "country": "GB",
+   "slugs": [
+    "yougov"
+   ]
+  },
+  {
+   "org": "Ipsos",
+   "country": "GB"
+  },
+  {
+   "org": "More in Common",
+   "country": "GB",
+   "slugs": [
+    "moreincommon"
+   ]
+  },
+  {
+   "org": "Focaldata",
+   "country": "GB",
+   "slugs": [
+    "focaldata"
+   ]
+  },
+  {
+   "org": "Opinium",
+   "country": "GB",
+   "slugs": [
+    "opinium"
+   ]
+  },
+  {
+   "org": "Savanta",
+   "country": "GB",
+   "slugs": [
+    "savanta"
+   ]
+  },
+  {
+   "org": "Thinks Insight",
+   "country": "GB"
+  },
+  {
+   "org": "Public First",
+   "country": "GB",
+   "slugs": [
+    "publicfirst"
+   ]
+  },
+  {
+   "org": "Global Counsel",
+   "country": "GB",
+   "slugs": [
+    "globalcounsel"
+   ]
+  },
+  {
+   "org": "Portland Communications",
+   "country": "GB"
+  },
+  {
+   "org": "Brunswick Group",
+   "country": "GB"
+  },
+  {
+   "org": "Teneo",
+   "country": "GB",
+   "slugs": [
+    "teneo"
+   ]
+  },
+  {
+   "org": "Edelman",
+   "country": "GB",
+   "slugs": [
+    "edelman"
+   ]
+  },
+  {
+   "org": "Kekst CNC",
+   "country": "DE",
+   "slugs": [
+    "kekstcnc"
+   ]
+  },
+  {
+   "org": "Ada Lovelace Institute",
+   "country": "GB",
+   "slugs": [
+    "adalovelaceinstitute"
+   ]
+  },
+  {
+   "org": "The Alan Turing Institute",
+   "country": "GB",
+   "slugs": [
+    "alanturinginstitute"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Chatham House",
+   "country": "GB",
+   "slugs": [
+    "chathamhouse"
+   ]
+  },
+  {
+   "org": "RUSI",
+   "country": "GB"
+  },
+  {
+   "org": "IISS",
+   "country": "GB"
+  },
+  {
+   "org": "ODI Global",
+   "country": "GB",
+   "slugs": [
+    "odiglobal"
+   ]
+  },
+  {
+   "org": "Institute for Government",
+   "country": "GB"
+  },
+  {
+   "org": "Demos",
+   "country": "GB",
+   "slugs": [
+    "demos"
+   ]
+  },
+  {
+   "org": "IPPR",
+   "country": "GB"
+  },
+  {
+   "org": "Resolution Foundation",
+   "country": "GB"
+  },
+  {
+   "org": "Policy Exchange",
+   "country": "GB"
+  },
+  {
+   "org": "Tony Blair Institute for Global Change",
+   "country": "GB",
+   "slugs": [
+    "tonyblairinstitute"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Centre for the Governance of AI",
+   "country": "GB",
+   "slugs": [
+    "governance-ai"
+   ]
+  },
+  {
+   "org": "Centre for Long-Term Resilience",
+   "country": "GB",
+   "slugs": [
+    "longtermresilience"
+   ]
+  },
+  {
+   "org": "Apollo Research",
+   "country": "GB",
+   "slugs": [
+    "apolloresearch"
+   ]
+  },
+  {
+   "org": "Future of Life Institute",
+   "country": "BE",
+   "slugs": [
+    "futureoflife"
+   ]
+  },
+  {
+   "org": "Bruegel",
+   "country": "BE",
+   "slugs": [
+    "bruegel"
+   ]
+  },
+  {
+   "org": "CEPS",
+   "country": "BE"
+  },
+  {
+   "org": "European Council on Foreign Relations",
+   "country": "DE"
+  },
+  {
+   "org": "European Policy Centre",
+   "country": "BE"
+  },
+  {
+   "org": "Carnegie Europe",
+   "country": "BE"
+  },
+  {
+   "org": "German Marshall Fund",
+   "country": "BE"
+  },
+  {
+   "org": "Friends of Europe",
+   "country": "BE",
+   "slugs": [
+    "friendsofeurope"
+   ]
+  },
+  {
+   "org": "interface",
+   "country": "DE",
+   "slugs": [
+    "interface-eu"
+   ]
+  },
+  {
+   "org": "Bertelsmann Stiftung",
+   "country": "DE"
+  },
+  {
+   "org": "Hertie School",
+   "country": "DE",
+   "slugs": [
+    "hertieschool"
+   ]
+  },
+  {
+   "org": "Weizenbaum Institute",
+   "country": "DE",
+   "slugs": [
+    "weizenbaum"
+   ]
+  },
+  {
+   "org": "Humboldt Institute for Internet and Society",
+   "country": "DE"
+  },
+  {
+   "org": "Stiftung Mercator",
+   "country": "DE"
+  },
+  {
+   "org": "Open Society Foundations",
+   "country": "DE",
+   "slugs": [
+    "opensocietyfoundations"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Transparency International",
+   "country": "DE",
+   "slugs": [
+    "transparency"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "International Crisis Group",
+   "country": "BE",
+   "slugs": [
+    "crisisgroup"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "ECDPM",
+   "country": "NL",
+   "slugs": [
+    "ecdpm"
+   ]
+  },
+  {
+   "org": "Clingendael",
+   "country": "NL",
+   "slugs": [
+    "clingendael"
+   ]
+  },
+  {
+   "org": "The Hague Centre for Strategic Studies",
+   "country": "NL"
+  },
+  {
+   "org": "SIPRI",
+   "country": "SE",
+   "slugs": [
+    "sipri"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "International IDEA",
+   "country": "SE",
+   "slugs": [
+    "internationalidea"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Stockholm Environment Institute",
+   "country": "SE",
+   "sponsor_history": true
+  },
+  {
+   "org": "PRIO",
+   "country": "NO"
+  },
+  {
+   "org": "Chr. Michelsen Institute",
+   "country": "NO"
+  },
+  {
+   "org": "Danish Institute for International Studies",
+   "country": "DK"
+  },
+  {
+   "org": "Finnish Institute of International Affairs",
+   "country": "FI"
+  },
+  {
+   "org": "Elcano Royal Institute",
+   "country": "ES"
+  },
+  {
+   "org": "Istituto Affari Internazionali",
+   "country": "IT"
+  },
+  {
+   "org": "Jacques Delors Institute",
+   "country": "FR"
+  },
+  {
+   "org": "Institut Montaigne",
+   "country": "FR"
+  },
+  {
+   "org": "IFRI",
+   "country": "FR"
+  },
+  {
+   "org": "World Economic Forum",
+   "country": "CH",
+   "slugs": [
+    "worldeconomicforum"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Gavi",
+   "country": "CH",
+   "sponsor_history": true
+  },
+  {
+   "org": "The Global Fund",
+   "country": "CH",
+   "slugs": [
+    "theglobalfund"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Interpeace",
+   "country": "CH",
+   "slugs": [
+    "interpeace"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Centre for Humanitarian Dialogue",
+   "country": "CH",
+   "slugs": [
+    "hdcentre"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Geneva Centre for Security Policy",
+   "country": "CH",
+   "sponsor_history": true
+  },
+  {
+   "org": "Small Arms Survey",
+   "country": "CH"
+  },
+  {
+   "org": "Oxfam",
+   "country": "GB",
+   "slugs": [
+    "oxfam"
+   ]
+  },
+  {
+   "org": "Save the Children",
+   "country": "GB"
+  },
+  {
+   "org": "ClientEarth",
+   "country": "GB",
+   "slugs": [
+    "clientearth"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Greenpeace International",
+   "country": "NL",
+   "slugs": [
+    "greenpeace"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "WWF International",
+   "country": "CH"
+  },
+  {
+   "org": "Plan International",
+   "country": "GB"
+  },
+  {
+   "org": "Danish Refugee Council",
+   "country": "DK"
+  },
+  {
+   "org": "Norwegian Refugee Council",
+   "country": "NO"
+  },
+  {
+   "org": "International Rescue Committee",
+   "country": "GB",
+   "sponsor_history": true
+  },
+  {
+   "org": "Westminster Foundation for Democracy",
+   "country": "GB"
+  },
+  {
+   "org": "Minority Rights Group",
+   "country": "GB"
+  },
+  {
+   "org": "PEN International",
+   "country": "GB"
+  },
+  {
+   "org": "Reprieve",
+   "country": "GB"
+  },
+  {
+   "org": "Global Citizen",
+   "country": "GB",
+   "slugs": [
+    "globalcitizen"
+   ]
+  },
+  {
+   "org": "Avaaz",
+   "country": "GB",
+   "slugs": [
+    "avaaz"
+   ]
+  },
+  {
+   "org": "Change.org",
+   "country": "GB",
+   "slugs": [
+    "changeorg"
+   ]
+  },
+  {
+   "org": "Wellcome Trust",
+   "country": "GB",
+   "slugs": [
+    "wellcome"
+   ]
+  },
+  {
+   "org": "Nuffield Foundation",
+   "country": "GB"
+  },
+  {
+   "org": "Joseph Rowntree Foundation",
+   "country": "GB"
+  },
+  {
+   "org": "Booking.com",
+   "country": "NL",
+   "slugs": [
+    "bookingcom"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Mollie",
+   "country": "NL",
+   "slugs": [
+    "mollie"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "bunq",
+   "country": "NL"
+  },
+  {
+   "org": "Picnic",
+   "country": "NL",
+   "slugs": [
+    "teampicnic"
+   ]
+  },
+  {
+   "org": "Miro",
+   "country": "NL",
+   "slugs": [
+    "realtimeboardglobal"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Elastic",
+   "country": "NL",
+   "slugs": [
+    "elastic"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Catawiki",
+   "country": "NL",
+   "slugs": [
+    "catawiki"
+   ]
+  },
+  {
+   "org": "Just Eat Takeaway",
+   "country": "NL",
+   "slugs": [
+    "justeattakeaway"
+   ]
+  },
+  {
+   "org": "MessageBird",
+   "country": "NL",
+   "slugs": [
+    "messagebird"
+   ]
+  },
+  {
+   "org": "Bolt",
+   "country": "EE",
+   "sponsor_history": true
+  },
+  {
+   "org": "Wise",
+   "country": "GB",
+   "slugs": [
+    "transferwise"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Revolut",
+   "country": "GB",
+   "slugs": [
+    "revolut"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "DeepL",
+   "country": "DE",
+   "slugs": [
+    "deepl"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Celonis",
+   "country": "DE",
+   "slugs": [
+    "celonis"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "N26",
+   "country": "DE",
+   "sponsor_history": true
+  },
+  {
+   "org": "Delivery Hero",
+   "country": "DE",
+   "slugs": [
+    "deliveryhero"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "HelloFresh",
+   "country": "DE",
+   "slugs": [
+    "hellofresh"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "GetYourGuide",
+   "country": "DE",
+   "slugs": [
+    "getyourguide"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Babbel",
+   "country": "DE",
+   "slugs": [
+    "babbel"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Blinkist",
+   "country": "DE",
+   "slugs": [
+    "blinkist"
+   ]
+  },
+  {
+   "org": "Ecosia",
+   "country": "DE",
+   "slugs": [
+    "ecosia"
+   ]
+  },
+  {
+   "org": "Trade Republic",
+   "country": "DE",
+   "slugs": [
+    "traderepublic"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Contentful",
+   "country": "DE",
+   "slugs": [
+    "contentful"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "SoundCloud",
+   "country": "DE",
+   "slugs": [
+    "soundcloud"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Doctolib",
+   "country": "FR",
+   "slugs": [
+    "doctolib"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Mistral AI",
+   "country": "FR",
+   "slugs": [
+    "mistral"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Hugging Face",
+   "country": "FR",
+   "slugs": [
+    "huggingface"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Qonto",
+   "country": "FR",
+   "slugs": [
+    "qonto"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "BlaBlaCar",
+   "country": "FR",
+   "slugs": [
+    "blablacar"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Back Market",
+   "country": "FR",
+   "slugs": [
+    "backmarket"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Deezer",
+   "country": "FR",
+   "slugs": [
+    "deezer"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Criteo",
+   "country": "FR",
+   "slugs": [
+    "criteo"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Dataiku",
+   "country": "FR",
+   "slugs": [
+    "dataiku"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Glovo",
+   "country": "ES",
+   "slugs": [
+    "glovo"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Typeform",
+   "country": "ES",
+   "slugs": [
+    "typeform"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Factorial",
+   "country": "ES",
+   "slugs": [
+    "factorial"
+   ]
+  },
+  {
+   "org": "Vinted",
+   "country": "LT",
+   "slugs": [
+    "vinted"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Pipedrive",
+   "country": "EE",
+   "slugs": [
+    "pipedrive"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Supercell",
+   "country": "FI",
+   "slugs": [
+    "supercell"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Wolt",
+   "country": "FI",
+   "sponsor_history": true
+  },
+  {
+   "org": "Pleo",
+   "country": "DK",
+   "sponsor_history": true
+  },
+  {
+   "org": "Trustpilot",
+   "country": "DK",
+   "slugs": [
+    "trustpilot"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Too Good To Go",
+   "country": "DK",
+   "slugs": [
+    "toogoodtogo"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Kahoot",
+   "country": "NO",
+   "slugs": [
+    "kahoot"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Klarna",
+   "country": "SE",
+   "slugs": [
+    "klarna"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Epidemic Sound",
+   "country": "SE",
+   "slugs": [
+    "epidemicsound"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Truecaller",
+   "country": "SE",
+   "slugs": [
+    "truecaller"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Workhuman",
+   "country": "IE",
+   "slugs": [
+    "workhuman"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Wayflyer",
+   "country": "IE",
+   "slugs": [
+    "wayflyer"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Tines",
+   "country": "IE",
+   "slugs": [
+    "tines"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Stability AI",
+   "country": "GB",
+   "slugs": [
+    "stabilityai"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Wayve",
+   "country": "GB",
+   "slugs": [
+    "wayve"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "PolyAI",
+   "country": "GB",
+   "slugs": [
+    "polyai"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Cleo",
+   "country": "GB",
+   "slugs": [
+    "meetcleo"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Deliveroo",
+   "country": "GB",
+   "slugs": [
+    "deliveroo"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Depop",
+   "country": "GB",
+   "slugs": [
+    "depop"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Bumble",
+   "country": "GB",
+   "slugs": [
+    "bumble"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Skyscanner",
+   "country": "GB",
+   "slugs": [
+    "skyscanner"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Citymapper",
+   "country": "GB",
+   "slugs": [
+    "citymapper"
+   ]
+  },
+  {
+   "org": "Thought Machine",
+   "country": "GB",
+   "slugs": [
+    "thoughtmachine"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "GoCardless",
+   "country": "GB",
+   "slugs": [
+    "gocardless"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Starling Bank",
+   "country": "GB",
+   "slugs": [
+    "starlingbank"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Multiverse",
+   "country": "GB",
+   "slugs": [
+    "multiverse"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "The Independent",
+   "country": "GB",
+   "slugs": [
+    "independent",
+    "the-independent",
+    "independentdigitalnews"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "ITN",
+   "country": "GB",
+   "slugs": [
+    "itn",
+    "itnproductions"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Al Jazeera",
+   "country": "GB",
+   "slugs": [
+    "aljazeera",
+    "al-jazeera"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "GB News",
+   "country": "GB",
+   "slugs": [
+    "gbnews"
+   ]
+  },
+  {
+   "org": "LBC (Global)",
+   "country": "GB",
+   "slugs": [
+    "globalmedia",
+    "global-media"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "The Atlantic",
+   "country": "US",
+   "slugs": [
+    "theatlantic"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "The Information",
+   "country": "US",
+   "slugs": [
+    "theinformation"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Bloomberg Media",
+   "country": "GB",
+   "slugs": [
+    "bloombergmedia"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Euractiv Media Network",
+   "country": "BE",
+   "slugs": [
+    "euractiv"
+   ]
+  },
+  {
+   "org": "Le Monde",
+   "country": "FR",
+   "slugs": [
+    "lemonde"
+   ]
+  },
+  {
+   "org": "The Fix Media",
+   "country": "DE",
+   "slugs": [
+    "thefix"
+   ]
+  },
+  {
+   "org": "European Broadcasting Union",
+   "country": "CH",
+   "slugs": [
+    "ebu"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "MLex",
+   "country": "GB",
+   "slugs": [
+    "mlex"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Argus Media",
+   "country": "GB",
+   "slugs": [
+    "argusmedia"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "S&P Global Commodity Insights",
+   "country": "GB",
+   "slugs": [
+    "spglobal"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "ICIS",
+   "country": "GB",
+   "slugs": [
+    "icis"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Fastmarkets",
+   "country": "GB",
+   "slugs": [
+    "fastmarkets"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Mergermarket (ION Analytics)",
+   "country": "GB",
+   "slugs": [
+    "ionanalytics",
+    "mergermarket"
+   ],
+   "sponsor_history": true
+  },
+  {
+   "org": "Debtwire",
+   "country": "GB",
+   "slugs": [
+    "debtwire"
+   ],
+   "sponsor_history": true
+  }
+ ]
+}
