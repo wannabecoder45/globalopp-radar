@@ -2524,66 +2524,6 @@
    "_note": "Cardiff Students' Union and University Jobshop: casual and part-time work for Cardiff students.",
    "enabled": false,
    "off_reason": "its robots.txt asks automated readers to stay away; check it yourself at cardiffuniversityweb.eploy.net"
-  },
-  {
-   "name": "AcademicTransfer search: communication",
-   "url": "https://www.academictransfer.com/en/jobs/?q=communication",
-   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
-   "category": "phd",
-   "field": "Academia & PhDs",
-   "country": "NL",
-   "salaried": true,
-   "may_be_empty": true,
-   "every_hours": 6,
-   "hour_offset": 2
-  },
-  {
-   "name": "AcademicTransfer search: media",
-   "url": "https://www.academictransfer.com/en/jobs/?q=media",
-   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
-   "category": "phd",
-   "field": "Academia & PhDs",
-   "country": "NL",
-   "salaried": true,
-   "may_be_empty": true,
-   "every_hours": 6,
-   "hour_offset": 2
-  },
-  {
-   "name": "AcademicTransfer search: journalism",
-   "url": "https://www.academictransfer.com/en/jobs/?q=journalism",
-   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
-   "category": "phd",
-   "field": "Academia & PhDs",
-   "country": "NL",
-   "salaried": true,
-   "may_be_empty": true,
-   "every_hours": 6,
-   "hour_offset": 2
-  },
-  {
-   "name": "AcademicTransfer search: political",
-   "url": "https://www.academictransfer.com/en/jobs/?q=political",
-   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
-   "category": "phd",
-   "field": "Academia & PhDs",
-   "country": "NL",
-   "salaried": true,
-   "may_be_empty": true,
-   "every_hours": 6,
-   "hour_offset": 2
-  },
-  {
-   "name": "AcademicTransfer search: digital society",
-   "url": "https://www.academictransfer.com/en/jobs/?q=digital+society",
-   "link_regex": "academictransfer\\.com/(en|nl)/jobs/\\d+/",
-   "category": "phd",
-   "field": "Academia & PhDs",
-   "country": "NL",
-   "salaried": true,
-   "may_be_empty": true,
-   "every_hours": 6,
-   "hour_offset": 2
   }
  ],
  "apis": [
@@ -3002,7 +2942,8 @@
    ],
    "max_jobs": 100,
    "hour_offset": 0,
-   "sponsor_history": true
+   "sponsor_history": true,
+   "strict_schedule": true
   },
   {
    "name": "Dow Jones / WSJ careers (Workday)",
@@ -3026,7 +2967,8 @@
    ],
    "max_jobs": 100,
    "hour_offset": 2,
-   "sponsor_history": true
+   "sponsor_history": true,
+   "strict_schedule": true
   },
   {
    "name": "Bloomberg careers (Avature)",
@@ -3051,7 +2993,8 @@
    "max_per_search": 120,
    "detail_limit": 40,
    "hour_offset": 3,
-   "sponsor_history": true
+   "sponsor_history": true,
+   "strict_schedule": true
   },
   {
    "name": "CNN / Warner Bros. Discovery careers (Workday)",
@@ -3077,7 +3020,8 @@
    "_note": "Includes the CNN London internships (news desk, digital video, business, sports, style).",
    "detail_limit": 40,
    "hour_offset": 4,
-   "sponsor_history": true
+   "sponsor_history": true,
+   "strict_schedule": true
   }
  ]
 }
