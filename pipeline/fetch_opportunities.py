@@ -68,7 +68,7 @@ class NotConfigured(Exception):
 
 
 # ======================================================================== http
-SLOW_HOSTS = {"myworkdayjobs.com": 2.5, "avature.net": 1.5}    # career platforms that rate-limit quickly (seen: Workday 429)
+SLOW_HOSTS = {"myworkdayjobs.com": 2.5, "avature.net": 1.5, "reed.co.uk": 1.0}    # career platforms that rate-limit quickly (seen: Workday 429)
 
 
 _host_locks, _locks_guard = {}, threading.Lock()
@@ -438,6 +438,10 @@ def fetch_reed(src):
                                 deadline=(iso(j.get("expirationDate")) or "")[:10], default_country="GB", job_id=j.get("jobId")))
     if errors and not ok_calls:
         raise RuntimeError("every Reed request failed (check the key)")
+    if errors > ok_calls:                  # a half-failed run must not replace what was there: report it, so last run's listings stay
+        raise RuntimeError(f"Reed refused {errors} of {errors + ok_calls} searches (probably its rate limit); last run's listings are kept")
+    if errors:
+        src["_diag"] = f"{errors} of {errors + ok_calls} searches failed"
     # Search results carry only the first ~450 characters of the advert, where sponsorship lines are rarely found:
     # fetch the full advert for roles whose title fits the profile (reusing last run's copy when there is one).
     seen, uniq = set(), []
@@ -1484,7 +1488,11 @@ def run():
                     continue
                 fresh.append(it)
                 kept_here += 1
-            health(src["name"], src["kind"], True, kept_here, src.pop("_diag", ""), ms=ms, url=url)
+            diag = src.pop("_diag", "")
+            if n >= 20 and kept_here < 0.3 * n:  # a source that suddenly returns far fewer listings has probably half-failed
+                carry_keys.add(src["key"])
+                diag = "; ".join(x for x in (diag, f"returned far fewer listings than last run ({kept_here} against {n}), so last run's are kept too") if x)
+            health(src["name"], src["kind"], True, kept_here, diag, ms=ms, url=url)
     finally:
         STOP.set()                               # anything still fetching stops at its next request
         pool.shutdown(wait=False, cancel_futures=True)

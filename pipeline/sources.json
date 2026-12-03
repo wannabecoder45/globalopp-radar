@@ -2138,7 +2138,8 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "part_time_hint": true
+   "details": true,
+   "detail_limit": 15
   },
   {
    "name": "jobs.ac.uk jobs: part time researcher",
@@ -2149,7 +2150,8 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "part_time_hint": true
+   "details": true,
+   "detail_limit": 15
   },
   {
    "name": "jobs.ac.uk jobs: part time communications",
@@ -2160,7 +2162,8 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "part_time_hint": true
+   "details": true,
+   "detail_limit": 15
   },
   {
    "name": "jobs.ac.uk jobs: part time administrator",
@@ -2171,7 +2174,8 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "part_time_hint": true
+   "details": true,
+   "detail_limit": 15
   },
   {
    "name": "jobs.ac.uk jobs: part time project officer",
@@ -2182,7 +2186,8 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "part_time_hint": true
+   "details": true,
+   "detail_limit": 15
   },
   {
    "name": "jobs.ac.uk jobs: student ambassador",
@@ -2193,7 +2198,8 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "part_time_hint": true
+   "details": true,
+   "detail_limit": 15
   },
   {
    "name": "jobs.ac.uk jobs: casual research assistant",
@@ -2204,7 +2210,8 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "part_time_hint": true
+   "details": true,
+   "detail_limit": 15
   },
   {
    "name": "jobs.ac.uk jobs: visa sponsorship",
@@ -2265,7 +2272,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": false,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): researcher",
@@ -2276,7 +2285,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): journalist",
@@ -2287,7 +2298,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): reporter",
@@ -2298,7 +2311,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): editor",
@@ -2309,7 +2324,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): content writer",
@@ -2320,7 +2337,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): social media",
@@ -2331,7 +2350,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): communications officer",
@@ -2342,7 +2363,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): data analyst",
@@ -2353,7 +2376,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): translator",
@@ -2364,7 +2389,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): Bengali",
@@ -2375,7 +2402,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): part time research",
@@ -2386,7 +2415,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): part time content",
@@ -2397,7 +2428,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): part time social media",
@@ -2408,7 +2441,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): part time communications",
@@ -2419,7 +2454,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): part time administrator",
@@ -2430,7 +2467,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): student",
@@ -2441,7 +2480,9 @@
    "every_hours": 3,
    "hour_offset": 1,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): visa sponsorship",
@@ -2452,7 +2493,9 @@
    "every_hours": 3,
    "hour_offset": 2,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Find a job (GOV.UK): skilled worker visa",
@@ -2463,7 +2506,9 @@
    "every_hours": 3,
    "hour_offset": 0,
    "may_be_empty": true,
-   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time."
+   "_note": "The government's free job board (DWP Find a job). Cards say Part time or Full time.",
+   "enabled": false,
+   "off_reason": "the site refuses automated reading (HTTP 503 every time)"
   },
   {
    "name": "Cardiff University Jobshop (student part-time work)",
@@ -2476,7 +2521,9 @@
    "details": true,
    "detail_limit": 40,
    "every_hours": 2,
-   "_note": "Cardiff Students' Union and University Jobshop: casual and part-time work for Cardiff students."
+   "_note": "Cardiff Students' Union and University Jobshop: casual and part-time work for Cardiff students.",
+   "enabled": false,
+   "off_reason": "its robots.txt asks automated readers to stay away; check it yourself at cardiffuniversityweb.eploy.net"
   }
  ],
  "apis": [
@@ -2523,7 +2570,7 @@
   {
    "name": "Reed (UK)",
    "type": "reed",
-   "every_hours": 6,
+   "every_hours": 12,
    "terms": [
     "journalist",
     "trainee journalist",
@@ -2612,10 +2659,11 @@
     "digital content"
    ],
    "max_items": 500,
-   "_note": "Free key. 85 searches (two pages when the first is full) every 6 hours; only listings that fit your profile are kept.",
-   "detail_limit": 150,
-   "hour_offset": 1,
-   "pages": 2
+   "_note": "Free key. 85 searches (two pages when the first is full) every 6 hours; only listings that fit your profile are kept. Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
+   "detail_limit": 60,
+   "hour_offset": 0,
+   "pages": 1,
+   "strict_schedule": true
   },
   {
    "name": "Reed (UK part-time)",
@@ -2657,11 +2705,12 @@
    },
    "part_time_hint": true,
    "pages": 1,
-   "detail_limit": 80,
+   "detail_limit": 40,
    "max_items": 400,
-   "every_hours": 3,
-   "hour_offset": 2,
-   "_note": "Reed's own part-time filter: work you can take now within the Student visa's 20 hours a week. Same free key as Reed (UK)."
+   "every_hours": 6,
+   "hour_offset": 0,
+   "_note": "Reed's own part-time filter: work you can take now within the Student visa's 20 hours a week. Same free key as Reed (UK). Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
+   "strict_schedule": true
   },
   {
    "name": "Reed (UK visa sponsorship)",
@@ -2686,12 +2735,13 @@
     "skilled worker research",
     "skilled worker communications"
    ],
-   "pages": 2,
-   "detail_limit": 100,
+   "pages": 1,
+   "detail_limit": 50,
    "max_items": 400,
-   "every_hours": 3,
-   "hour_offset": 1,
-   "_note": "Adverts that mention visa sponsorship or the Skilled Worker visa; the advert text is then checked line by line."
+   "every_hours": 6,
+   "hour_offset": 3,
+   "_note": "Adverts that mention visa sponsorship or the Skilled Worker visa; the advert text is then checked line by line. Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
+   "strict_schedule": true
   },
   {
    "name": "Arbeitnow UK (visa-sponsored jobs)",

@@ -980,3 +980,41 @@ def test_part_time_hints_and_reed_filters(pipeline, monkeypatch):
     it = items[0]
     keep, why = pipeline.normalise(it, src, {})
     assert "Listed as part-time by Reed" in it["text"] and it["hours"]["status"] == "check" and keep, why
+
+
+def test_half_failed_sources_never_wipe_out_listings(pipeline, monkeypatch):
+    def board(n):
+        def fetch(src):
+            return src["url"], [pipeline.new_item(src, f"Parliamentary Researcher {k}", f"https://www.w4mpjobs.org/JobDetails.aspx?jobid={9000 + k}",
+                                                   org=f"Office of MP {k}", text="Research for an MP in Westminster.", location="London")
+                                for k in range(n)]
+        return fetch
+    monkeypatch.setitem(pipeline.FETCHERS, "w4mp", board(25))
+    assert pipeline.run() == 0
+    first, _, _ = outputs(pipeline)
+    had = len([i for i in first["items"] if i["title"].startswith("Parliamentary Researcher ")])
+    assert had >= 20
+    monkeypatch.setitem(pipeline.FETCHERS, "w4mp", board(2))     # the board answers, but with almost nothing
+    assert pipeline.run() == 0
+    second, stats, _ = outputs(pipeline)
+    assert len([i for i in second["items"] if i["title"].startswith("Parliamentary Researcher ")]) == had
+    h = [s for s in stats["sources"] if s["type"] == "w4mp"][-1]               # this run's entry
+    assert "far fewer listings" in h["error"]
+
+
+def test_reed_reports_a_mostly_refused_run(pipeline, monkeypatch):
+    calls = {"n": 0}
+    def fake(url, timeout=None, params=None, **kw):
+        calls["n"] += 1
+        if calls["n"] > 1:                         # everything after the first search is refused
+            return pipeline.make_fake({"www.reed.co.uk/api/1.0/search": "<html>rate limit</html>"})("https://x.invalid/none")
+        rows = [{"jobId": 1, "jobTitle": "Reporter", "employerName": "Acme", "locationName": "London",
+                 "jobUrl": "https://www.reed.co.uk/jobs/reporter/1", "date": "01/12/2026"}]
+        return pipeline.make_fake({"www.reed.co.uk/api/1.0/search": json.dumps({"results": rows})})(url)
+    monkeypatch.setenv("REED_API_KEY", "k")
+    monkeypatch.setattr(pipeline.S, "get", fake)
+    try:
+        pipeline.fetch_reed({"name": "Reed", "key": "api-reed-x", "terms": ["a", "b", "c"], "detail_limit": 0})
+        assert False, "a mostly refused run must be reported, so last run's listings are kept"
+    except RuntimeError as e:
+        assert "refused" in str(e)
