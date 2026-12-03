@@ -171,7 +171,7 @@ function renderPills() {
   const tabbed = F.wfh || F.pt || F.spons;
   const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : k === "sponsored" ? F.spons : k === "part-time" ? F.pt : F.cat === k && !tabbed);
   const dot = (k) => (CAT[k] ? `<i class="dot" style="background:${CAT[k].color}"></i>` : "");
-  $("#pills").innerHTML = pills.filter(([k, , x]) => x || k === "all" || on(k)).map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
+  $("#pills").innerHTML = pills.filter(([k, , x]) => x || on(k) || !["remote-intern", "sponsored", "part-time"].includes(k)).map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
 }
 
 function renderWho() {
