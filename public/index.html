@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=focus2">
+<link rel="stylesheet" href="assets/styles.css?v=focus3">
 <script>
   // apply the saved or system theme before first paint
   try{const t=localStorage.getItem("gor.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
@@ -73,10 +73,10 @@
       </aside>
       <div class="feed">
         <div class="feed-head">
+          <div class="focusbar" id="focusTopics" role="group" aria-label="Focus"></div>
           <div class="pills" id="pills" role="tablist" aria-label="Category"></div>
-          <div class="who" id="who" role="radiogroup" aria-label="Who can apply"></div>
-          <div class="focus-tools">
-            <fieldset class="focus-subject"><legend>Subject</legend><div class="who focus-choices" id="focusTopics"></div></fieldset>
+          <div class="feed-sub">
+            <div class="who" id="who" role="radiogroup" aria-label="Who can apply"></div>
             <label class="focus-evidence"><span>Eligibility evidence</span><select class="select" id="evidence"></select></label>
           </div>
           <div class="searchrow">
@@ -165,6 +165,6 @@
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="assets/js/main.js?v=focus2"></script>
+<script type="module" src="assets/js/main.js?v=focus3"></script>
 </body>
 </html>

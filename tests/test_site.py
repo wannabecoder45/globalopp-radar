@@ -202,6 +202,9 @@ def test_phone_layout(site):
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.goto(site)
         pg.wait_for_selector(".row")
+        brand = pg.locator(".row.brand").first          # the header's logo rule used to hide everything but the title on these cards
+        assert brand.locator(".org").is_visible() and brand.locator(".b.brand").is_visible() and brand.locator(".b.cat").is_visible()
+        assert pg.locator("#focusTopics .fb.key").first.is_visible()
         for v in ("radar", "approach", "tracker"):
             pg.evaluate(f"location.hash='{v}'")
             pg.wait_for_timeout(150)
@@ -217,8 +220,13 @@ def test_phone_layout(site):
 
 def test_best_match_sort_and_strong_filter(page):
     assert page.input_value("#sort") == "best"
-    fits = [int(x.split()[-1]) for x in page.locator(".row .fitn").all_text_contents()]
-    assert len(fits) == N and fits == sorted(fits, reverse=True)
+    ranks = [int(r) for r in rows(page).evaluate_all("els => els.map((e) => e.dataset.rank)")]
+    assert len(ranks) == N and ranks == sorted(ranks, reverse=True)
+    order = rows(page).locator("h3").all_inner_texts()
+    # UK roles in data journalism, OSINT and data analysis lead; roles abroad that say nothing about sponsorship sink
+    assert all(rows(page).nth(i).locator(".topic-tag").count() for i in range(6))
+    assert order.index("Graduate Data Journalist") < order.index("Investigative Reporter (English)") < order.index("Policy Analyst, Elections")
+    assert order.index("Graduate Data Analyst") < order.index("Data Analyst, Payments Insights") < order.index("Senior UX Designer")
     page.check("#fStrong")
     strong = [int(x.split()[-1]) for x in page.locator(".row .fitn").all_text_contents()]
     assert strong and all(f >= 60 for f in strong) and len(strong) < N
@@ -422,4 +430,19 @@ def test_big_brands_tab_and_highlight(page):
     assert rows(page).count() == len(brands)
     assert page.locator(".row.brand").count() == len(brands) and "Big name" in page.inner_text(".row.brand >> nth=0")
     page.click('[data-cat="all"]')
+    assert rows(page).count() == N
+
+
+def test_focus_bar_for_data_journalism_osint_and_data_analyst(page):
+    bar = page.inner_text("#focusTopics")
+    for label in ("Everything", "Data journalism", "OSINT & investigations", "Data analyst"):
+        assert label in bar
+    assert page.locator("#focusTopics .fb.key").count() == 3 and "in the UK" in bar
+    page.click('[data-topic="data-analyst"]')
+    assert "topic=data-analyst" in page.url
+    assert rows(page).locator("h3").all_inner_texts() == ["Graduate Data Analyst", "Data Analyst, Payments Insights"]   # the UK role first
+    assert all("Data analyst" in t for t in texts(page))
+    page.click('[data-topic="osint"]')
+    assert row(page, "Snr Journalist Team Manager, BBC Verify").count() == 1 and "OSINT & investigations" in texts(page)[0]
+    page.click('[data-topic="any"]')
     assert rows(page).count() == N

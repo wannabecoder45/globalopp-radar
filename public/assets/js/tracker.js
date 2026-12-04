@@ -1,7 +1,7 @@
 // My Tracker: a four-stage board kept in localStorage, with notes and CSV export.
-import { $, esc, flag, csv, download, toast, on, fmtDate, badgeLabel } from "./util.js?v=focus2";
-import { tracker, STAGES, state } from "./store.js?v=focus2";
-import { openDrawer } from "./drawer.js?v=focus2";
+import { $, esc, flag, csv, download, toast, on, fmtDate, badgeLabel } from "./util.js?v=focus3";
+import { tracker, STAGES, state } from "./store.js?v=focus3";
+import { openDrawer } from "./drawer.js?v=focus3";
 
 export function initTracker() {
   const board = $("#board");

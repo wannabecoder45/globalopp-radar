@@ -1,6 +1,6 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
-import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=focus2";
+import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=focus3";
 
 const DEFAULTS = { cat: "all", topic: "any", evidence: "any", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
@@ -12,12 +12,15 @@ const LISTS = ["loc", "roles", "visa", "hours"];
 //  Part-time UK work (20 hours a week or less) counts too: the Student visa allows it now.
 const isWork = (it) => (it.category === "job" || it.category === "internship") && !it.fellowship;
 export const TOPICS = {
-  any: "All subjects",
+  any: "Everything",
   "data-journalism": "Data journalism",
-  osint: "OSINT & verification",
+  osint: "OSINT & investigations",
+  "data-analyst": "Data analyst",
   "media-phd": "Media, AI & society PhDs",
   "journalism-funding": "Reporting fellowships & grants",
 };
+// the subjects the radar is built around: listings tagged with one of them rank first
+export const FOCUS_TOPICS = ["data-journalism", "osint", "data-analyst"];
 export const EVIDENCE = {
   any: { label: "All eligibility signals", test: () => true },
   offered: { label: "Advert offers sponsorship", test: (it) => isWork(it) && it.sponsorship?.status === "offered" },
@@ -173,8 +176,26 @@ export function matches(it, skip = "", now = Date.now(), f = F) {
   return true;
 }
 
+// "Best match": the profile match, then what matters most for this search: data journalism, OSINT and data-analyst roles,
+// work in the UK (or remote from it), adverts that offer sponsorship or employers on the sponsor register, and fresh listings.
+// Roles abroad that say nothing about sponsorship sink to the bottom instead of leading the list.
+export function rank(it, now = Date.now()) {
+  let r = it.fit ?? 0;
+  if ((it.topics || []).some((t) => FOCUS_TOPICS.includes(t))) r += 18;
+  const offered = it.sponsorship?.status === "offered";
+  if (it.country === "GB") r += 12;
+  else if (remoteOk(it)) r += 6;
+  else if (!offered) r -= 25;
+  if (offered) r += 6;
+  if (it.on_register) r += 4;
+  if (it.category === "internship") r += 4;
+  if (it.targeted_lead) r -= 8;
+  const age = (now - when(it)) / 864e5;
+  r += age <= 3 ? 6 : age <= 7 ? 3 : age > 21 ? -6 : 0;
+  return Math.round(r);
+}
 const SORT_FNS = {
-  best: (a, b) => (b.fit ?? -1) - (a.fit ?? -1) || (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || when(b) - when(a),
+  best: (a, b) => b._rank - a._rank || (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || when(b) - when(a),
   new: (a, b) => when(b) - when(a),
   closing: (a, b) => (a.deadline || "9999") .localeCompare(b.deadline || "9999") || (b.fit ?? -1) - (a.fit ?? -1),
   conf: (a, b) => (BADGE_ORDER[a.badge] ?? 9) - (BADGE_ORDER[b.badge] ?? 9) || (b.fit ?? -1) - (a.fit ?? -1),
@@ -183,7 +204,9 @@ const SORT_FNS = {
 };
 export function apply(items) {
   const now = Date.now();
-  return items.filter((it) => matches(it, "", now)).sort(SORT_FNS[F.sort] || SORT_FNS.best);
+  const out = items.filter((it) => matches(it, "", now));
+  for (const it of out) it._rank = rank(it, now);
+  return out.sort(SORT_FNS[F.sort] || SORT_FNS.best);
 }
 export const count = (items, f) => { const now = Date.now(); let n = 0; for (const it of items) if (matches(it, "", now, f)) n++; return n; };
 

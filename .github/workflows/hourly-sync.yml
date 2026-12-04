@@ -9,6 +9,10 @@ on:
         description: "Run like an hourly update (each source keeps its own every_hours)"
         required: false
         default: "false"
+      force:
+        description: "Source types or keys to run now whatever their schedule, comma-separated (e.g. jsearch,reed)"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths:
@@ -63,6 +67,7 @@ jobs:
           # Manual runs and code pushes fetch every source, including the ones that normally run every few hours.
           GOR_RUN_ALL: ${{ (github.event_name == 'schedule' || inputs.scheduled == 'true') && '0' || '1' }}
           GOR_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          GOR_FORCE: ${{ inputs.force }}
         run: python pipeline/fetch_opportunities.py
 
       - name: Commit data

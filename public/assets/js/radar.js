@@ -1,9 +1,9 @@
 // Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
-import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=focus2";
-import { state, tracker } from "./store.js?v=focus2";
-import { F, WHO, TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
-  facetCounts, activeCount, activeChips, suggestions } from "./filters.js?v=focus2";
-import { openDrawer } from "./drawer.js?v=focus2";
+import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=focus3";
+import { state, tracker } from "./store.js?v=focus3";
+import { F, WHO, TOPICS, FOCUS_TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
+  facetCounts, activeCount, activeChips, suggestions } from "./filters.js?v=focus3";
+import { openDrawer } from "./drawer.js?v=focus3";
 
 const PAGE = 60;
 let rows = [], shown = 0, sel = -1, lastSeenCutoff = 0;
@@ -149,15 +149,16 @@ function rowHTML(it) {
   const isNew = lastSeenCutoff && Date.parse(it.first_seen_at) > lastSeenCutoff;
   const saved = tracker.has(it.id);
   const time = it.posted_at || it.first_seen_at;
-  const tags = (it.topics || []).filter((key) => key === "data-journalism" || key === "osint");
+  const tags = (it.topics || []).filter((key) => FOCUS_TOPICS.includes(key));
+  const viaGoogle = /^Google Jobs/.test(it.team || "");
   const place = `${it.country ? flag(it.country) + " " : it.remote ? "🌐 " : ""}${esc(it.location || it.country || (it.remote ? "Remote" : "Location not stated"))}${it.remote && !/remote/i.test(it.location || "") ? " · Remote" : ""}`;
-  return `<article class="row${it.brand ? " brand" : ""}" role="listitem" data-id="${esc(it.id)}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
+  return `<article class="row${it.brand ? " brand" : ""}" role="listitem" data-id="${esc(it.id)}" data-rank="${it._rank ?? ""}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
     <div class="av av-${esc(it.category)}" aria-hidden="true">${esc(initials(it.org))}</div>
     <div class="main"><h3>${esc(it.title)}</h3>
       <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}${tags.map((key) => `<span class="topic-tag">${esc(TOPICS[key])}</span>`).join("")}</div></div>
     <div class="right">
       <div class="badges">${it.brand ? '<span class="b brand" title="A big name in news, media, tech or international work">★ Big name</span>' : ""}${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
-      <div class="sub">${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
+      <div class="sub">${viaGoogle ? '<span class="vchip muted" title="Only advertised on sign-up job boards, so the link opens it on Google Jobs">Via Google Jobs</span>' : ""}${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
 }
@@ -197,12 +198,27 @@ function renderWho() {
     `<button role="radio" aria-checked="${F.who === k}" data-who="${k}" title="${esc(tip[k])}">${esc(w.label)} <small>${n(c[k])}</small></button>`).join("");
 }
 
+// The focus bar: one big button per subject, with how many listings match and how many of those are in the UK.
+// Data journalism, OSINT & investigations and Data analyst are the subjects the radar is built around, so they stand out.
+const FOCUS_HINT = {
+  any: "Every listing, best matches first",
+  "data-journalism": "Data, visual and graphics desks",
+  osint: "OSINT, verification, due diligence",
+  "data-analyst": "Data, BI and insight roles",
+  "media-phd": "Funded PhDs on media and AI",
+  "journalism-funding": "Fellowships and reporting grants",
+};
 function renderFocus() {
   const counts = facetCounts(state.items, "topic", (it) => it.topics || []);
   const total = count(state.items, { ...F, topic: "any" });
+  const ukCounts = facetCounts(state.items.filter((it) => it.country === "GB" || (it.remote && !it.country)), "topic", (it) => it.topics || []);
+  const ukTotal = count(state.items.filter((it) => it.country === "GB" || (it.remote && !it.country)), { ...F, topic: "any" });
   $("#focusTopics").innerHTML = Object.entries(TOPICS).map(([key, label]) => {
     const matches = key === "any" ? total : counts[key] || 0;
-    return `<button type="button" data-topic="${key}" aria-pressed="${F.topic === key}">${esc(label)} <small>${n(matches)}</small></button>`;
+    const uk = key === "any" ? ukTotal : ukCounts[key] || 0;
+    const key3 = FOCUS_TOPICS.includes(key) ? " key" : "";
+    return `<button type="button" class="fb${key3}" data-topic="${key}" aria-pressed="${F.topic === key}" title="${esc(FOCUS_HINT[key] || label)}">
+      <span class="fb-l">${esc(label)}</span><span class="fb-n"><b>${n(matches)}</b>${uk ? ` · ${n(uk)} in the UK` : ""}</span></button>`;
   }).join("");
   const evidence = $("#evidence");
   evidence.replaceChildren(...Object.entries(EVIDENCE).map(([key, entry]) => {

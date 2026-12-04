@@ -515,22 +515,50 @@ TRUSTED = re.compile(r"linkedin\.com|indeed\.|glassdoor\.|reed\.co\.uk|totaljobs
                      r"pinpointhq\.|careers\.|jobs\.", re.I)
 
 
-def jsearch_link(j):
-    """The best link for a Google for Jobs result: the employer's own page, then a trusted board, never a walled aggregator."""
+def google_jobs_link(j):
+    """A Google Jobs search for this one listing (title, employer, place). Google shows the advert with every way to apply,
+    including the employer's own page when it has one."""
+    where = j.get("job_city") or j.get("job_location") or ""
+    q = " ".join(x for x in (j.get("job_title"), j.get("employer_name"), where) if x)
+    return f"https://www.google.com/search?{urlencode({'q': q, 'ibp': 'htl;jobs'})}" if q else ""
+
+
+def jsearch_pick(j):
+    """The best link for a Google for Jobs result and how good it is: 0 the employer's own page, 1 a trusted board,
+    2 another open site, 3 Google Jobs itself (when the only copies sit on sign-up-walled aggregators such as JobLeads,
+    Jobrapido or BeBee: many newsroom jobs reach Google only that way, so they open on Google Jobs instead of being lost)."""
     opts = [o for o in (j.get("apply_options") or []) if isinstance(o, dict) and o.get("apply_link")]
     main = j.get("job_apply_link") or ""
     if main and j.get("job_apply_is_direct") and not WALLED.search(main):
-        return main
+        return main, 0
     for o in opts:
         if o.get("is_direct") and not WALLED.search(o["apply_link"]):
-            return o["apply_link"]
+            return o["apply_link"], 0
     for link in [main] + [o["apply_link"] for o in opts]:
         if link and TRUSTED.search(link) and not WALLED.search(link):
-            return link
+            return link, 1
     for link in [main] + [o["apply_link"] for o in opts]:
         if link and not WALLED.search(link):
-            return link
-    return ""
+            return link, 2
+    return google_jobs_link(j), 3
+
+
+def jsearch_link(j):
+    return jsearch_pick(j)[0]
+
+
+_WORD_RX = re.compile(r"[a-z]{4,}")
+_TITLE_FLUFF = {"with", "your", "build", "drive", "join", "role", "roles", "team", "london", "remote", "hybrid", "full", "time"}
+
+
+def _same_job(a, b):
+    """Aggregators copy one advert several times under reworded titles ("Data Visualisation Journalist", "Data Viz
+    Journalist: Build Interactive Stories"). Same employer and mostly the same advert text, or nearly the same title words."""
+    if a["emp"] != b["emp"] or not a["emp"]:
+        return False
+    if a["words"] and b["words"] and len(a["words"] & b["words"]) / len(a["words"] | b["words"]) >= 0.45:
+        return True
+    return bool(a["tw"] and b["tw"]) and len(a["tw"] & b["tw"]) / len(a["tw"] | b["tw"]) >= 0.6
 
 
 def fetch_jsearch(src):
@@ -541,6 +569,7 @@ def fetch_jsearch(src):
     host = "jsearch.p.rapidapi.com"
     per = {"year": "a year", "month": "a month", "week": "a week", "day": "a day", "hour": "an hour"}
     out, errors, first_error = [], 0, ""
+    kept_meta, via_google, merged = [], 0, 0      # one entry per kept listing, for merging aggregator copies
     # several sets of searches, one set a day in turn: more coverage for the same monthly quota
     if src.get("query_sets"):
         queries = src["query_sets"][NOW.toordinal() % len(src["query_sets"])]
@@ -576,17 +605,43 @@ def fetch_jsearch(src):
             loc = j.get("job_location") or ", ".join(x for x in (j.get("job_city"), j.get("job_state"), j.get("job_country")) if x)
             if j.get("job_is_remote"):
                 loc += " (Remote)"
-            link = jsearch_link(j)
+            link, quality = jsearch_pick(j)
             if not link:
-                continue          # only reachable through a registration-walled aggregator
+                continue
+            meta = {"emp": re.sub(r"[^a-z]", "", (j.get("employer_name") or "").lower()), "quality": quality,
+                    "words": set(_WORD_RX.findall((j.get("job_description") or "").lower())[:150]),
+                    "tw": set(_WORD_RX.findall((j.get("job_title") or "").lower())) - _TITLE_FLUFF,
+                    "title_len": len(j.get("job_title") or "")}
+            twin = next((k for k, m in enumerate(kept_meta) if _same_job(m, meta)), None)
+            if twin is not None:
+                merged += 1
+                old = kept_meta[twin]
+                if (quality, meta["title_len"]) >= (old["quality"], old["title_len"]):
+                    continue      # the copy already kept has as good a link and a plainer title
             pt = q.get("types") == "PARTTIME" or (j.get("job_employment_type") or "").upper() == "PARTTIME"
-            out.append(new_item(src, j.get("job_title"), link, org=j.get("employer_name", ""),
-                                location=loc, text=j.get("job_description", ""), posted=j.get("job_posted_at_datetime_utc") or j.get("job_posted_at_timestamp"),
-                                salary=sal, team=j.get("job_publisher", ""), default_country=cc))
+            team = j.get("job_publisher", "")
+            if quality == 3:
+                team = f"Google Jobs (listed via {team})" if team else "Google Jobs"
+            item = new_item(src, j.get("job_title"), link, org=j.get("employer_name", ""),
+                            location=loc, text=j.get("job_description", ""), posted=j.get("job_posted_at_datetime_utc") or j.get("job_posted_at_timestamp"),
+                            salary=sal, team=team, default_country=cc)
             if pt:
-                out[-1]["part_time_hint"] = True
+                item["part_time_hint"] = True
+            if twin is not None:
+                out[twin], kept_meta[twin] = item, meta
+            else:
+                out.append(item)
+                kept_meta.append(meta)
     if errors == len(queries):
         raise RuntimeError(f"every JSearch request failed ({first_error})")
+    via_google = sum(1 for m in kept_meta if m["quality"] == 3)
+    notes = []
+    if via_google:
+        notes.append(f"{via_google} only listed on sign-up-walled aggregators: they open on Google Jobs")
+    if merged:
+        notes.append(f"{merged} duplicate copies merged")
+    if notes:
+        src["_diag"] = "; ".join(notes)
     return f"https://{host}/search", out
 
 
@@ -2001,9 +2056,14 @@ def run():
 
     # 1. decide what runs this hour, then fetch those sources in parallel (slow career sites start first)
     plan = {}
+    # GOR_FORCE: source types or keys to run now whatever their schedule (a manual run's "force" input), e.g. "jsearch,reed"
+    forced = {x.strip().lower() for x in os.getenv("GOR_FORCE", "").split(",") if x.strip()}
     for src in sources:
         if src.get("enabled") is False:
             plan[src["key"]] = "off"
+            continue
+        if forced and ({src["kind"].lower(), src["key"].lower()} & forced):
+            plan[src["key"]] = "run"
             continue
         never_ran = not any(p.get("source_key") == src["key"] for p in previous.values())
         ran_before = bool(last_ran.get(src["name"]))

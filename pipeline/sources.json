@@ -3548,14 +3548,30 @@
     "media monitoring",
     "media analyst",
     "editorial",
-    "digital content"
+    "digital content",
+    "intelligence analyst",
+    "open source intelligence",
+    "due diligence analyst",
+    "investigations analyst",
+    "investigative researcher",
+    "digital investigator",
+    "investigative journalist",
+    "visual journalist",
+    "graphics journalist",
+    "data visualisation journalist",
+    "business intelligence analyst",
+    "analyst internship",
+    "investigations researcher",
+    "threat intelligence analyst",
+    "data journalism"
    ],
    "max_items": 900,
    "_note": "Free key. 85 searches (two pages when the first is full) every 6 hours; only listings that fit your profile are kept. Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
    "detail_limit": 150,
    "hour_offset": 0,
    "pages": 3,
-   "strict_schedule": true
+   "strict_schedule": true,
+   "focus_source": true
   },
   {
    "name": "Reed (UK part-time)",
@@ -3631,7 +3647,12 @@
     "data reporter sponsorship",
     "digital investigations visa sponsorship",
     "newsroom developer sponsorship",
-    "graphics journalist sponsorship"
+    "graphics journalist sponsorship",
+    "intelligence analyst visa sponsorship",
+    "due diligence visa sponsorship",
+    "investigations analyst sponsorship",
+    "business intelligence analyst visa sponsorship",
+    "graduate data analyst sponsorship"
    ],
    "pages": 1,
    "detail_limit": 80,
@@ -3639,7 +3660,8 @@
    "every_hours": 6,
    "hour_offset": 3,
    "_note": "Adverts that mention visa sponsorship or the Skilled Worker visa; the advert text is then checked line by line. Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
-   "strict_schedule": true
+   "strict_schedule": true,
+   "focus_source": true
   },
   {
    "name": "Arbeitnow UK (visa-sponsored jobs)",
@@ -3662,9 +3684,16 @@
     "data analyst visa sponsorship",
     "research analyst",
     "policy analyst",
-    "graduate data"
+    "graduate data",
+    "OSINT analyst",
+    "data visualisation journalist",
+    "investigations analyst",
+    "data analyst",
+    "journalism internship",
+    "intelligence analyst"
    ],
-   "_note": "Free key on request at jooble.org/api/about. Usage limits aren't published, so it runs once a day."
+   "_note": "Free key on request at jooble.org/api/about. Usage limits aren't published, so it runs once a day.",
+   "focus_source": true
   },
   {
    "name": "Jooble (Netherlands)",
@@ -3701,104 +3730,83 @@
      "pages": 2
     }
    ],
-   "_note": "Google for Jobs through JSearch: this is how listings that are also on LinkedIn, Indeed and newsroom career sites (The Guardian, The Times, Sky News, ITN) reach the radar. Free plan about 200 requests a month: one set of three searches a day in turn, a few result pages each.",
+   "_note": "Google for Jobs through JSearch: how listings that are also on Indeed, LinkedIn and newsroom career sites (News UK, The Guardian, the FT, Sky News) reach the radar. Listings Google only knows through sign-up-walled aggregators (JobLeads, Jobrapido, BeBee) open on Google Jobs instead of being dropped. Free plan: 200 requests a month; one set of two searches a day in turn, 10 result pages each (charged as 2 requests), so about 120 a month.",
    "strict_schedule": true,
    "date_posted": "week",
    "query_sets": [
     [
      {
-      "q": "journalist, reporter or editor jobs in London",
-      "pages": 3
+      "q": "data journalist jobs in United Kingdom",
+      "pages": 10
      },
      {
-      "q": "news producer, correspondent or sub-editor jobs in United Kingdom",
-      "pages": 3
-     },
-     {
-      "q": "journalism internship United Kingdom",
-      "types": "INTERN",
-      "pages": 2
+      "q": "OSINT analyst jobs in United Kingdom",
+      "pages": 10
      }
     ],
     [
      {
-      "q": "data journalist, researcher or fact checker jobs United Kingdom",
-      "pages": 3
+      "q": "data visualisation journalist jobs in United Kingdom",
+      "pages": 10
      },
      {
-      "q": "communications, content or policy officer visa sponsorship United Kingdom",
-      "pages": 3
-     },
-     {
-      "q": "part time research, content, social media or communications job United Kingdom",
-      "types": "PARTTIME",
-      "pages": 2
+      "q": "due diligence investigations analyst jobs in London",
+      "pages": 10
      }
     ],
     [
      {
-      "q": "English-speaking journalist or editor jobs Europe visa sponsorship",
-      "country": "de",
-      "pages": 3
+      "q": "data analyst visa sponsorship jobs in United Kingdom",
+      "pages": 10
      },
      {
-      "q": "journalist or communications jobs in Brussels",
-      "country": "be",
-      "pages": 3
-     },
-     {
-      "q": "journalism fellowship",
-      "pages": 2
+      "q": "journalism internship in United Kingdom",
+      "pages": 10
      }
     ],
     [
      {
-      "q": "Guardian News & Media jobs London",
-      "pages": 2
+      "q": "investigative journalist jobs in United Kingdom",
+      "pages": 10
      },
      {
-      "q": "Telegraph Media Group jobs London",
-      "pages": 1
-     },
-     {
-      "q": "Sky News or ITN jobs",
-      "pages": 2
+      "q": "intelligence analyst jobs in London",
+      "pages": 10
      }
     ],
     [
      {
-      "q": "data journalist or graphics reporter visa sponsorship UK",
-      "pages": 1
+      "q": "graduate data analyst jobs in United Kingdom",
+      "pages": 10
      },
      {
-      "q": "open source investigator or OSINT visa sponsorship UK",
-      "pages": 1
-     },
-     {
-      "q": "data journalist or visual investigations H-1B",
-      "country": "us",
-      "pages": 1
+      "q": "research internship in London",
+      "pages": 10
      }
     ],
     [
      {
-      "q": "disinformation or information integrity investigator Europe",
-      "country": "nl",
-      "pages": 1
+      "q": "data reporter jobs in United Kingdom",
+      "pages": 10
      },
      {
-      "q": "data journalist or newsroom developer visa sponsorship Germany",
-      "country": "de",
-      "pages": 1
+      "q": "journalist visa sponsorship jobs in United Kingdom",
+      "pages": 10
+     }
+    ],
+    [
+     {
+      "q": "open source investigator jobs in United Kingdom",
+      "pages": 10
      },
      {
-      "q": "part time data journalism or open source investigator UK",
-      "types": "PARTTIME",
-      "pages": 1
+      "q": "fact checker jobs in United Kingdom",
+      "pages": 10
      }
     ]
    ],
-   "hour_offset": 12
+   "hour_offset": 12,
+   "focus_source": true
   },
   {
    "name": "Himalayas (remote jobs open to the UK)",

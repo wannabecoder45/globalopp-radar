@@ -7,7 +7,8 @@ import classifier
 
 TOPICS = {
     "data-journalism": "Data journalism",
-    "osint": "OSINT & verification",
+    "osint": "OSINT & investigations",
+    "data-analyst": "Data analyst",
     "media-phd": "Media, AI & society PhDs",
     "journalism-funding": "Reporting fellowships & grants",
 }
@@ -60,7 +61,20 @@ DATA_DUTY = re.compile(
     r"statistical analysis|news graphics|interactives|public records and data|data[- ]led stories|"
     r"arguments based on data and research)\b", re.I,
 )
-INVESTIGATION_TITLE = re.compile(r"\b(?:integrity investigator|investigative researcher|threat intelligence analyst)\b", re.I)
+INVESTIGATION_TITLE = re.compile(
+    r"\b(?:integrity investigator|investigative researcher|threat intelligence analyst|(?<!business )intelligence analyst|"
+    r"due diligence (?:analyst|researcher|investigator)|investigations? (?:analyst|researcher)|digital investigator|"
+    r"open[- ]source investigator|intelligence researcher|geopolitical analyst|political risk analyst)\b", re.I)
+# In a reporter's duties, "fact-checking" usually means checking their own copy ("rigorous fact-checking to ensure accuracy"),
+# which nearly every newsroom asks for. Only fact-checking aimed at other people's claims or material counts as verification work.
+ROUTINE_FACT_CHECK = re.compile(
+    r"\bfact[- ]?check\w*(?![^.;]{0,60}\b(?:claims?|viral|online|social media|(?:mis|dis)information|rumou?rs?|images?|videos?|"
+    r"footage|statements?|politicians?|hoax\w*)\b)", re.I)
+# Data analyst roles: the analyst jobs that use the same skills as data journalism (not finance, credit or sales analysts).
+DATA_ANALYST = re.compile(
+    r"\b(?:(?:data|insights?|business intelligence|BI|analytics|reporting|statistical|audience|digital|research data|"
+    r"performance|people data|product data)\s+analysts?|analysts?,? (?:data|insights?|analytics)|"
+    r"(?:data|analytics|data science) (?:intern(?:ship)?s?|graduates?|apprentice(?:ship)?s?|placements?))\b", re.I)
 PR_ROLE = re.compile(
     r"\b(?:public relations|press officer|marketing|seo|communications officer|"
     r"brand strategist|social media manager|media relations|corporate communications)\b", re.I,
@@ -137,8 +151,11 @@ def topics(item, text):
     duties = "\n".join(part for part in sentences(text[:7200]) if DUTY.search(part) and not OPTIONAL.search(part))
     if DATA.search(title) or (REPORTING_ROLE.search(title) and (DATA.search(duties) or DATA_DUTY.search(duties))):
         tags.append("data-journalism")
-    if OSINT.search(title) or (INVESTIGATION_ROLE.search(title) and OSINT.search(duties)):
+    osint_duties = ROUTINE_FACT_CHECK.sub(" ", duties)
+    if OSINT.search(title) or INVESTIGATION_TITLE.search(title) or (INVESTIGATION_ROLE.search(title) and OSINT.search(osint_duties)):
         tags.append("osint")
+    if DATA_ANALYST.search(title):
+        tags.append("data-analyst")
     return tags
 
 

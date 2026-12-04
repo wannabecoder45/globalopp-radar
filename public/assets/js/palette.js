@@ -1,8 +1,8 @@
 // Cmd/Ctrl+K command palette: jump to any listing, organisation, view or action.
-import { $, esc, CAT, emit } from "./util.js?v=focus2";
-import { state } from "./store.js?v=focus2";
-import { setFilter, resetFilters } from "./filters.js?v=focus2";
-import { openDrawer } from "./drawer.js?v=focus2";
+import { $, esc, CAT, emit } from "./util.js?v=focus3";
+import { state } from "./store.js?v=focus3";
+import { setFilter, resetFilters } from "./filters.js?v=focus3";
+import { openDrawer } from "./drawer.js?v=focus3";
 
 let items = [], sel = 0, actions = {};
 
@@ -33,7 +33,8 @@ function commands() {
     { l: "Show internships", s: "Filter", go: cat("internship") }, { l: "Show jobs", s: "Filter", go: cat("job") },
     { l: "Show PhDs", s: "Filter", go: cat("phd") }, { l: "Show fellowships", s: "Filter", go: cat("fellowship") },
     { l: "Show data journalism", s: "Subject", go: cat("all", { topic: "data-journalism" }) },
-    { l: "Show OSINT and verification", s: "Subject", go: cat("all", { topic: "osint" }) },
+    { l: "Show OSINT and investigations", s: "Subject", go: cat("all", { topic: "osint" }) },
+    { l: "Show data analyst roles", s: "Subject", go: cat("all", { topic: "data-analyst" }) },
     { l: "Show adverts offering sponsorship", s: "Filter", go: cat("all", { evidence: "offered" }) },
     { l: "Show UK jobs with 20 hours or less stated", s: "Filter", go: cat("all", { evidence: "uk-hours" }) },
     { l: "Show remote internships", s: "Filter", go: cat("internship", { wfh: true }) },
