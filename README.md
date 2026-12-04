@@ -1,119 +1,50 @@
 # GlobalOpp Radar
 
-Journalism jobs first, then entry-level data and other roles that fit one profile, plus internships and funded PhDs in the same fields. Scrapers and APIs refresh it every hour on GitHub, so nothing runs on your computer. Anything that doesn't fit the profile is dropped, not just ranked lower. Every UK and Dutch listing is checked against the government sponsor registers and against the visa salary thresholds, every listing is scored against your own profile, and each one comes with a "Who to Approach" playbook. It costs nothing to run: a static site plus a scheduled GitHub Actions job. Three optional free keys (Reed, Jooble and JSearch) widen coverage.
+[Open the international radar](https://wannabecoder45.github.io/globalopp-radar/?who=intl#radar). The feed is built for data and computational journalism, OSINT and digital investigations, funded PhDs in the specified subjects, and paid fellowships or grants. It covers the UK, continental Europe, the United States and global or remote opportunities.
 
-## Deploy in about five minutes (GitHub Pages)
+## What appears on the radar
 
-1. **Create the repository.** On GitHub choose **New repository**, name it `globalopp-radar`, make it **Public**, and upload the contents of this folder (keep the hidden `.github` folder). Public matters: GitHub Pages and Actions minutes are free for public repositories.
-2. **Turn on Pages.** Settings → Pages → *Build and deployment* → Source: **GitHub Actions**.
-3. **Let the workflow commit data.** Settings → Actions → General → *Workflow permissions* → **Read and write permissions** → Save.
-4. **Run it once.** Actions → **Hourly sync** → **Run workflow**. The first run takes 3–6 minutes.
-5. **Open your site** at `https://<your-username>.github.io/globalopp-radar/`. From now on it updates itself every hour.
+- Jobs and internships need explicit visa sponsorship in the advert. The UK and Dutch sponsor registers can add context to a listing that already qualifies.
+- PhDs need a matching subject and salaried doctoral employment or full tuition plus living costs for international students. The filter checks UK studentships for international tuition coverage.
+- Fellowships and grants need both a funding commitment and eligibility for international applicants. Project-based grants can still require collaborators in specific countries.
+- The pipeline drops closed adverts, citizenship-only and existing-work-authorisation requirements that rule out sponsorship, unpaid work, volunteer roles, PR, marketing, SEO, social media management and generic roles outside the four subjects.
 
-### Optional: add free API keys
+The four subject tabs, paid-work and funding evidence, source health, RSS feeds, filters, saved-role tracker and CSV, outreach playbooks and Coming up view use the same published feed. Listings with no fixed closing date in the advert use `Rolling` in the JSON. A blank posted date means the source did not provide one. The drawer shows the wording the radar used to make the eligibility decision.
 
-Three free job-search APIs widen coverage well beyond employer boards. Each one is skipped, without breaking anything, until its key is added, and shows as "Needs a free key" in the site's source health panel. Add each key in GitHub under Settings → Secrets and variables → Actions → **New repository secret**, then run the workflow once by hand. Keys never appear in the code, the data or the site.
+## Sources and refreshes
 
-| Secret name | Where to get it | What it adds |
-|---|---|---|
-| `REED_API_KEY` | Register at [reed.co.uk/developers/jobseeker](https://www.reed.co.uk/developers/jobseeker) with your name and email; the key arrives by email. | One of the UK's largest job boards, searched every six hours. |
-| `JOOBLE_API_KEY` | Fill in the form at [uk.jooble.org/api/about](https://uk.jooble.org/api/about) (name, position, email, website, phone); Jooble reviews it and emails a key. | An aggregator of listings from thousands of sites, searched once a day because its limits aren't published. A Netherlands search is included but switched off until you confirm the key works on nl.jooble.org. |
-| `RAPIDAPI_KEY` | Create a free RapidAPI account, open the JSearch API and subscribe to its free (Basic) plan, then copy your key. | Google for Jobs results, which include LinkedIn, Indeed and company career pages. The free plan allows about 200 requests a month, so five targeted searches run once a day. |
+The public catalogue is `pipeline/sources.json`. Each API or feed format has an adapter in `pipeline/scrapers/`. Sources include public Greenhouse, Lever, Ashby, Workable, Recruitee and Workday boards, newsrooms' vacancy feeds, AcademicTransfer topic searches, Nordic and Swiss university boards and feeds, and grant calls on funders' own sites.
 
-Also built in: Arbeitnow's free UK and European feeds of visa-sponsored roles, which need no key.
+GitHub Actions has fixed triggers at **06:00 and 18:00 UTC**. The existing **Hourly timer** still dispatches refreshes between them. Set GitHub Pages to publish from **GitHub Actions**. The `Hourly sync` workflow can also be run manually. It updates `public/data` and deploys `public` to Pages.
 
-**Not included, and why.** LinkedIn blocks automated access (it refuses scrapers outright, and its terms forbid them); JSearch, above, is the legitimate way to get LinkedIn listings, since Google for Jobs indexes them. Hold the Front Page, GIJN and the FT's careers site also refuse automated requests. Adzuna is built in but switched off: as of December 2026 new accounts get 25 test calls and full access needs a paid plan. Careerjet's free API requires a fixed, declared IP address, which GitHub's runners don't have. The government's Find a Job service has an official API, but DWP took it offline after a cyber incident in late 2026; it can be added when it returns.
+The runner fetches sources concurrently and spaces requests to the same host. It retries temporary network errors and reports failures and missing API keys in **Source health**. Source results from a failed or deferred refresh can be reused for up to 36 hours. The pipeline checks those listings against the current rules and their deadlines again. A successful source refresh takes precedence over its previous snapshot.
 
-### Cloudflare Pages instead
+### Optional API keys
 
-Cloudflare's free plan allows 500 builds a month, and an hourly data commit would use about 720. So keep the data on GitHub and let Cloudflare rebuild only when the site's code changes:
+No keys are required for the public boards, feeds and university sources. For optional searches, add the relevant secret under **Settings → Secrets and variables → Actions**.
 
-1. In Cloudflare: Workers & Pages → Create → Pages → Connect to Git → pick the repo. Build command: *(none)*. Build output directory: `public`.
-2. Settings → Build → **Build watch paths**: include `*`, exclude `public/data/*`.
-3. In `public/config.js` set `dataBase` to `https://raw.githubusercontent.com/<you>/globalopp-radar/main/public/data/`.
-4. In GitHub: Settings → Secrets and variables → Actions → **Variables** → add `DEPLOY_TO_GITHUB_PAGES` = `false`.
+| Secret | Coverage |
+| --- | --- |
+| `REED_API_KEY` | Targeted UK job and internship searches. [Reed developer access](https://www.reed.co.uk/developers/jobseeker) |
+| `JOOBLE_API_KEY` | Jooble's UK job search. [Jooble API access](https://uk.jooble.org/api/about) |
+| `RAPIDAPI_KEY` | JSearch for Google Jobs results. [JSearch](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch) |
+| `SERPAPI_KEY` | Three daily Google Jobs searches. [SerpApi Google Jobs](https://serpapi.com/google-jobs-api) |
 
-## How it works
+## Files and local checks
 
-```
-pipeline/
-  fetch_opportunities.py   hourly engine: fetch → normalise → classify → check pay → score → de-duplicate → prune → write
-  classifier.py            deterministic sponsorship / funding / category / field rules
-  scoring.py               pay parsing, the visa salary check, and the personal match score
-  geo.py                   location text → country, region, remote
-  sources.json             sources (50 employer boards, 8 job APIs, 7 feeds, 8 listing pages) and settings, including visa thresholds
-  profile.json             who "Best match" is for: interests, roles, subjects, skills, things to avoid
-  outreach_directory.json  "Who to Approach" playbooks for seven fields
-public/                    the static site (no build step)
-  index.html  config.js  _headers
-  assets/styles.css
-  assets/js/  main.js radar.js filters.js drawer.js approach.js tracker.js palette.js store.js util.js
-  data/       opportunities.json  stats.json  outreach_directory.json  details/<source>.json
-              feed.xml  feed-best-matches.xml   (RSS)
-tests/                     pytest (pipeline) + Playwright (site), run on every push and daily
-.github/workflows/         hourly-sync.yml (data + deploy), tests.yml
+- `pipeline/radar_rules.py` contains the publication requirements, subject phrases and scoring.
+- `pipeline/sources.json` contains endpoints, search terms and fetch intervals. Set `enabled: false` to pause a source.
+- `pipeline/profile.json` supplies the work-hours and employer display settings.
+- `public/data/opportunities.json` is served at `data/opportunities.json`. Each entry in `items` follows the public schema and uses a SHA-256 ID. The accompanying `metadata` map holds fields used by the existing site.
+- `public/data/details/` contains advert excerpts, and `public/data/stats.json` contains the source health and filtering counts.
+
+To run the pipeline locally, use a separate output directory if you want to keep the checked-in feed for comparison.
+
+```bash
+python -m pip install -r requirements.txt -r requirements-dev.txt
+GOR_ROOT=/tmp/globalopp-check python pipeline/fetch_opportunities.py
+python -m playwright install chromium
+python -m pytest -q
 ```
 
-**Sources.** Employer boards through their public APIs: Greenhouse (`boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true`), Lever (`api.lever.co/v0/postings/{slug}?mode=json`) and Ashby (`api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true`). Journalism employers and boards: Newsweek, DMG Media, Hearst, The Athletic, Business Insider, ProPublica, Semafor, Axios, Vox Media, Grist, the Financial Times and The Economist (public job-board APIs), Reach plc (SmartRecruiters), BBC Careers (RSS), Journo Resources (UK journalism jobs and internships) and W4MP (jobs in parliament, politics and policy). Job-search APIs: Arbeitnow for [Europe](https://www.arbeitnow.com/) and [the UK](https://www.arbeitnow.co.uk/) (free, no key, only roles the employer marks as visa-sponsored), Reed (UK), Jooble (UK, optionally the Netherlands) and JSearch (Google for Jobs), each with a free key. Adzuna is built in but switched off because it now needs a paid plan. University RSS feeds, the DAAD PhD feed, and listing pages on jobs.ac.uk, EURAXESS and AcademicTransfer. Pages are read politely: one request at a time per host, robots.txt respected, backoff on errors.
-
-**Sponsor registers.** UK listings are checked against the Home Office register of licensed sponsors (Skilled Worker route). Dutch listings are checked against the IND public register of recognised sponsors for work and highly skilled migrants. Both are downloaded once a day and cached.
-
-**Labels.** Sponsorship is only called confirmed when at least two independent checks agree:
-- the advert itself states visa sponsorship (and no sentence rules it out),
-- the employer is on the UK or Dutch government sponsor register,
-- the job board flags the role as visa-sponsored (Arbeitnow),
-- the employer has a public record of sponsoring visas (`sponsor_history`).
-
-*Sponsorship confirmed* needs two or more; *One sponsorship signal* means only one passed (a lead, not a promise); *Sponsorship not stated* means none did. Advertised pay below the visa threshold blocks confirmation. Relocation help alone doesn't count. PhDs follow the same rule for funding: the advert says it's funded, a funder or studentship is named (or the country salaries PhD candidates), and a stipend amount is given; two of these make *Funding confirmed*. Every listing shows which checks passed.
-
-**Fellowships.** A fourth category. Fellowship programmes from `pipeline/watchlist.json` (Reuters Institute, Nieman, Tarbell, Pulitzer Center AI Accountability, JournalismAI, GovAI and more) are read once a day: while the official page shows applications are open, the programme appears as a listing; otherwise the Coming up tab shows its status, deadline and opening date as read from the page. Fellowships from job boards (titles with "Fellowship" or "Fellow") are picked up too. Funding is confirmed only by two checks: the page says fellows are paid or costs are covered, an amount is given, or a funder is named.
-
-**Filters.** Category tabs (including Remote internships), a "Who can apply" switch (International-friendly, Confirmed by 2+ checks, Everything), Location, Role type, Work hours, Visa pay, Deadline and Posted. Active filters show as removable chips, and the whole search lives in the page address, so a filtered view can be bookmarked or shared.
-
-**Remote / WFH internships.** Remotive, Remote OK, Jobicy and Working Nomads (free public feeds, credited and linked back) are searched for internships, traineeships and fellowships, plus remote writing, editing, research and data roles (`roles_regex` in sources.json); roles limited to other countries ("USA only", "LATAM") are dropped, and Reed, JSearch and the employer boards add remote internships too. They have their own tab on the radar.
-
-**Company career sites.** Employers that don't use the common job boards are read from their own careers sites: Reuters (Thomson Reuters, Workday) for the Reuters News Internship Programme and newsroom jobs, Dow Jones/WSJ (Workday) and Bloomberg (Avature) for its Summer News Internships. CNN (Warner Bros. Discovery, Workday) adds the CNN London internships. Add another Workday employer under `sites` with the host, tenant and site from its careers address. LinkedIn and Indeed aren't scraped (both forbid it); their listings arrive through Google for Jobs (JSearch).
-
-**Salaried PhDs in Europe.** Swedish universities post doctoral positions on Varbi; the radar reads the RSS feed of 15 of them (Lund, Uppsala, Stockholm, Linköping, Umeå, KTH, Chalmers, Malmö, Linnaeus, Örebro, Karlstad, Mid Sweden, Södertörn, Jönköping, Karolinska). Swedish doctoral students are employees with a salary, so a post that describes the employment or pay scale counts as funding confirmed.
-
-**PhDs worldwide.** PhDs are kept when the title or opening lines are in your fields (media and communication, journalism, politics, sociology, digital society, AI and society, linguistics and language technology, information science, law and regulation, and the dissertation topics, which rank first). Sources: jobs.ac.uk across ten subject areas and keyword searches; 15 Swedish universities (Varbi); Oslo, Bergen and NTNU (Norway), Copenhagen and DTU (Denmark), Helsinki and Aalto (Finland); AcademicTransfer (Netherlands); and scholarship rounds read daily from official pages in Australia (Melbourne, UNSW, ANU, Sydney, Monash, UQ), New Zealand (Auckland, Victoria, Otago, Canterbury) and Türkiye (Türkiye Scholarships, Koç, Sabancı), listed while a future deadline is shown.
-
-**Work hours (Student visa).** Internships and part-time roles are checked against the 20-hours-a-week term-time limit: stated hours, "3 days a week", full-time or part-time. Settings are in `profile.json` under `student_visa`.
-
-**Cleaning.** Course sellers' "trainee" adverts are dropped (`blocked_orgs` plus wording such as "course fees"), roles that need a language you don't speak are dropped (`languages`), the same role posted in many towns is one row listing every place, and foreign bureaux are placed in the right country.
-
-Adverts that rule sponsorship out ("no visa sponsorship", "must have existing right to work", "citizenship required") are removed, as are self-funded and home-students-only PhDs. Every badge shows the sentences that triggered it.
-
-**Visa pay check.** For UK and Dutch jobs, the advertised pay is compared with the salary rules in `settings.visa_rules`:
-
-| | Main threshold | Lower rates |
-|---|---|---|
-| UK Skilled Worker | £41,700 a year | £33,400 new-entrant rate (switching from a Student or Graduate visa, or under 26; other conditions apply) |
-| Dutch highly skilled migrant | €5,942 a month (30 and over) | €4,357 (under 30), €3,122 (recent graduates) |
-
-Each job gets one of: *meets main threshold*, *meets a lower rate*, *depends on offer* (the range straddles the lowest rate), *below threshold*, or *pay not stated*, and you can filter on it. Pay that a job site estimated rather than the employer stated is ignored. The UK also applies a "going rate" for each occupation, which can be higher than £41,700, so treat a pass here as a good sign rather than a guarantee. Thresholds usually change in spring: update the numbers in `sources.json` when they do.
-
-**Who it's for.** `pipeline/profile.json` decides what is kept, and it is set to what you can realistically get. Jobs and internships must be in the UK or the Netherlands, remote work open to someone living in the UK, or a role that needs a language you speak (BBC Bengali, for example); PhDs must be in the UK, Europe, North America, Australia, New Zealand or Turkey; fellowships can be anywhere (all under `reach`). Management and academic-staff posts (head of, director, lead, professor, postdoc) are dropped, and so are other professions (law, sales, engineering, design, finance) and lab science jobs, unless the title is a newsroom one (reporter, journalist, producer, correspondent). "Senior" roles stay but rank lower; junior, assistant, trainee and graduate roles rank higher. A job or internship then stays only if its title contains one of your interests or roles and it scores at least `gate.min_score`. A PhD needs one of `phd_topics` (journalism, media, communication, politics, misinformation, AI and society, computational social science and similar) in its title or opening lines, or a general ESRC/AHRC/DTP round in its title; science and engineering titles are always out, and law, economics, film, history and similar fields are out unless the title also names one of your topics ("Media law" stays, "Commercial law" goes). Every kept listing gets a 0 to 100 match score; titles count double and UK and Dutch roles get a bonus. Edit the file, commit, and the next run re-scores and re-filters everything.
-
-**Speed.** Sources are fetched in parallel (`settings.fetch_workers`), one request at a time per website, so slow career sites no longer push the PhD and journalism feeds out of the hourly run. `every_hours` with `hour_offset` spreads the slowest sources over the day.
-
-**Alerts.** Subscribe to `data/feed.xml` (all new listings) or `data/feed-best-matches.xml` (new strong matches) in any RSS reader, or point an RSS-to-email service at the second one for daily alerts.
-
-**Housekeeping.** Listings are de-duplicated by canonical URL and by title + organisation + location, so the same advert found on an employer board and on Reed, Jooble or JSearch appears once. Jobs that disappear from an employer's board or from an API search are removed at the next run. Listings older than 30 days, or past their deadline, are pruned. If a source fails, its previous listings are kept and the failure appears in the source health panel (click the sources line in the site footer).
-
-## Customising
-
-- **Add an employer.** Find the board slug in their careers URL (`job-boards.greenhouse.io/<slug>`, `jobs.lever.co/<slug>`, `jobs.ashbyhq.com/<slug>`) and add a line to `ats` in `pipeline/sources.json`. Set `sponsor_history` to `true` only if they have a public record of sponsoring visas.
-- **Change the API searches.** Edit `terms` (Reed, Jooble) or `queries` (JSearch) under `apis`. Each one is an API call per run, so keep JSearch's free quota in mind.
-- **Add a feed or page.** Add to `feeds` (any RSS/Atom URL) or `pages` (a listing page plus a `link_regex` that matches its job links).
-- **Change who it's for.** Edit `pipeline/profile.json`.
-- **Check source health.** Click the sources line in the site footer, or read `public/data/stats.json`. A slug that has changed shows as `HTTP 404`: fix or remove it.
-
-Run locally: `pip install -r requirements.txt && python pipeline/fetch_opportunities.py` (add `GOR_RUN_ALL=1` to include the sources that normally run every few hours), then serve `public/` with `python -m http.server -d public`. Tests: `pip install -r requirements-dev.txt && python -m playwright install chromium && pytest`.
-
-## Limits worth knowing
-
-- Badges and pay checks are signals, not guarantees. Confirm sponsorship and salary with the employer before relying on them.
-- Some well-known employers (Bloomberg, Reuters, most banks) use job systems with no public API, so they can't be included this way. Reed, Jooble and JSearch can pick up some of their UK adverts.
-- GitHub can start scheduled runs late at busy times, and pauses scheduled workflows in repositories with no activity for 60 days. If the "Updated" indicator turns amber, open the Actions tab and re-enable or run the workflow.
-- The tracker and your outreach details live in your browser's local storage. Use **Export CSV** to keep a copy.
+For a browser preview running on fixture data, use `python tests/build_site.py /tmp/globalopp-test` and `python -m http.server -d /tmp/globalopp-test/public`.

@@ -1,13 +1,12 @@
 {
- "_readme": "Edit this file to add or remove sources. ats: companies' public job boards (find the slug in the careers page address, e.g. job-boards.greenhouse.io/stripe -> stripe). sponsor_history: true only for employers with a public record of sponsoring work visas. apis: job-search APIs (type remote: remote-work boards; internships, plus titles matching roles_regex); Reed, Jooble and JSearch need free keys stored as GitHub secrets; Adzuna is switched off because it now needs a paid plan (see README); every_hours limits calls to stay inside free quotas. sites: company career sites read directly (Workday: host, tenant, site from the careers address; Avature: base address). feeds: RSS/Atom. pages: public listing pages, read politely (robots.txt respected). settings.visa_rules: update when thresholds change. Swedish universities post on Varbi (each has an RSS feed at {code}.varbi.com/what:rssfeed/); Swedish PhD students are salaried employees. Sources are fetched in parallel (settings.fetch_workers), one request at a time per website. every_hours with hour_offset spreads slow sources over the day.",
- "user_agent": "GlobalOppRadar/1.0 (personal opportunity tracker; respects robots.txt)",
+ "_readme": "Add ATS boards, job-search APIs, feeds and listing pages here. Adapter modules live in pipeline/scrapers/. The listing must pass the publication rules regardless of which board or feed supplied it.",
+ "user_agent": "GlobalOppRadar/2.0 (public opportunity index; respects robots.txt)",
  "settings": {
   "max_per_board": 400,
   "max_total": 6000,
   "prune_days": 30,
   "request_delay_s": 0.6,
-  "max_detail_chars": 5000,
-  "drop_negative": true,
+  "max_detail_chars": 14000,
   "uk_register": true,
   "visa_rules": {
    "_as_of": "UK rates from 22 July 2025; Dutch rates for 2026. Check each spring: gov.uk/skilled-worker-visa and ind.nl (required amounts income).",
@@ -51,8 +50,9 @@
   },
   "register_nl": true,
   "site_url": "",
-  "fetch_budget_s": 1260,
-  "fetch_workers": 24
+  "fetch_budget_s": 600,
+  "fetch_workers": 18,
+  "cache_hours": 36
  },
  "ats": [
   {
@@ -534,6 +534,39 @@
    "_note": "Telegraph Media Group's own Workable board (newsroom, newsletters, video, audience).",
    "brand": true,
    "detail_limit": 60
+  },
+  {
+   "org": "Centre for Information Resilience",
+   "ats": "workable",
+   "slug": "centre-for-information-resilience",
+   "country": "GB"
+  },
+  {
+   "org": "Institute for Strategic Dialogue",
+   "ats": "recruitee",
+   "slug": "isdglobal"
+  },
+  {
+   "org": "CORRECTIV",
+   "ats": "personio",
+   "slug": "correctiv",
+   "country": "DE"
+  },
+  {
+   "org": "Human Rights Watch",
+   "ats": "greenhouse",
+   "slug": "humanrightswatch"
+  },
+  {
+   "org": "NewsBreak",
+   "ats": "greenhouse",
+   "slug": "newsbreak"
+  },
+  {
+   "org": "Full Fact",
+   "ats": "pinpoint",
+   "slug": "fullfact",
+   "country": "GB"
   }
  ],
  "feeds": [
@@ -590,7 +623,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: reporter",
@@ -601,7 +636,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: producer",
@@ -612,7 +649,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: editor",
@@ -623,7 +662,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: researcher",
@@ -634,7 +675,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: data",
@@ -645,7 +688,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: apprenticeship",
@@ -656,7 +701,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: trainee",
@@ -667,16 +714,20 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "Lund University vacancies (Varbi)",
-   "url": "https://lu.varbi.com/what:rssfeed/",
+   "url": "https://lu.varbi.com/en/what:rssfeed/",
    "org": "Lund University",
    "country": "SE",
    "category": "job",
    "salaried": true,
-   "every_hours": 12
+   "every_hours": 12,
+   "details": true,
+   "detail_limit": 18
   },
   {
    "name": "Uppsala University vacancies (Varbi)",
@@ -685,7 +736,9 @@
    "country": "SE",
    "category": "job",
    "salaried": true,
-   "every_hours": 12
+   "every_hours": 12,
+   "details": true,
+   "detail_limit": 10
   },
   {
    "name": "Stockholm University vacancies (Varbi)",
@@ -694,7 +747,9 @@
    "country": "SE",
    "category": "job",
    "salaried": true,
-   "every_hours": 12
+   "every_hours": 12,
+   "details": true,
+   "detail_limit": 10
   },
   {
    "name": "Umeå University vacancies (Varbi)",
@@ -703,7 +758,9 @@
    "country": "SE",
    "category": "job",
    "salaried": true,
-   "every_hours": 12
+   "every_hours": 12,
+   "details": true,
+   "detail_limit": 10
   },
   {
    "name": "Karlstad University vacancies (Varbi)",
@@ -712,7 +769,9 @@
    "country": "SE",
    "category": "job",
    "salaried": true,
-   "every_hours": 12
+   "every_hours": 12,
+   "details": true,
+   "detail_limit": 10
   },
   {
    "name": "Mid Sweden University vacancies (Varbi)",
@@ -721,7 +780,9 @@
    "country": "SE",
    "category": "job",
    "salaried": true,
-   "every_hours": 12
+   "every_hours": 12,
+   "details": true,
+   "detail_limit": 10
   },
   {
    "name": "Jönköping University vacancies (Varbi)",
@@ -730,7 +791,9 @@
    "country": "SE",
    "category": "job",
    "salaried": true,
-   "every_hours": 12
+   "every_hours": 12,
+   "details": true,
+   "detail_limit": 10
   },
   {
    "name": "BBC Careers: news",
@@ -741,7 +804,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: broadcast journalist",
@@ -752,7 +817,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: assistant producer",
@@ -763,7 +830,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: monitoring",
@@ -774,7 +843,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: world service",
@@ -785,7 +856,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Bangla",
@@ -796,7 +869,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: digital",
@@ -807,7 +882,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: graduate",
@@ -818,7 +895,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: work experience",
@@ -829,7 +908,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: verify",
@@ -840,7 +921,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: analyst",
@@ -851,7 +934,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: communications",
@@ -862,7 +947,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "ECREA: PhD and research positions in communication (RSS)",
@@ -875,7 +962,9 @@
    "hour_offset": 7,
    "_note": "European Communication Research and Education Association job board (Wild Apricot blog feed).",
    "title_must": "ph\\.?d|doctor|studentship|candidate|position|vacanc|job|fellowship|assistant|researcher|research associate|lecturer|professor|post-?doc",
-   "max_items": 60
+   "max_items": 60,
+   "details": true,
+   "detail_limit": 10
   },
   {
    "name": "BBC Careers: latest jobs",
@@ -886,7 +975,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: content",
@@ -897,7 +988,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: social media",
@@ -908,7 +1001,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: audience",
@@ -919,7 +1014,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: podcast",
@@ -930,7 +1027,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: BBC News",
@@ -941,7 +1040,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Hindi",
@@ -952,7 +1053,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Urdu",
@@ -963,7 +1066,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Asian Network",
@@ -974,7 +1079,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: coordinator",
@@ -985,7 +1092,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: assistant",
@@ -996,7 +1105,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: research",
@@ -1007,7 +1118,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: policy",
@@ -1018,7 +1131,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Wales",
@@ -1029,7 +1144,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Cymru",
@@ -1040,7 +1157,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Scotland",
@@ -1051,7 +1170,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: radio",
@@ -1062,7 +1183,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: presenter",
@@ -1073,7 +1196,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: studio",
@@ -1084,7 +1209,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: editorial",
@@ -1095,7 +1222,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Salford",
@@ -1106,7 +1235,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Glasgow",
@@ -1117,7 +1248,9 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
   },
   {
    "name": "BBC Careers: Cardiff",
@@ -1128,7 +1261,174 @@
    "category": "job",
    "field": "Data & Journalism",
    "country": "",
-   "domain": "bbc.co.uk"
+   "domain": "bbc.co.uk",
+   "detail_limit": 4,
+   "details": true
+  },
+  {
+   "name": "Linköping University vacancies",
+   "url": "https://liu.se/rss/liu-jobs-en.rss",
+   "org": "Linköping University",
+   "country": "SE",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "Örebro University vacancies",
+   "url": "https://site106.reachmee.com/Public/rssfeed/external.ashx?id=12&InstallationID=I003&CustomerName=oru&lang=UK",
+   "org": "Örebro University",
+   "country": "SE",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "University West vacancies",
+   "url": "https://hv.varbi.com/what:rssfeed/",
+   "org": "University West",
+   "country": "SE",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 10,
+   "every_hours": 12
+  },
+  {
+   "name": "KTH Royal Institute of Technology vacancies",
+   "url": "https://kth.varbi.com/what:rssfeed/",
+   "org": "KTH Royal Institute of Technology",
+   "country": "SE",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 10,
+   "every_hours": 12
+  },
+  {
+   "name": "Stockholm School of Economics vacancies",
+   "url": "https://hhs.varbi.com/what:rssfeed/",
+   "org": "Stockholm School of Economics",
+   "country": "SE",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 10,
+   "every_hours": 12
+  },
+  {
+   "name": "Halmstad University vacancies",
+   "url": "https://hh.varbi.com/what:rssfeed/",
+   "org": "Halmstad University",
+   "country": "SE",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 10,
+   "every_hours": 12
+  },
+  {
+   "name": "Kristianstad University vacancies",
+   "url": "https://hkr.varbi.com/what:rssfeed/",
+   "org": "Kristianstad University",
+   "country": "SE",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 10,
+   "every_hours": 12
+  },
+  {
+   "name": "EPFL doctoral jobs",
+   "url": "https://careers.epfl.ch/services/rss/job/?locale=en_US&keywords=%28doctoral%29",
+   "org": "EPFL",
+   "country": "CH",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "University of Helsinki doctoral jobs",
+   "url": "https://jobs.helsinki.fi/services/rss/job/?locale=en_GB&keywords=%28doctoral%29",
+   "org": "University of Helsinki",
+   "country": "FI",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "Associated Press careers",
+   "url": "https://careers.ap.org/services/rss/job/?locale=en_US",
+   "org": "Associated Press",
+   "country": "",
+   "title_must": "(?i)reporter|journalist|OSINT|open.source investigat|fact.check|information integrity|disinformation|visual investigations",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "Global Forum for Media Development careers",
+   "url": "https://gfmd.info/careers/feed/",
+   "org": "",
+   "country": "",
+   "title_must": "(?i)reporter|journalist|OSINT|open.source investigat|fact.check|information integrity|disinformation|visual investigations",
+   "org_from_text": true,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "Global Forum for Media Development funding",
+   "url": "https://gfmd.info/fundings/feed/",
+   "org": "",
+   "country": "",
+   "title_must": "(?i)fellowship|reporting grant|investigative grant|cross.border grant|visiting researcher",
+   "org_from_text": true,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "IJNet opportunities and announcements",
+   "url": "https://ijnet.org/en/rss.xml",
+   "org": "",
+   "country": "",
+   "title_must": "(?i)fellowship|reporting grant|investigative grant|cross.border grant|visiting researcher",
+   "org_from_text": true,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "Reuters Institute fellowship announcements",
+   "url": "https://reutersinstitute.politics.ox.ac.uk/rss/news",
+   "org": "Reuters Institute",
+   "country": "GB",
+   "title_must": "(?i)fellowship|reporting grant|investigative grant|cross.border grant|visiting researcher",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
+  },
+  {
+   "name": "Centre for the Governance of AI calls",
+   "url": "https://www.governance.ai/post/rss.xml",
+   "org": "Centre for the Governance of AI",
+   "country": "",
+   "title_must": "(?i)fellowship|reporting grant|investigative grant|cross.border grant|visiting researcher",
+   "org_from_text": false,
+   "details": true,
+   "detail_limit": 12,
+   "every_hours": 12
   }
  ],
  "pages": [
@@ -2859,6 +3159,308 @@
    "_note": "The Guardian's WordPress careers front end; applications go to its Oracle recruiting site.",
    "enabled": false,
    "off_reason": "the careers page loads its jobs with JavaScript; Guardian jobs reach the radar through Google for Jobs (JSearch) instead"
+  },
+  {
+   "name": "Utrecht University vacancies",
+   "url": "https://www.uu.nl/en/organisation/working-at-utrecht-university/jobs",
+   "link_regex": "uu\\.nl/en/organisation/working-at-utrecht-university/jobs/(?!privacy|participation)[^/?#]+",
+   "org": "Utrecht University",
+   "country": "NL",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "University of Groningen vacancies",
+   "url": "https://werkenbij.rug.nl/en/all-vacancies/",
+   "link_regex": "werkenbij\\.rug\\.nl/vacature/[^/?#]+",
+   "org": "University of Groningen",
+   "country": "NL",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Vrije Universiteit Amsterdam vacancies",
+   "url": "https://workingat.vu.nl/vacancies",
+   "link_regex": "workingat\\.vu\\.nl/vacancies/[^/?#]+-\\d+",
+   "org": "Vrije Universiteit Amsterdam",
+   "country": "NL",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Radboud University vacancies",
+   "url": "https://www.ru.nl/en/working-at/job-opportunities",
+   "link_regex": "ru\\.nl/en/working-at/job-opportunities/[^/?#]+",
+   "org": "Radboud University",
+   "country": "NL",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "ETH Zürich job board",
+   "url": "https://jobs.ethz.ch/site/index",
+   "link_regex": "jobs\\.ethz\\.ch/job/view/",
+   "org": "ETH Zürich",
+   "country": "CH",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "EPFL doctoral vacancies",
+   "url": "https://careers.epfl.ch/search/?q=doctoral",
+   "link_regex": "careers\\.epfl\\.ch/job/",
+   "org": "EPFL",
+   "country": "CH",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Örebro University job board",
+   "url": "https://www.oru.se/english/career/available-positions/",
+   "link_regex": "oru\\.se/english/career/available-positions/job/\\?jid=",
+   "org": "Örebro University",
+   "country": "SE",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Malmö University vacancies",
+   "url": "https://mau.se/en/about-us/job-offers/current-vacancies/",
+   "link_regex": "mau\\.se/.*\\?rmpage=job|reachmee\\.com/.*job",
+   "org": "Malmö University",
+   "country": "SE",
+   "title_must": "\\b(ph\\.?d|doctoral|doktor|studentship|research fellow)\\b",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Centre for Information Resilience careers",
+   "url": "https://www.info-res.org/careers/",
+   "link_regex": "apply\\.workable\\.com/centre-for-information-resilience/j/",
+   "org": "Centre for Information Resilience",
+   "country": "",
+   "title_must": "(?i)reporter|journalist|OSINT|open.source investigat|fact.check|information integrity|disinformation|visual investigations",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Bellingcat careers",
+   "url": "https://www.bellingcat.com/about/careers/",
+   "link_regex": "bellingcat\\.com/.+(?:is-hiring|we-are-hiring|vacancy)|apply\\.workable\\.com/bellingcat/j/",
+   "org": "Bellingcat",
+   "country": "",
+   "title_must": "(?i)reporter|journalist|OSINT|open.source investigat|fact.check|information integrity|disinformation|visual investigations",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "OCCRP opportunities",
+   "url": "https://www.occrp.org/en/about-us/work-with-us",
+   "link_regex": "occrp\\.org/en/(?:jobs|vacancies|careers)/",
+   "org": "OCCRP",
+   "country": "",
+   "title_must": "(?i)reporter|journalist|OSINT|open.source investigat|fact.check|information integrity|disinformation|visual investigations",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Our World in Data careers",
+   "url": "https://ourworldindata.org/jobs",
+   "link_regex": "ourworldindata\\.org/(?:jobs/[^/#?]+|(?:hiring|we-are-hiring)[^/#?]*)",
+   "org": "Our World in Data",
+   "country": "GB",
+   "title_must": "(?i)reporter|journalist|OSINT|open.source investigat|fact.check|information integrity|disinformation|visual investigations",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Centre for the Governance of AI opportunities",
+   "url": "https://www.governance.ai/opportunities",
+   "link_regex": "governance\\.ai/post/[^/?#]*fellowship",
+   "org": "Centre for the Governance of AI",
+   "country": "",
+   "title_must": "(?i)fellowship|reporting grant|investigative grant|cross.border grant|visiting researcher",
+   "details": true,
+   "detail_limit": 12,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "AcademicTransfer doctoral topic search",
+   "parser": "academictransfer",
+   "url": "https://www.academictransfer.com/en/jobs/",
+   "country": "NL",
+   "queries": [
+    "political communication",
+    "digital media",
+    "computational communication",
+    "journalism",
+    "disinformation",
+    "algorithmic accountability",
+    "AI and society"
+   ],
+   "detail_limit": 32,
+   "every_hours": 12
+  },
+  {
+   "name": "Journalismfund Europe grant rounds",
+   "parser": "journalismfund",
+   "url": "https://www.journalismfund.eu/grants",
+   "org": "Journalismfund Europe",
+   "every_hours": 12
+  },
+  {
+   "name": "Pulitzer Center: Data Journalism Reporting Grants",
+   "parser": "programme_page",
+   "title": "Data Journalism Reporting Grants",
+   "org": "Pulitzer Center",
+   "url": "https://pulitzercenter.org/grants-fellowships/opportunities-journalists/data-journalism-grants",
+   "location": "Global",
+   "every_hours": 12
+  },
+  {
+   "name": "Pulitzer Center: Global Reporting Grants",
+   "parser": "programme_page",
+   "title": "Global Reporting Grants",
+   "org": "Pulitzer Center",
+   "url": "https://pulitzercenter.org/grants-fellowships/opportunities-journalists/global-reporting-grants",
+   "location": "Global",
+   "every_hours": 12
+  },
+  {
+   "name": "Pulitzer Center: Transparency & Governance Reporting Grants",
+   "parser": "programme_page",
+   "title": "Transparency & Governance Reporting Grants",
+   "org": "Pulitzer Center",
+   "url": "https://pulitzercenter.org/transparency-governance-reporting-grants",
+   "location": "Global",
+   "every_hours": 12
+  },
+  {
+   "name": "Pulitzer Center: AI Accountability Fellowships",
+   "parser": "programme_page",
+   "title": "AI Accountability Fellowships",
+   "org": "Pulitzer Center",
+   "url": "https://pulitzercenter.org/ai-accountability-fellowships",
+   "location": "Global",
+   "every_hours": 12
+  },
+  {
+   "name": "Journalismfund Europe: European Cross-border Grants",
+   "parser": "programme_page",
+   "title": "European Cross-border Grants",
+   "org": "Journalismfund Europe",
+   "url": "https://www.journalismfund.eu/european-cross-border-grants",
+   "location": "Europe",
+   "every_hours": 12
+  },
+  {
+   "name": "Journalismfund Europe: The Invisible Life Grant Programme",
+   "parser": "programme_page",
+   "title": "The Invisible Life Grant Programme",
+   "org": "Journalismfund Europe",
+   "url": "https://www.journalismfund.eu/invisible-life-grant-programme",
+   "location": "Europe",
+   "every_hours": 12
+  },
+  {
+   "name": "Reuters Institute: Journalist Fellowship Programme",
+   "parser": "programme_page",
+   "title": "Journalist Fellowship Programme",
+   "org": "Reuters Institute",
+   "url": "https://reutersinstitute.politics.ox.ac.uk/how-apply-our-fellowship",
+   "location": "Oxford, UK",
+   "every_hours": 12
+  },
+  {
+   "name": "Reynolds Journalism Institute: RJI Fellowships",
+   "parser": "programme_page",
+   "title": "RJI Fellowships",
+   "org": "Reynolds Journalism Institute",
+   "url": "https://rjionline.org/fellowships/",
+   "location": "United States",
+   "every_hours": 12
+  },
+  {
+   "name": "Nieman Foundation for Journalism: Nieman Fellowships",
+   "parser": "programme_page",
+   "title": "Nieman Fellowships",
+   "org": "Nieman Foundation for Journalism",
+   "url": "https://nieman.harvard.edu/fellowships/",
+   "location": "Cambridge, MA",
+   "every_hours": 12
+  },
+  {
+   "name": "Berkman Klein Center: Berkman Klein Center Fellowships",
+   "parser": "programme_page",
+   "title": "Berkman Klein Center Fellowships",
+   "org": "Berkman Klein Center",
+   "url": "https://cyber.harvard.edu/getinvolved/fellowships",
+   "location": "Cambridge, MA",
+   "every_hours": 12
+  },
+  {
+   "name": "Lund University English vacancy board",
+   "url": "https://lu.varbi.com/en/",
+   "org": "Lund University",
+   "country": "SE",
+   "link_regex": "lu\\.varbi\\.com/en/what:job/jobID:\\d+",
+   "title_must": "\\b(?:doctoral|ph\\.?d)\\b",
+   "details": true,
+   "detail_limit": 18,
+   "may_be_empty": true,
+   "every_hours": 12
+  },
+  {
+   "name": "Swansea University journalism doctoral studentship",
+   "parser": "programme_page",
+   "title": "PhD Studentship: Journalism, Digital Media and Democracy",
+   "url": "https://www.swansea.ac.uk/postgraduate/scholarships/research/journalism-digital-media-esrc-wgsss-phd-2026-rs996.php",
+   "org": "Swansea University",
+   "location": "Swansea, UK",
+   "country": "GB",
+   "every_hours": 12
+  },
+  {
+   "name": "Cardiff University journalism doctoral studentship",
+   "parser": "programme_page",
+   "title": "PhD Studentship: Journalism, Digital Media and Democracy",
+   "url": "https://www.findaphd.com/phds/project/journalism-digital-media-and-democracy-pathway-student-led-funded-phd/?p187470=",
+   "org": "Cardiff University",
+   "location": "Cardiff, UK",
+   "country": "GB",
+   "every_hours": 12
   }
  ],
  "apis": [
@@ -2907,142 +3509,45 @@
    "type": "reed",
    "every_hours": 12,
    "terms": [
-    "journalist",
-    "trainee journalist",
-    "reporter",
     "data journalist",
-    "editor",
-    "sub editor",
-    "content editor",
-    "editorial assistant",
-    "news producer",
-    "fact checker",
-    "researcher",
-    "research assistant",
-    "data analyst",
-    "junior data analyst",
-    "graduate data analyst",
-    "insight analyst",
-    "communications officer",
-    "press officer",
-    "policy officer",
-    "journalism internship",
-    "media internship",
-    "data internship",
-    "research internship",
-    "graduate scheme",
-    "visa sponsorship journalist",
-    "visa sponsorship data analyst",
-    "skilled worker visa",
-    "visa sponsorship available",
-    "certificate of sponsorship",
-    "sponsorship available graduate",
-    "visa sponsorship reporter",
-    "visa sponsorship editor",
-    "visa sponsorship researcher",
-    "journalism fellowship",
-    "fellowship",
-    "reporting fellowship",
-    "remote internship",
-    "work from home internship",
-    "remote intern",
-    "home based internship",
-    "broadcast journalist",
-    "digital journalist",
-    "production journalist",
-    "news assistant",
-    "social media producer",
-    "communications assistant",
-    "media officer",
-    "digital content officer",
-    "research officer",
-    "policy researcher",
-    "parliamentary researcher",
+    "data reporter",
+    "visual investigations",
     "OSINT",
-    "verification journalist",
-    "data visualisation",
-    "podcast producer",
-    "graduate journalist",
-    "junior reporter",
-    "junior researcher",
-    "Bengali",
-    "politics researcher",
-    "content writer",
-    "copy editor",
-    "news editor",
-    "web editor",
-    "digital editor",
-    "social media executive",
-    "social media officer",
-    "PR executive",
-    "PR assistant",
-    "public affairs",
-    "campaigns officer",
-    "policy analyst",
-    "policy adviser",
-    "parliamentary assistant",
-    "caseworker",
-    "insight executive",
-    "research analyst",
-    "junior analyst",
-    "information officer",
-    "communications coordinator",
-    "internal communications",
-    "media monitoring",
-    "media analyst",
-    "editorial",
-    "digital content"
+    "digital investigations",
+    "information integrity",
+    "fact checker",
+    "algorithmic accountability",
+    "political communication"
    ],
    "max_items": 900,
    "_note": "Free key. 85 searches (two pages when the first is full) every 6 hours; only listings that fit your profile are kept. Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
-   "detail_limit": 150,
+   "detail_limit": 24,
    "hour_offset": 0,
-   "pages": 3,
+   "pages": 1,
    "strict_schedule": true
   },
   {
    "name": "Reed (UK part-time)",
    "type": "reed",
    "terms": [
-    "research assistant",
-    "researcher",
-    "research",
-    "content writer",
-    "content creator",
-    "social media",
-    "communications",
-    "journalist",
-    "editor",
-    "editorial",
-    "writer",
-    "proofreader",
-    "transcription",
-    "translator",
-    "Bengali",
-    "Hindi",
-    "Urdu",
-    "data",
-    "data analyst",
-    "PR",
-    "press",
-    "policy",
-    "student ambassador",
-    "administrative assistant",
-    "events assistant",
-    "tutor",
-    "copywriter",
-    "digital content",
-    "media",
-    "campaigns"
+    "data journalist",
+    "data reporter",
+    "visual investigations",
+    "OSINT",
+    "digital investigations",
+    "information integrity",
+    "fact checker",
+    "algorithmic accountability",
+    "political communication"
    ],
    "params": {
     "partTime": "true"
    },
    "part_time_hint": true,
    "pages": 1,
-   "detail_limit": 80,
+   "detail_limit": 24,
    "max_items": 400,
-   "every_hours": 6,
+   "every_hours": 12,
    "hour_offset": 0,
    "_note": "Reed's own part-time filter: work you can take now within the Student visa's 20 hours a week. Same free key as Reed (UK). Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
    "strict_schedule": true
@@ -3051,29 +3556,16 @@
    "name": "Reed (UK visa sponsorship)",
    "type": "reed",
    "terms": [
-    "visa sponsorship",
-    "skilled worker visa",
-    "sponsorship available",
-    "certificate of sponsorship",
-    "visa sponsorship journalist",
-    "visa sponsorship research",
-    "visa sponsorship researcher",
-    "visa sponsorship data analyst",
-    "visa sponsorship data",
-    "visa sponsorship communications",
-    "visa sponsorship content",
-    "visa sponsorship editor",
-    "visa sponsorship policy",
-    "visa sponsorship graduate",
-    "visa sponsorship analyst",
-    "sponsorship research assistant",
-    "skilled worker research",
-    "skilled worker communications"
+    "data journalist visa sponsorship",
+    "OSINT visa sponsorship",
+    "newsroom developer visa sponsorship",
+    "data reporter visa sponsorship",
+    "digital investigations visa sponsorship"
    ],
    "pages": 1,
-   "detail_limit": 80,
+   "detail_limit": 24,
    "max_items": 400,
-   "every_hours": 6,
+   "every_hours": 12,
    "hour_offset": 3,
    "_note": "Adverts that mention visa sponsorship or the Skilled Worker visa; the advert text is then checked line by line. Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
    "strict_schedule": true
@@ -3095,13 +3587,19 @@
    "every_hours": 24,
    "terms": [
     "data journalist",
-    "journalist visa sponsorship",
-    "data analyst visa sponsorship",
-    "research analyst",
-    "policy analyst",
-    "graduate data"
+    "data reporter",
+    "visual investigations",
+    "OSINT",
+    "digital investigations",
+    "information integrity",
+    "fact checker",
+    "algorithmic accountability",
+    "political communication"
    ],
-   "_note": "Free key on request at jooble.org/api/about. Usage limits aren't published, so it runs once a day."
+   "_note": "Free key on request at jooble.org/api/about. Usage limits aren't published, so it runs once a day.",
+   "pages": 1,
+   "detail_limit": 24,
+   "strict_schedule": true
   },
   {
    "name": "Jooble (Netherlands)",
@@ -3125,17 +3623,12 @@
    "every_hours": 24,
    "queries": [
     {
-     "q": "journalist, reporter or editor jobs in London",
-     "pages": 3
+     "q": "data journalist or graphics journalist visa sponsorship",
+     "country": "gb"
     },
     {
-     "q": "news producer, correspondent or sub-editor jobs in United Kingdom",
-     "pages": 3
-    },
-    {
-     "q": "journalism internship United Kingdom",
-     "types": "INTERN",
-     "pages": 2
+     "q": "OSINT disinformation investigator visa sponsorship",
+     "country": "us"
     }
    ],
    "_note": "Google for Jobs through JSearch: this is how listings that are also on LinkedIn, Indeed and newsroom career sites (The Guardian, The Times, Sky News, ITN) reach the radar. Free plan about 200 requests a month: one set of three searches a day in turn, a few result pages each.",
@@ -3144,62 +3637,22 @@
    "query_sets": [
     [
      {
-      "q": "journalist, reporter or editor jobs in London",
-      "pages": 3
+      "q": "data journalist or graphics journalist visa sponsorship",
+      "country": "gb"
      },
      {
-      "q": "news producer, correspondent or sub-editor jobs in United Kingdom",
-      "pages": 3
-     },
-     {
-      "q": "journalism internship United Kingdom",
-      "types": "INTERN",
-      "pages": 2
+      "q": "OSINT disinformation investigator visa sponsorship",
+      "country": "us"
      }
     ],
     [
      {
-      "q": "data journalist, researcher or fact checker jobs United Kingdom",
-      "pages": 3
+      "q": "data journalist newsroom developer visa sponsorship",
+      "country": "nl"
      },
      {
-      "q": "communications, content or policy officer visa sponsorship United Kingdom",
-      "pages": 3
-     },
-     {
-      "q": "part time research, content, social media or communications job United Kingdom",
-      "types": "PARTTIME",
-      "pages": 2
-     }
-    ],
-    [
-     {
-      "q": "English-speaking journalist or editor jobs Europe visa sponsorship",
-      "country": "de",
-      "pages": 3
-     },
-     {
-      "q": "journalist or communications jobs in Brussels",
-      "country": "be",
-      "pages": 3
-     },
-     {
-      "q": "journalism fellowship",
-      "pages": 2
-     }
-    ],
-    [
-     {
-      "q": "Guardian News & Media jobs London",
-      "pages": 2
-     },
-     {
-      "q": "Telegraph Media Group jobs London",
-      "pages": 1
-     },
-     {
-      "q": "Sky News or ITN jobs",
-      "pages": 2
+      "q": "open source investigator information integrity visa sponsorship",
+      "country": "de"
      }
     ]
    ],
@@ -3210,17 +3663,10 @@
    "type": "remote",
    "provider": "himalayas",
    "searches": [
-    "journalist",
-    "editor",
-    "writer",
-    "researcher",
-    "data analyst",
-    "communications",
-    "content",
-    "policy",
-    "fact checker",
-    "social media",
-    "intern"
+    "data journalist",
+    "OSINT",
+    "misinformation",
+    "investigative journalism"
    ],
    "open_to": "GB",
    "pages": 2,
@@ -3235,11 +3681,10 @@
    "type": "remote",
    "provider": "remotive",
    "searches": [
-    "intern",
-    "fellowship",
-    "journalist",
-    "editor",
-    "researcher"
+    "data journalist",
+    "OSINT",
+    "misinformation",
+    "investigative journalism"
    ],
    "every_hours": 12,
    "_note": "Free public API, no key. Credit and link back to Remotive on every listing; they ask for a few requests a day at most.",
@@ -3263,12 +3708,10 @@
    "type": "remote",
    "provider": "jobicy",
    "searches": [
-    "intern",
-    "internship",
-    "writer",
-    "editor",
-    "research",
-    "data analyst"
+    "data journalist",
+    "OSINT",
+    "misinformation",
+    "investigative journalism"
    ],
    "every_hours": 6,
    "_note": "Free public API, no key. Credit and link back to Jobicy.",
@@ -3374,20 +3817,37 @@
    "every_hours": 12,
    "hour_offset": 5,
    "searches": [
-    "visa sponsorship",
-    "relocation package",
-    "work permit support",
-    "English speaking journalist",
-    "communications officer English",
-    "data analyst English",
-    "research assistant English",
-    "doctoral student media",
-    "PhD student communication",
-    "fact-checking",
-    "disinformation",
+    "doktorand medie- och kommunikationsvetenskap",
+    "doctoral student political communication",
+    "digital media doctoral researcher",
+    "desinformation forskare",
+    "OSINT",
     "data journalist"
    ],
    "_note": "Sweden's public employment service: open API, no key. Swedish PhD posts are paid jobs open to international applicants."
+  },
+  {
+   "name": "SerpApi Google Jobs: targeted visa searches",
+   "type": "serpapi",
+   "every_hours": 24,
+   "strict_schedule": true,
+   "searches": [
+    {
+     "q": "data journalist or newsroom developer visa sponsorship",
+     "location": "United Kingdom",
+     "gl": "uk"
+    },
+    {
+     "q": "OSINT or information integrity researcher visa sponsorship",
+     "location": "Netherlands",
+     "gl": "nl"
+    },
+    {
+     "q": "open source investigator or graphics journalist visa sponsorship",
+     "location": "United States",
+     "gl": "us"
+    }
+   ]
   }
  ],
  "sites": [
@@ -3522,6 +3982,41 @@
    "sponsor_history": true,
    "strict_schedule": true,
    "_note": "UN Development Programme posts, including its information-integrity work on misinformation. International posts come with a UN visa; national posts are for citizens of the country and are dropped by the classifier."
+  },
+  {
+   "type": "workday",
+   "org": "The Washington Post",
+   "host": "washpost.wd5.myworkdayjobs.com",
+   "tenant": "washpost",
+   "site": "washingtonpostcareers",
+   "searches": [
+    "data",
+    "graphics",
+    "visual",
+    "investigations",
+    "news"
+   ],
+   "max_jobs": 40,
+   "detail_limit": 16,
+   "every_hours": 12
+  },
+  {
+   "type": "workday",
+   "org": "The New York Times",
+   "name": "The New York Times careers (Workday)",
+   "host": "nytimes.wd5.myworkdayjobs.com",
+   "tenant": "nytimes",
+   "site": "NYT",
+   "searches": [
+    "data journalist",
+    "graphics",
+    "visual investigations",
+    "editorial",
+    "open source reporting"
+   ],
+   "max_jobs": 40,
+   "detail_limit": 16,
+   "every_hours": 12
   }
  ]
 }

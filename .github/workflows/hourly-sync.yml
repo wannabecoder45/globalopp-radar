@@ -2,7 +2,7 @@ name: Hourly sync
 
 on:
   schedule:
-    - cron: '23 * * * *'          # GitHub's own timer; it has not fired for this repository, so hourly-timer.yml backs it up
+    - cron: "0 6,18 * * *"
   workflow_dispatch:              # "Run workflow" button for manual runs, and the hourly timer
     inputs:
       scheduled:
@@ -13,6 +13,7 @@ on:
     branches: [main]
     paths:
       - 'pipeline/**'
+      - 'requirements.txt'
       - 'public/**'
       - '!public/data/**'
       - '.github/workflows/hourly-sync.yml'
@@ -57,10 +58,12 @@ jobs:
           REED_API_KEY: ${{ secrets.REED_API_KEY }}
           JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           # Manual runs and code pushes fetch every source, including the ones that normally run every few hours.
           GOR_RUN_ALL: ${{ (github.event_name == 'schedule' || inputs.scheduled == 'true') && '0' || '1' }}
+          GOR_FIXED_SYNC: ${{ github.event_name == 'schedule' && '1' || '0' }}
           GOR_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: python pipeline/fetch_opportunities.py
 
@@ -73,16 +76,7 @@ jobs:
             echo "No changes this hour"
           else
             git commit -m "data: hourly sync $(date -u +'%Y-%m-%d %H:%M UTC')"
-            # two runs racing: keep this run's newer data. If the rebase can't settle a conflict (a file one run deleted
-            # and the other changed), put this run's data on top of the remote as one commit instead of failing.
-            for attempt in 1 2 3; do
-              if git pull --rebase --autostash -X theirs origin main && git push; then exit 0; fi
-              git rebase --abort 2>/dev/null || true
-              git fetch origin main
-              git reset --soft origin/main
-              git commit -m "data: hourly sync $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
-            done
-            exit 1
+            git push origin HEAD:main
           fi
 
       - name: Start the timer for the next hourly update

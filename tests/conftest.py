@@ -92,5 +92,6 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setattr(mod.S, "get", make_fake())
     monkeypatch.setattr(mod.S, "post", make_fake())
     monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    monkeypatch.setattr(mod.STOP, "wait", lambda s: mod.STOP.is_set())
     mod.make_fake = make_fake
     return mod

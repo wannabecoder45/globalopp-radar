@@ -42,16 +42,21 @@ const ROUTE = "Student or Graduate visa route";
 // the only check is the sponsor register: the employer can sponsor, but this advert says nothing about it
 const registerOnly = (it) => kind(it) === "job" && it.badge === "Likely" && (it.signals || []).length === 1 && /sponsor register/i.test(it.signals[0]);
 const GRAD = "Graduate visa route";
-export const badgeLabel = (it) => (it.grad_only && it.badge === "Check Description" ? GRAD
+export const badgeLabel = (it) => (it.funding_or_visa || (it.grad_only && it.badge === "Check Description" ? GRAD
   : it.visa_route && it.badge === "Check Description" ? ROUTE
-  : registerOnly(it) ? "Licensed sponsor, ask first" : BADGE_LABEL[kind(it)][it.badge] || it.badge);
+  : registerOnly(it) ? "Licensed sponsor, ask first" : BADGE_LABEL[kind(it)][it.badge] || it.badge));
 export const badgeClass = (it) => (it.visa_route && it.badge === "Check Description" ? "route" : BADGE[it.badge] || "check");
-export const badgeHelp = (it) => (it.grad_only && it.badge === "Check Description"
+const fundingHelp = {
+  "Explicitly Sponsored": "The advert states that this role offers visa sponsorship.",
+  "Fully Funded": "The advert states salaried doctoral employment or funding that covers tuition and living costs.",
+  "International Eligible": "The programme advertises funding and eligibility for international applicants.",
+};
+export const badgeHelp = (it) => (fundingHelp[it.funding_or_visa] || (it.grad_only && it.badge === "Check Description"
   ? "The employer won't sponsor a visa or wants existing right to work in the UK. The Graduate visa you can get after your course (from September 2027) gives you that right for two years without a sponsor, so you can apply for roles like this then."
   : it.visa_route && it.badge === "Check Description"
   ? "The employer won't sponsor a visa or asks for existing right to work. A Student visa (up to 20 hours a week in term time, full-time in official vacations and after your course ends) or a Graduate visa gives you that right in the UK."
   : registerOnly(it) ? "The employer holds a sponsor licence (it is on the official register), but this advert says nothing about sponsoring this role. Treat it as a lead and ask before you apply."
-  : BADGE_HELP[kind(it)][it.badge] || "");
+  : BADGE_HELP[kind(it)][it.badge] || ""));
 export const REGIONS = ["UK", "EU", "US", "Canada", "Asia-Pacific", "Remote", "Other"];
 export const FIELDS = ["Software & AI", "Data & Journalism", "Finance & Econ", "Policy & Think Tanks", "Biotech & Healthcare", "Academia & PhDs", "Design & Product"];
 

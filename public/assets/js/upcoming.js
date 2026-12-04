@@ -5,12 +5,15 @@ import { state } from "./store.js";
 
 const BASE = (window.GOR && window.GOR.dataBase) || "data/";
 let cache = null;
+let cacheKey = null;
 
 async function load() {
-  if (cache) return cache;
+  if (cache && cacheKey === state.generatedAt) return cache;
+  const generation = state.generatedAt;
   const get = (f) => fetch(`${BASE}${f}?v=${Date.parse(state.generatedAt || "") || Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const [watch, archive] = await Promise.all([get("watchlist.json"), get("archive.json")]);
   cache = { watch, archive };
+  cacheKey = generation;
   return cache;
 }
 
@@ -67,14 +70,14 @@ export async function renderUpcoming() {
     el.innerHTML = `<p class="hint">The first daily check hasn't run yet. It appears after the next update.</p>`;
     return;
   }
-  const progs = watch.programmes || [];
+  const progs = (watch.programmes || []).filter((p) => p.funding_or_visa);
   const group = (g, fallback) => progs.filter((p) => (p.group || fallback(p)) === g).sort(byStatus);
   const legacy = (p) => (p.type === "fellowship" ? "Fellowships" : p.type === "phd" ? "PhD funding" : "Training schemes");
   const fellows = group("Fellowships", legacy), phd = group("PhD funding", legacy);
   const schemes = progs.filter((p) => !["Fellowships", "PhD funding"].includes(p.group || legacy(p))).sort(byStatus);
   const nOpen = fellows.filter((p) => p.status === "open").length, nSoon = fellows.filter((p) => p.status === "upcoming").length;
   const wanted = (a) => a.category === "internship" || a.category === "phd" || a.category === "fellowship" || a.fellowship || /graduate|trainee|scheme|fellow/i.test(a.title || "");
-  const closed = (archive?.items || []).filter(wanted).sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0) || (b.last_seen || "").localeCompare(a.last_seen || "")).slice(0, 25);
+  const closed = (archive?.items || []).filter((p) => p.funding_or_visa && wanted(p)).sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0) || (b.last_seen || "").localeCompare(a.last_seen || "")).slice(0, 25);
   const sec = (title, hint, list, row) => `<section class="sec"><h3>${title}</h3><p class="hint">${hint}</p>${list.length ? `<ul class="uplist">${list.map(row).join("")}</ul>` : `<p class="hint">Nothing here yet.</p>`}</section>`;
   el.innerHTML = `
     <p class="upsum"><b>${nOpen}</b> ${nOpen === 1 ? "fellowship is" : "fellowships are"} open now and <b>${nSoon}</b> ${nSoon === 1 ? "opens" : "open"} soon. Open ones also appear under Fellowships on the radar.</p>

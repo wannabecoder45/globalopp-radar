@@ -5,22 +5,16 @@ import { store, emit, BADGE_ORDER, daysLeft } from "./util.js";
 const DEFAULTS = { cat: "all", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
 
-// Who can apply.
-//  intl: jobs with at least one sponsorship check, UK internships (Student and Graduate visa holders can take them within
-//        their work rules), fellowships and PhDs whose funding is stated, and anything that says international applicants are welcome.
-//  confirmed: two or more independent checks agree (sponsorship for jobs, funding for fellowships and PhDs).
-//  Part-time UK work (20 hours a week or less) counts too: the Student visa allows it now.
 const isWork = (it) => it.category === "job" || it.category === "internship";
-// work you can take now: a UK job or internship that is part-time or within 20 hours a week (the Student visa's term-time limit)
-export const partTimeOk = (it) => it.country === "GB" && isWork(it) && (it.hours?.status === "fits" || it.hours?.status === "check");
-// an employer that can sponsor a visa: the advert or job board says so, it is on a sponsor register, or it has sponsored before
-export const sponsoredOk = (it) => isWork(it) && (it.badge === "Verified" || it.badge === "Likely");
-export const intlOk = (it) => !it.grad_only && (it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") || !!it.intl || !!it.visa_route || partTimeOk(it));
+export const partTimeOk = (it) => it.country === "GB" && isWork(it) && it.hours?.status === "fits";
+export const sponsoredOk = (it) => isWork(it) && it.funding_or_visa === "Explicitly Sponsored";
+export const intlOk = (it) => sponsoredOk(it) || ["International Eligible", "Fully Funded"].includes(it.funding_or_visa);
 export const WHO = {
   intl: { label: "International-friendly", test: intlOk },
-  confirmed: { label: "Confirmed", test: (it) => it.badge === "Verified" },
-  all: { label: "Everything", test: () => true },
+  confirmed: { label: "Visa or PhD funding", test: (it) => sponsoredOk(it) || it.funding_or_visa === "Fully Funded" },
+  all: { label: "All verified listings", test: intlOk },
 };
+export const PILLARS = { "data-journalism": "Data Journalism", osint: "OSINT" };
 
 // Location: the countries that actually have listings, by name, plus Remote and Not specified. The old region groups
 // ("Rest of Europe", "US & Canada"...) still match, so filters saved before December 2026 keep working.
@@ -40,19 +34,21 @@ export function countryLabel(cc) {
   }
 }
 // "Remote" means remote work someone living in the UK can do: not a US-only or Asia-only remote role.
-export const remoteOk = (it) => !!it.remote && (!it.country || it.country === "GB" || it.region === "EU");
+export const remoteOk = (it) => !!it.remote && (!it.country || it.country === "GB" || it.region === "EU" || it.region === "Netherlands");
 export function locs(it) {
   const out = [];
   if (remoteOk(it)) out.push("Remote");
   const cc = it.country, r = it.region;
   if (cc) out.push(countryLabel(cc));
+  else if (r === "EU") out.push("Rest of Europe");
+  else if (r === "Global/Remote") out.push("Global");
   if (cc && cc !== "GB" && cc !== "NL" && cc !== "IE") {
     if (r === "EU") out.push("Rest of Europe");
     else if (r === "US" || r === "Canada") out.push("US & Canada");
     else if (r === "Asia-Pacific") out.push("Asia-Pacific");
     else if (r === "Other") out.push("Rest of world");
   }
-  if (!cc && !remoteOk(it)) out.push("Not specified");
+  if (!cc && !remoteOk(it) && !r) out.push("Not specified");
   return out;
 }
 export const ROLES = ["Journalism", "Comms & policy", "Data & research", "Academia & PhDs", "Tech & AI", "Other"];
@@ -87,15 +83,16 @@ function fromURL() {
   }
   return out;
 }
-// December 2026: everything is shown by default (sponsored roles rank first and carry their badge). Browsers that saved the
-// old default ("International-friendly", which hid roles that don't mention sponsorship) switch over once.
-const VERSION = 3;
+const VERSION = 4;
 const saved = migrate(store.get("filters", {}));
 if ((store.get("filters_v", 0) || 0) < VERSION) { saved.who = "all"; store.set("filters_v", VERSION); }
 export const F = { ...DEFAULTS, ...saved, ...(fromURL() || {}) };
 for (const k of LISTS) if (!Array.isArray(F[k])) F[k] = [];
 if (!WHO[F.who]) F.who = "all";
 if (!SORTS[F.sort]) F.sort = "best";
+if (![ "all", "job", "internship", "phd", "fellowship", ...Object.keys(PILLARS) ].includes(F.cat)) F.cat = "all";
+if (!POSTED[F.posted]) F.posted = "any";
+if (!CLOSING[F.closing]) F.closing = "any";
 
 export function queryString(f = F) {
   const p = new URLSearchParams();
@@ -125,7 +122,7 @@ const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
 const terms = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
 
 export function matches(it, skip = "", now = Date.now(), f = F) {
-  if (skip !== "cat" && f.cat !== "all" && it.category !== f.cat) return false;
+  if (skip !== "cat" && f.cat !== "all" && it.category !== f.cat && (!PILLARS[f.cat] || it.pillar !== PILLARS[f.cat])) return false;
   if (skip !== "cat" && f.wfh && !remoteOk(it)) return false;          // the Remote / WFH internships tab
   if (skip !== "cat" && f.pt && !partTimeOk(it)) return false;          // the Part-time tab
   if (skip !== "cat" && f.spons && !sponsoredOk(it)) return false;      // the Visa sponsorship tab
@@ -143,7 +140,7 @@ export function matches(it, skip = "", now = Date.now(), f = F) {
   if (skip !== "salary" && f.salary && !it.salary) return false;
   if (skip !== "strong" && f.strong && !((it.fit ?? 0) >= 60)) return false;
   if (skip !== "q" && f.q) {
-    const hay = `${it.title} ${it.org} ${it.location} ${it.role || ""} ${it.field} ${it.team || ""} ${it.summary || ""} ${(it.variants || []).map((v) => v.location).join(" ")}`.toLowerCase();
+    const hay = `${it.title} ${it.org} ${it.location} ${it.role || ""} ${it.field} ${it.team || ""} ${it.pillar || ""} ${(it.fit_terms || []).join(" ")} ${it.summary || ""} ${(it.variants || []).map((v) => v.location).join(" ")}`.toLowerCase();
     if (!terms(f.q).every((t) => hay.includes(t))) return false;
   }
   return true;
@@ -176,7 +173,7 @@ export function facetCounts(items, facet, keyFn) {
 // ---------------------------------------------------------------- active filters as removable chips, and ways out of an empty result
 export function activeChips() {
   const chips = [];
-  const label = { job: "Jobs", internship: "Internships", fellowship: "Fellowships", phd: "Funded PhDs" };
+  const label = { ...PILLARS, job: "Jobs", internship: "Internships", fellowship: "Fellowships", phd: "Funded PhDs" };
   if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all", wfh: false } });
   if (F.wfh) chips.push({ text: "Remote / WFH", patch: { wfh: false } });
   if (F.pt) chips.push({ text: "Part-time, 20 hours or less", patch: { pt: false } });

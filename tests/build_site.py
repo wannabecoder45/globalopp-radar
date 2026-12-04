@@ -26,6 +26,7 @@ def build(dest: Path) -> Path:
     fo.S.get = conftest.make_fake()
     fo.S.post = conftest.make_fake()
     fo.time.sleep = lambda s: None
+    fo.STOP.wait = lambda s: fo.STOP.is_set()
     fo.run()
     for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY"):
         os.environ.pop(k, None)

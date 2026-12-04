@@ -76,7 +76,7 @@ export async function openDrawer(it) {
 
   d.innerHTML = `
     <div class="d-head">
-      <div class="badges"><span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
+      <div class="badges"><span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.pillar || CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
       <button class="iconbtn" data-close aria-label="Close details"><svg><use href="#i-x"/></svg></button>
     </div>
     <div class="d-body">
@@ -101,10 +101,10 @@ export async function openDrawer(it) {
         <div class="why ${{ meets: "", "lower-rate": "likely", depends: "check", unknown: "check", below: "bad" }[it.visa_pay.status] ?? ""}">${esc(it.visa_pay.label)}</div>
         <p class="hint">Thresholds are set by the government and change, usually each spring. Confirm with the employer before applying.</p></section>` : ""}
       ${it.fit != null ? `<section class="sec"><h3>Match for you: ${esc(it.fit)} / 100</h3>
-        <p class="hint" style="margin:0">${(it.fit_terms || []).length ? `Matches your profile on ${it.fit_terms.map(esc).join(", ")}.` : "Few overlaps with your profile."} Edit pipeline/profile.json to change what counts.</p></section>` : ""}
+        <p class="hint" style="margin:0">${(it.fit_terms || []).length ? `Matches your profile on ${it.fit_terms.map(esc).join(", ")}.` : "Few overlaps with your profile."} </p></section>` : ""}
       <section class="sec"><h3>${esc(badgeLabel(it))}</h3>
         <p class="hint" style="margin:0 0 8px">${esc(badgeHelp(it))}</p>
-        <div class="why ${badgeClass(it)}">${esc((it.signals || []).filter((s) => s !== "Remote").join(" · ") || "Nothing in the advert about sponsorship or funding.")}
+        <div class="why ${badgeClass(it)}">${esc((it.signals || []).filter((s) => s !== "Remote").join(" · ") || "Evidence from the listing")}
           ${it.evidence ? `<p class="note">From the official page: “${esc(it.evidence)}”</p>` : ""}
           ${(it.clauses || []).length ? `<ul>${it.clauses.map((c) => `<li>${highlight(c)}</li>`).join("")}</ul>` : ""}</div>
       </section>

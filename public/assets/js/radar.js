@@ -1,7 +1,7 @@
 // Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
 import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js";
 import { state, tracker } from "./store.js";
-import { F, WHO, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
+import { F, WHO, PILLARS, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
   facetCounts, activeCount, activeChips, suggestions } from "./filters.js";
 import { openDrawer } from "./drawer.js";
 
@@ -99,13 +99,14 @@ export function render() {
   $("#resultCount").textContent = `${n(rows.length)} ${label}${F.q ? ` for "${F.q}"` : ""}`;
   const hidden = F.who === "all" ? 0 : count(state.items, { ...F, who: "all" }) - rows.length;
   $("#whoHint").innerHTML = hidden > 0
-    ? `${n(hidden)} more where sponsorship or funding isn't stated · <button class="link" data-who="all">Show everything</button>` : "";
+    ? `${n(hidden)} additional eligible listings · <button class="link" data-who="all">Show all</button>` : "";
   const ac = activeCount();
   $("#filterCount").textContent = ac || "";
   $("#applyFilters").textContent = `Show ${n(rows.length)} ${label}`;
 }
 
 function emptyHTML() {
+  if (!state.items.length) return '<div class="empty"><h3>No verified matches in the latest refresh</h3><p>New listings appear when the advert confirms sponsorship or funding and meets the subject and location rules.</p></div>';
   const sug = suggestions(state.items);
   const fixes = sug.map((s) => `<button class="btn" data-patch='${esc(JSON.stringify(s.patch))}'>${esc(s.text)} <small>+${n(s.gain)}</small></button>`).join("");
   return `<div class="empty"><h3>Nothing matches all of these filters</h3>
@@ -145,7 +146,7 @@ function rowHTML(it) {
     <div class="main"><h3>${esc(it.title)}</h3>
       <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}</div></div>
     <div class="right">
-      <div class="badges">${it.brand ? '<span class="b brand" title="A big name in news, media, tech or international work">★ Big name</span>' : ""}${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
+      <div class="badges">${it.brand ? '<span class="b brand" title="A big name in news, media, tech or international work">★ Big name</span>' : ""}${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(it.pillar || CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
       <div class="sub">${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
@@ -170,6 +171,8 @@ function renderPills() {
   const pills = [["all", "All", total], ["brands", "★ Big brands", brands], ["job", CAT.job.plural, c.job], ["sponsored", "Visa sponsorship", spons], ["part-time", "Part-time, 20h or less", pt],
     ["internship", CAT.internship.plural, c.internship], ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship],
     ["phd", CAT.phd.plural, c.phd]];
+  const pillarCounts = facetCounts(state.items, "cat", (it) => it.pillar);
+  pills.splice(1, 0, ...Object.entries(PILLARS).map(([key, label]) => [key, label, pillarCounts[label]]));
   const tabbed = F.wfh || F.pt || F.spons || F.brand;
   const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : k === "sponsored" ? F.spons : k === "part-time" ? F.pt : k === "brands" ? F.brand : F.cat === k && !tabbed);
   const dot = (k) => (CAT[k] ? `<i class="dot" style="background:${CAT[k].color}"></i>` : "");
@@ -179,8 +182,7 @@ function renderPills() {
 function renderWho() {
   const c = {};
   for (const k of Object.keys(WHO)) c[k] = count(state.items, { ...F, who: k });
-  const tip = { intl: "Sponsorship or funding stated by at least one check, UK internships, and roles open to international applicants",
-    confirmed: "Two or more independent checks agree (sponsorship for jobs, funding for fellowships and PhDs)", all: "Every listing that fits your profile" };
+  const tip = { intl: "Verified opportunities for international applicants", confirmed: "Explicit job sponsorship and fully funded PhDs", all: "All opportunities that pass the radar rules" };
   $("#who").innerHTML = `<span class="who-l">Who can apply</span>` + Object.entries(WHO).map(([k, w]) =>
     `<button role="radio" aria-checked="${F.who === k}" data-who="${k}" title="${esc(tip[k])}">${esc(w.label)} <small>${n(c[k])}</small></button>`).join("");
 }
