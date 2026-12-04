@@ -255,7 +255,7 @@ class Profile:
         if item.get("spam"):
             return False, "training-course advert, not a job"
         if self.veto_title_rx and self.veto_title_rx.search(item.get("title", "")):
-            return False, "job title doesn't match your profile"
+            return False, "title ruled out (veto_title: warehouse or shift work)"   # its own reason: never kept as a targeted lead
         if self.lang_ok:
             if item.get("advert_lang", "en") != "en":
                 return False, "advert not in English"

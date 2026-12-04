@@ -719,7 +719,9 @@ def test_veto_title_rules_out_warehouse_data_reporters():
     p = scoring.Profile({"roles": ["data reporter"], "gate": {"min_score": 1}, "veto_title": ["warehouse administrator", "4on/4off"]})
     keep, why = p.relevant({"title": "Warehouse Administrator & Data Reporter (4on/4off)", "category": "job", "country": "GB",
                             "text": "Data reporter for our warehouse."})
-    assert not keep and why == "job title doesn't match your profile"
+    assert not keep and why == "title ruled out (veto_title: warehouse or shift work)"
+    # a data journalism tag doesn't rescue it as a targeted lead (an ordinary title mismatch would be)
+    assert not focus.keep_as_targeted_lead({"topics": ["data-journalism"], "category": "job"}, why)
     assert p.relevant({"title": "Data Reporter", "category": "job", "country": "GB", "text": "Data reporter for our newsroom."})[0]
 
 
