@@ -714,6 +714,15 @@ def test_jsearch_keeps_aggregator_only_jobs_via_google_jobs_and_merges_copies(pi
                             "1 only listed on sign-up-walled aggregators: they open on Google Jobs; 1 duplicate copies merged")
 
 
+def test_veto_title_rules_out_warehouse_data_reporters():
+    import scoring
+    p = scoring.Profile({"roles": ["data reporter"], "gate": {"min_score": 1}, "veto_title": ["warehouse administrator", "4on/4off"]})
+    keep, why = p.relevant({"title": "Warehouse Administrator & Data Reporter (4on/4off)", "category": "job", "country": "GB",
+                            "text": "Data reporter for our warehouse."})
+    assert not keep and why == "job title doesn't match your profile"
+    assert p.relevant({"title": "Data Reporter", "category": "job", "country": "GB", "text": "Data reporter for our newsroom."})[0]
+
+
 def test_rotating_search_keeps_earlier_finds_and_reports_each_search(pipeline, monkeypatch):
     monkeypatch.setenv("RAPIDAPI_KEY", "rapid-secret-5678")
     assert pipeline.run() == 0

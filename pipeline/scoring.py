@@ -140,6 +140,9 @@ class Profile:
         favoid = [t for t in self.data.get("fellowship_avoid", []) if t.strip()]
         self.fellow_avoid_rx = re.compile("|".join(re.escape(t) for t in favoid), re.I) if favoid else None
         self.blocked = [b.lower() for b in self.data.get("blocked_orgs", []) if b.strip()]
+        # titles that rule a job out whatever else they say ('Warehouse Administrator & Data Reporter (4on/4off)'):
+        # avoid_title only lowers the score, so a target role in the same title could outweigh it
+        self.veto_title_rx = _words(self.data.get("veto_title", []))
         langs = self.data.get("languages", {})
         self.speaks = {l.lower() for l in langs.get("speaks", [])}
         self.lang_ok = self.speaks | {l.lower() for l in langs.get("also_ok", [])}
@@ -251,6 +254,8 @@ class Profile:
             return False, "blocked advertiser (course seller)"
         if item.get("spam"):
             return False, "training-course advert, not a job"
+        if self.veto_title_rx and self.veto_title_rx.search(item.get("title", "")):
+            return False, "job title doesn't match your profile"
         if self.lang_ok:
             if item.get("advert_lang", "en") != "en":
                 return False, "advert not in English"
