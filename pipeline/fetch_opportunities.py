@@ -570,6 +570,7 @@ def fetch_jsearch(src):
     per = {"year": "a year", "month": "a month", "week": "a week", "day": "a day", "hour": "an hour"}
     out, errors, first_error = [], 0, ""
     kept_meta, via_google, merged = [], 0, 0      # one entry per kept listing, for merging aggregator copies
+    searched = []                                  # rows each search returned, for the source health note
     # several sets of searches, one set a day in turn: more coverage for the same monthly quota
     if src.get("query_sets"):
         queries = src["query_sets"][NOW.toordinal() % len(src["query_sets"])]
@@ -586,8 +587,15 @@ def fetch_jsearch(src):
         try:
             # JSearch v5: GET /search-v2 (the old /search endpoint no longer answers)
             r = polite_get(f"https://{host}/search-v2", params=params, headers={"X-RapidAPI-Key": key, "X-RapidAPI-Host": host})
-            data = r.json().get("data") or []
+            payload = r.json()
+            data = payload.get("data") or []
             rows = data.get("jobs", []) if isinstance(data, dict) else data
+            said = ""
+            if not rows:     # an empty answer can be a refusal sent with HTTP 200: keep what the API said
+                err = payload.get("error")
+                said = payload.get("message") or (err.get("message") if isinstance(err, dict) else err) or \
+                    ("" if payload.get("status") in (None, "OK") else payload.get("status"))
+            searched.append(f'"{q["q"]}" {len(rows)}' + (f" ({one_line(scrub(said), 90)})" if said else ""))
         except requests.exceptions.ProxyError:
             raise
         except Exception as e:
@@ -635,7 +643,7 @@ def fetch_jsearch(src):
     if errors == len(queries):
         raise RuntimeError(f"every JSearch request failed ({first_error})")
     via_google = sum(1 for m in kept_meta if m["quality"] == 3)
-    notes = []
+    notes = [f"searches today (rows found): {', '.join(searched)}"] if searched else []
     if via_google:
         notes.append(f"{via_google} only listed on sign-up-walled aggregators: they open on Google Jobs")
     if merged:
@@ -2189,6 +2197,8 @@ def run():
     # feed/page listings persist until pruned (feeds only show the latest items)
     by_id = {it["id"]: it for it in items}
     active_indexes = {src["key"] for src in sources if src.get("active_index")}
+    carry_days = {src["key"]: (NOW - dt.timedelta(days=int(src["carry_days"]))).isoformat(timespec="seconds").replace("+00:00", "Z")
+                  for src in sources if src.get("carry_days")}
     for it in items:
         it["first_seen_at"] = previous.get(it["id"], {}).get("first_seen_at") or NOW_ISO
     for pid, p in previous.items():
@@ -2197,6 +2207,8 @@ def run():
         kind = p.get("source_key", "").split("-")[0]
         if p.get("source_key") in carry_keys or (kind in ("feed", "page") and p.get("source_key") not in active_indexes):
             items.append(p)
+        elif p.get("source_key") in carry_days and (p.get("posted_at") or p.get("first_seen_at") or "") >= carry_days[p["source_key"]]:
+            items.append(p)      # a search that rotates its queries (JSearch): missing today means not searched for today, not closed
         # board/API listings missing from a successful fetch were closed by the employer: dropped
 
     items = rescore_carried(items, dropped)

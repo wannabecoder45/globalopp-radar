@@ -3730,9 +3730,9 @@
      "pages": 2
     }
    ],
-   "_note": "Google for Jobs through JSearch: how listings that are also on Indeed, LinkedIn and newsroom career sites (News UK, The Guardian, the FT, Sky News) reach the radar. Listings Google only knows through sign-up-walled aggregators (JobLeads, Jobrapido, BeBee) open on Google Jobs instead of being dropped. Free plan: 200 requests a month; one set of two searches a day in turn, 10 result pages each (charged as 2 requests), so about 120 a month.",
+   "_note": "Google for Jobs through JSearch: how listings that are also on Indeed, LinkedIn and newsroom career sites (News UK, The Guardian, the FT, Sky News) reach the radar. Listings Google only knows through sign-up-walled aggregators (JobLeads, Jobrapido, BeBee) open on Google Jobs instead of being dropped. Free plan: 200 requests a month; one set of two searches a day in turn, 10 result pages each (charged as 2 requests), so about 120 a month. Each set runs once a week, so it searches the past month, and what earlier days found stays listed for 30 days from posting (carry_days) instead of vanishing when the next day's set runs.",
    "strict_schedule": true,
-   "date_posted": "week",
+   "date_posted": "month",
    "query_sets": [
     [
      {
@@ -3806,7 +3806,8 @@
     ]
    ],
    "hour_offset": 12,
-   "focus_source": true
+   "focus_source": true,
+   "carry_days": 30
   },
   {
    "name": "Himalayas (remote jobs open to the UK)",

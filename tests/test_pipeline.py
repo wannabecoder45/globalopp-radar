@@ -710,7 +710,25 @@ def test_jsearch_keeps_aggregator_only_jobs_via_google_jobs_and_merges_copies(pi
     assert g["url"] == "https://www.google.com/search?q=Data+Visualisation+Journalist+News+UK+London&ibp=htl%3Bjobs"
     assert g["team"] == "Google Jobs (listed via JobLeads)" and g["org"] == "News UK"
     assert t["Data Journalist"]["url"] == "https://www.linkedin.com/jobs/view/9"
-    assert src["_diag"] == "1 only listed on sign-up-walled aggregators: they open on Google Jobs; 1 duplicate copies merged"
+    assert src["_diag"] == ('searches today (rows found): "data journalist jobs in United Kingdom" 3; '
+                            "1 only listed on sign-up-walled aggregators: they open on Google Jobs; 1 duplicate copies merged")
+
+
+def test_rotating_search_keeps_earlier_finds_and_reports_each_search(pipeline, monkeypatch):
+    monkeypatch.setenv("RAPIDAPI_KEY", "rapid-secret-5678")
+    assert pipeline.run() == 0
+    first, _, _ = outputs(pipeline)
+    assert "Data Reporter" in {i["title"] for i in first["items"]}                 # found by JSearch
+    # the next day's searches find nothing, and the API says why (an empty answer can be a refusal sent with HTTP 200)
+    empty = '{"status": "OK", "message": "No results for key rapid-secret-5678", "data": []}'
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({"jsearch.p.rapidapi.com/search": empty}))
+    pipeline.HEALTH.clear()
+    assert pipeline.run() == 0
+    second, stats, _ = outputs(pipeline)
+    assert "Data Reporter" in {i["title"] for i in second["items"]}                # not searched for today is not closed
+    js = next(s for s in stats["sources"] if s["type"] == "jsearch")
+    assert js["status"] == "ok" and js["count"] == 0
+    assert js["error"] == 'searches today (rows found): "data journalist visa sponsorship in United Kingdom" 0 (No results for key ***)'
 
 
 def test_remote_anywhere_walled_links_and_programmes(pipeline):

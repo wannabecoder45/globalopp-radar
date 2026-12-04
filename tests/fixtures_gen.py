@@ -208,7 +208,7 @@ def write(dest: Path):
                         {"name": "Reed (UK)", "type": "reed", "terms": ["data journalist"]},
                         {"name": "Arbeitnow UK (visa-sponsored jobs)", "type": "arbeitnow", "base": "https://www.arbeitnow.co.uk/api/job-board-api", "country": "gb", "pages": 2},
                         {"name": "Jooble (UK)", "type": "jooble", "host": "uk.jooble.org", "country": "gb", "terms": ["data journalist", "policy analyst"]},
-                        {"name": "JSearch (Google for Jobs)", "type": "jsearch", "country": "gb", "queries": ["data journalist visa sponsorship in United Kingdom"]},
+                        {"name": "JSearch (Google for Jobs)", "type": "jsearch", "country": "gb", "queries": ["data journalist visa sponsorship in United Kingdom"], "carry_days": 30},
                         {"name": "Remotive (remote internships)", "type": "remote", "provider": "remotive", "searches": ["intern"]},
                         {"name": "Remote OK (remote internships)", "type": "remote", "provider": "remoteok"}],
                "ats": [{"org": "Stripe", "ats": "greenhouse", "slug": "stripe", "field": "Software & AI", "domain": "stripe.com", "sponsor_history": True},
