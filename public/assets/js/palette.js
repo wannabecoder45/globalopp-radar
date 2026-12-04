@@ -1,8 +1,8 @@
 // Cmd/Ctrl+K command palette: jump to any listing, organisation, view or action.
-import { $, esc, CAT, emit } from "./util.js";
-import { state } from "./store.js";
-import { setFilter, resetFilters } from "./filters.js";
-import { openDrawer } from "./drawer.js";
+import { $, esc, CAT, emit } from "./util.js?v=labels1";
+import { state } from "./store.js?v=labels1";
+import { setFilter, resetFilters } from "./filters.js?v=labels1";
+import { openDrawer } from "./drawer.js?v=labels1";
 
 let items = [], sel = 0, actions = {};
 
@@ -31,13 +31,13 @@ function commands() {
     { l: "Go to Opportunity Radar", s: "View", go: go("radar") }, { l: "Go to Who to Approach", s: "View", go: go("approach") },
     { l: "Go to My Tracker", s: "View", go: go("tracker") },
     { l: "Show internships", s: "Filter", go: cat("internship") }, { l: "Show jobs", s: "Filter", go: cat("job") },
-    { l: "Show funded PhDs", s: "Filter", go: cat("phd") }, { l: "Show fellowships", s: "Filter", go: cat("fellowship") },
+    { l: "Show PhDs", s: "Filter", go: cat("phd") }, { l: "Show fellowships", s: "Filter", go: cat("fellowship") },
     { l: "Show remote internships", s: "Filter", go: cat("internship", { wfh: true }) },
     { l: "Show internships that fit Student visa hours (20 a week)", s: "Filter", go: cat("internship", { hours: ["fits"] }) },
-    { l: "Show sponsored jobs and fully funded PhDs", s: "Filter", go: () => { location.hash = "radar"; setFilter({ who: "confirmed" }); } },
+    { l: "Show multiple sponsorship or funding signals", s: "Filter", go: () => { location.hash = "radar"; setFilter({ who: "confirmed" }); } },
     { l: "Show what closes in the next 7 days", s: "Filter", go: () => { location.hash = "radar"; setFilter({ closing: "7d", sort: "closing" }); } },
     { l: "Show source health (which feeds worked)", s: "View", go: () => emit("health") },
-    { l: "Show all verified listings", s: "Filter", go: () => { location.hash = "radar"; setFilter({ who: "all" }); } },
+    { l: "Show everything, including sponsorship not stated", s: "Filter", go: () => { location.hash = "radar"; setFilter({ who: "all" }); } },
     { l: "Coming up: fellowships, PhD funding, schemes and visa rules to watch", s: "View", go: () => { location.hash = "upcoming"; } },
     { l: "Show strong matches for me", s: "Filter", go: () => { location.hash = "radar"; setFilter({ strong: true, sort: "best" }); } },
     { l: "Hide jobs below the visa pay threshold", s: "Filter", go: () => { location.hash = "radar"; setFilter({ visa: ["meets", "lower-rate", "depends", "unknown"] }); } },

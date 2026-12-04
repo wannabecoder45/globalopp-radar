@@ -7,15 +7,13 @@ REPO = Path(__file__).resolve().parent.parent
 
 def outputs(p):
     d = p.DATA
-    feed = json.loads((d / "opportunities.json").read_text())
-    feed["items"] = [{**feed["metadata"][row["id"]], **row} for row in feed["items"]]
-    return feed, json.loads((d / "stats.json").read_text())
+    return json.loads((d / "opportunities.json").read_text()), json.loads((d / "stats.json").read_text())
 
 
 def gh_jobs(n=2, where="London, UK"):
     return json.dumps({"jobs": [{"title": f"Data Journalist {i}", "absolute_url": f"https://job-boards.greenhouse.io/tortoisemedia/jobs/{i}",
                                  "location": {"name": where}, "first_published": "2026-12-01T09:00:00Z",
-                                 "content": "&lt;p&gt;Join Tortoise Media's newsroom as a data journalist. Visa sponsorship is available.&lt;/p&gt;"} for i in range(1, n + 1)]})
+                                 "content": "&lt;p&gt;Join Tortoise Media's newsroom as a data journalist.&lt;/p&gt;"} for i in range(1, n + 1)]})
 
 
 def use_discovery(pipeline, tmp_path, employers, settings=None):

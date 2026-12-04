@@ -1,7 +1,7 @@
 // My Tracker: a four-stage board kept in localStorage, with notes and CSV export.
-import { $, esc, flag, csv, download, toast, on, fmtDate } from "./util.js";
-import { tracker, STAGES, state } from "./store.js";
-import { openDrawer } from "./drawer.js";
+import { $, esc, flag, csv, download, toast, on, fmtDate, badgeLabel } from "./util.js?v=labels1";
+import { tracker, STAGES, state } from "./store.js?v=labels1";
+import { openDrawer } from "./drawer.js?v=labels1";
 
 export function initTracker() {
   const board = $("#board");
@@ -41,10 +41,10 @@ export function renderTracker() {
 }
 
 function exportCsv() {
-  const rows = [["Stage", "Title", "Organization", "Category", "Location", "Country", "Confidence", "Salary", "Deadline", "Apply URL", "Notes", "Saved at"]];
-  for (const [, v] of Object.entries(tracker.all())) {
+  const rows = [["Stage", "Title", "Organization", "Category", "Location", "Country", "Sponsorship / funding evidence", "Salary", "Deadline", "Apply URL", "Notes", "Saved at"]];
+  for (const [id, v] of Object.entries(tracker.all())) {
     const s = v.snap || {};
-    rows.push([v.stage, s.title, s.org, s.category, s.location, s.country, s.badge, s.salary, s.deadline, s.url, v.notes, v.saved_at]);
+    rows.push([v.stage, s.title, s.org, s.category, s.location, s.country, state.byId.has(id) ? badgeLabel(state.byId.get(id)) : s.evidenceLabel || "Check original advert", s.salary, s.deadline, s.url, v.notes, v.saved_at]);
   }
   if (rows.length === 1) { toast("Nothing to export yet"); return; }
   download(`globalopp-tracker-${new Date().toISOString().slice(0, 10)}.csv`, csv(rows));

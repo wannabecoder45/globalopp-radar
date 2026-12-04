@@ -1,11 +1,11 @@
 """
-GlobalOpp Radar: collect, verify and publish profile-matched opportunities.
+GlobalOpp Radar: hourly data engine.
 
 Fetches employer job boards (Greenhouse, Lever, Ashby), job-search APIs (Arbeitnow without a key;
 Adzuna and Reed with free keys), PhD and research feeds (RSS/Atom) and public listing pages.
 Normalises, classifies (sponsorship / funding badge), checks pay against visa salary rules,
 scores personal fit, de-duplicates and prunes. Writes:
-  public/data/opportunities.json      verified opportunities and site metadata
+  public/data/opportunities.json      the feed the site loads
   public/data/details/<source>.json   full descriptions, loaded when a listing is opened
   public/data/stats.json              counts, source health and run history
   public/data/outreach_directory.json "Who to Approach" playbooks (validated copy)
@@ -28,10 +28,8 @@ import time
 import urllib.robotparser
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
-from functools import wraps
 from pathlib import Path
-from tempfile import NamedTemporaryFile
-from urllib.parse import urlparse
+from urllib.parse import quote, parse_qsl, urlencode, urljoin, urlparse, urlunparse
 from xml.sax.saxutils import escape as xml_escape
 
 import requests
@@ -42,45 +40,6 @@ sys.path.insert(0, str(HERE))
 import classifier  # noqa: E402
 import geo  # noqa: E402
 import scoring  # noqa: E402
-import radar_rules  # noqa: E402
-from scrapers import (  # noqa: E402
-    academictransfer,
-    journalismfund,
-    programme_page,
-    serpapi,
-    structured,
-    greenhouse,
-    lever,
-    ashby,
-    arbeitnow,
-    adzuna,
-    reed,
-    jooble,
-    jsearch,
-    smartrecruiters,
-    journoresources,
-    w4mp,
-    rss,
-    page,
-    programmes,
-    workday,
-    avature,
-    wp_json,
-    workable,
-    recruitee,
-    personio,
-    teamtailor,
-    bamboohr,
-    breezy,
-    jobtech,
-    oracle_hcm,
-    themuse,
-    pinpoint,
-    remote,
-)
-from scrapers.common import (  # noqa: E402
-    canonical, deep_link, host_domain, new_item, norm_org, one_line, text_of,
-)
 
 ROOT = Path(os.getenv("GOR_ROOT", HERE.parent))
 SOURCES_FILE = Path(os.getenv("GOR_SOURCES", HERE / "sources.json"))
@@ -102,14 +61,6 @@ S.headers.update({"User-Agent": CFG.get("user_agent", "GlobalOppRadar/1.0"), "Ac
 HEALTH = []
 LANG_DROPS = {}         # language -> listings dropped because they need it
 _last_hit = {}
-_http_threads = threading.local()
-_USER_AGENTS = (
-    "GlobalOppRadar/2.0 (public opportunity index)",
-    "GlobalOppRadar/2.0 (job and funding feed reader)",
-    "GlobalOppRadar/2.0 (public vacancy reader)",
-)
-_accept = "application/json, text/html;q=0.9, application/xml;q=0.8, */*;q=0.5"
-
 
 
 class NotConfigured(Exception):
@@ -142,44 +93,27 @@ def polite(method, url, tries=3, **kw):
     host = urlparse(url).netloc
     delay = SET.get("request_delay_s", 0.6)
     for dom, d in SLOW_HOSTS.items():
-        if host == dom or host.endswith("." + dom):
+        if host.endswith(dom):
             host, delay = dom, d
     last = None
-    session = S
-    if threading.current_thread().name.startswith("fetch") and isinstance(S.get, type(requests.Session.get.__get__(S))):
-        if not hasattr(_http_threads, "session"):
-            _http_threads.session = requests.Session()
-            _http_threads.session.headers["Accept"] = _accept
-        session = _http_threads.session
-    send = session.post if method == "POST" else session.get
-    headers = kw.pop("headers", None) or {}
+    send = S.post if method == "POST" else S.get
     lock = _host_lock(host)
     for attempt in range(tries):
         if STOP.is_set() and threading.current_thread().name.startswith("fetch"):
             raise TimeUp("the run's time limit was reached")      # only source fetchers stop; the watchlist still runs
         try:
             with lock:
-                wait = delay - (time.monotonic() - _last_hit.get(host, 0))
-                worker = threading.current_thread().name.startswith("fetch")
-                if worker and STOP.is_set():
-                    raise TimeUp("the run's time limit was reached")
+                wait = delay - (time.time() - _last_hit.get(host, 0))
                 if wait > 0:
-                    if worker and STOP.wait(wait):
-                        raise TimeUp("the run's time limit was reached")
-                    if not worker:
-                        time.sleep(wait)
+                    time.sleep(wait)
                 try:
-                    r = send(url, timeout=(8, 20), headers={"User-Agent": _USER_AGENTS[(len(host) + attempt) % len(_USER_AGENTS)],
-                                                            **headers}, **kw)
-                    if r.status_code == 429 or r.status_code >= 500:
-                        retry = r.headers.get("Retry-After", "")
-                        backoff = min(int(retry), 60) if retry.isdigit() else 2 ** attempt * 3
+                    r = send(url, timeout=30, **kw)
                 finally:
-                    _last_hit[host] = time.monotonic()
-                if r.status_code == 429 or r.status_code >= 500:
-                    _last_hit[host] += backoff
+                    _last_hit[host] = time.time()
             if r.status_code == 429 or r.status_code >= 500:
-                last = requests.HTTPError(f"HTTP {r.status_code}", response=r)
+                retry = r.headers.get("Retry-After", "")
+                time.sleep(min(int(retry), 60) if retry.isdigit() else 2 ** attempt * 5)
+                last = requests.HTTPError(f"HTTP {r.status_code}")
                 continue
             r.raise_for_status()
             return r
@@ -189,8 +123,7 @@ def polite(method, url, tries=3, **kw):
             last = e
             if getattr(getattr(e, "response", None), "status_code", 0) in (400, 401, 403, 404, 410):
                 break
-            if attempt + 1 < tries:
-                time.sleep(2 ** attempt * 2)
+            time.sleep(2 ** attempt * 2)
     raise last
 
 
@@ -202,7 +135,7 @@ def polite_post(url, tries=3, **kw):
     return polite("POST", url, tries, **kw)
 
 
-SECRET_ENV = ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY", "SERPAPI_KEY")
+SECRET_ENV = ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY")
 
 
 def scrub(text):
@@ -247,12 +180,412 @@ def health(name, kind, ok, count=0, error="", ms=0, url="", status=None, ran_at=
     print(f"[{(status or ('ok' if ok else 'ERR'))[:4]:4}] {kind:9} {name}: {count} {err}", flush=True)
 
 
+# ======================================================================== text helpers
+def text_of(raw_html):
+    """Readable plain text from HTML (keeps paragraph breaks)."""
+    if not raw_html:
+        return ""
+    raw_html = html.unescape(raw_html) if "&lt;" in raw_html else raw_html
+    soup = BeautifulSoup(raw_html, "html.parser")
+    for br in soup.find_all(["br"]):
+        br.replace_with("\n")
+    for blk in soup.find_all(["p", "li", "h1", "h2", "h3", "h4", "div", "tr", "article", "section", "ul", "ol"]):
+        blk.insert_before("\n")
+        blk.insert_after("\n")
+    for li in soup.find_all("li"):
+        li.insert_before("• ")
+    t = soup.get_text("")
+    t = re.sub(r"[ \t ]+", " ", t)
+    t = re.sub(r"\n\s*\n+", "\n\n", t)
+    return t.strip()
 
 
+def one_line(t, n):
+    t = re.sub(r"\s+", " ", t or "").strip()
+    return t if len(t) <= n else t[: n - 1].rsplit(" ", 1)[0] + "…"
 
 
+GENERIC_PATHS = {"", "jobs", "job", "careers", "career", "vacancies", "vacancy", "postgraduate", "research", "phd", "phds", "study",
+                 "opportunities", "work-with-us", "join-us", "en", "en-gb", "home", "index.html", "index.php", "apply", "about", "funding"}
+ID_PARAM = re.compile(r"(^|&)(gh_jid|jobid|job_id|jobId|id|ref|jk|vacancy|vacancyid|req|reqid|requisition|jid|pid|show|positionid|vacancyId)=", re.I)
 
 
+def deep_link(url):
+    """True when the link points at one opening (a path below the site's job index, or an id parameter), not a homepage."""
+    try:
+        p = urlparse(url or "")
+    except ValueError:
+        return False
+    if not p.netloc:
+        return False
+    if ID_PARAM.search(p.query or ""):
+        return True
+    segs = [s for s in (p.path or "").split("/") if s]
+    return bool(segs) and not (len(segs) == 1 and segs[0].lower() in GENERIC_PATHS)
+
+
+def canonical(url):
+    if not url:
+        return ""
+    p = urlparse(url.strip())
+    # drop tracking parameters only; ids such as ?ref=ENG422 or ?gh_jid=123 identify the listing
+    q = [(k, v) for k, v in parse_qsl(p.query) if not re.match(r"(utm_|gh_src$|lever-(source|origin)|fbclid$|gclid$|mc_cid$|mc_eid$)", k, re.I)]
+    host = p.netloc.lower()
+    if host.endswith("indeed.com"):
+        q = [(k, v) for k, v in q if k == "jk"]
+    elif host.endswith("totaljobs.com"):
+        q = []
+    return urlunparse(((p.scheme or "https").lower(), p.netloc.lower(), p.path.rstrip("/") or "/", "", urlencode(q), ""))
+
+
+def iso(value):
+    """Best-effort ISO timestamp (UTC) from the many date formats feeds use."""
+    if value in (None, ""):
+        return ""
+    if isinstance(value, (int, float)):
+        return dt.datetime.fromtimestamp(value / 1000 if value > 1e11 else value, dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    v = str(value).strip()
+    fmts = ["%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%S",
+            "%Y-%m-%d", "%a, %d %b %Y %H:%M:%S %Z", "%a, %d %b %Y %H:%M:%S %z", "%d/%m/%Y", "%d %b %Y", "%d %B %Y"]
+    for f in fmts:
+        try:
+            d = dt.datetime.strptime(v.replace("Z", "+0000") if "%z" in f else v, f)
+            if d.tzinfo is None:
+                d = d.replace(tzinfo=dt.timezone.utc)
+            return d.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        except ValueError:
+            continue
+    try:                                   # e.g. 2026-11-30T09:15:00.0000000 (7-digit fractions)
+        d = dt.datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", v).replace("Z", "+00:00"))
+        d = d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+        return d.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    except ValueError:
+        return ""
+
+
+def make_id(*parts):
+    return hashlib.sha1("|".join(str(p).lower().strip() for p in parts).encode()).hexdigest()[:14]
+
+
+def host_domain(url):
+    h = urlparse(url or "").netloc.lower()
+    return re.sub(r"^(www|jobs|careers|employment|vacatures|werkenbij|api|boards|job-boards)\.", "", h)
+
+
+def norm_org(name):
+    n = (name or "").lower().replace("&", " and ")
+    n = re.sub(r"[.']", "", n)
+    n = re.sub(r"[^a-z0-9 ]", " ", n)
+    n = re.sub(r"\b(ltd|limited|plc|llp|lp|llc|inc|uk|group|the|co|company|holdings|bv|b v|nv|n v|gmbh|sa)\b", " ", n)
+    return re.sub(r"\s+", " ", n).strip()
+
+
+def new_item(source, title, url, org="", location="", text="", posted="", salary="", team="", **extra):
+    it = {"title": one_line(title, 180), "org": one_line(org or source.get("org", ""), 120), "location": one_line(location, 120),
+          "url": canonical(url), "text": text or "", "posted_at": iso(posted), "salary": salary or "", "team": one_line(team, 80),
+          "source": source["name"], "source_key": source["key"], "domain": source.get("domain") or ""}
+    it.update(extra)
+    return it
+
+
+def money(cur, lo, hi=None, per=""):
+    s = {"GBP": "£", "EUR": "€", "USD": "$"}.get(cur, (cur + " ") if cur else "")
+    out = f"{s}{int(lo):,}" + (f"–{s}{int(hi):,}" if hi and int(hi) != int(lo) else "")
+    return out + (f" {per}" if per else "")
+
+
+# ======================================================================== employer boards
+def fetch_greenhouse(src):
+    hosts = ["https://boards-api.eu.greenhouse.io", "https://boards-api.greenhouse.io"] if src.get("eu") else \
+            ["https://boards-api.greenhouse.io", "https://boards-api.eu.greenhouse.io"]
+    first = None
+    for h in hosts:
+        url = f"{h}/v1/boards/{src['slug']}/jobs?content=true"
+        try:
+            jobs = polite_get(url, tries=2).json().get("jobs", [])
+            return url, [new_item(src, j.get("title"), j.get("absolute_url"), location=(j.get("location") or {}).get("name", ""),
+                                  text=text_of(j.get("content", "")), posted=j.get("first_published") or j.get("updated_at"),
+                                  team=", ".join(d.get("name", "") for d in (j.get("departments") or [])[:2])) for j in jobs]
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            first = first or e
+    raise first
+
+
+def fetch_lever(src):
+    last = None
+    for h in ("https://api.lever.co", "https://api.eu.lever.co"):
+        url = f"{h}/v0/postings/{src['slug']}?mode=json"
+        try:
+            data = polite_get(url, tries=2).json()
+            out = []
+            for j in data:
+                c = j.get("categories") or {}
+                sal, sr = "", j.get("salaryRange") or {}
+                if sr.get("min"):
+                    per = ("per " + re.sub(r"^per-|-(salary|wage)$", "", sr["interval"]).replace("-", " ")) if sr.get("interval") else ""
+                    sal = money(sr.get("currency", "USD"), sr["min"], sr.get("max"), per)
+                body = j.get("descriptionPlain") or text_of(j.get("description", ""))
+                for lst in j.get("lists") or []:
+                    body += f"\n\n{lst.get('text', '')}\n" + text_of(lst.get("content", ""))
+                body += "\n\n" + (j.get("additionalPlain") or "")
+                locs = c.get("allLocations") or [c.get("location", "")]
+                loc = " / ".join(l for l in locs if l) + (" (Remote)" if (j.get("workplaceType") or "").lower() == "remote" else "")
+                out.append(new_item(src, j.get("text"), j.get("hostedUrl"), location=loc, text=body.strip(), posted=j.get("createdAt"),
+                                    salary=sal, team=c.get("team") or c.get("department") or ""))
+            return url, out
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            last = e
+    raise last
+
+
+def fetch_ashby(src):
+    url = f"https://api.ashbyhq.com/posting-api/job-board/{src['slug']}?includeCompensation=true"
+    data = polite_get(url).json()
+    out = []
+    for j in data.get("jobs", []):
+        if j.get("isListed") is False:
+            continue
+        loc = j.get("location") or ""
+        sec = [s.get("location", "") for s in (j.get("secondaryLocations") or []) if isinstance(s, dict)]
+        if sec:
+            loc = " / ".join([loc] + sec[:3])
+        if j.get("isRemote"):
+            loc += " (Remote)"
+        out.append(new_item(src, j.get("title"), j.get("jobUrl"), location=loc, text=j.get("descriptionPlain") or text_of(j.get("descriptionHtml", "")),
+                            posted=j.get("publishedAt"), salary=(j.get("compensation") or {}).get("compensationTierSummary") or "",
+                            team=j.get("department") or j.get("team") or ""))
+    return url, out
+
+
+# ======================================================================== job-search APIs
+def fetch_arbeitnow(src):
+    base = src.get("base", "https://www.arbeitnow.com/api/job-board-api") + "?visa_sponsorship=true"
+    out = []
+    for page in range(1, src.get("pages", 3) + 1):
+        data = polite_get(f"{base}&page={page}").json()
+        rows = data.get("data", [])
+        for j in rows:
+            loc = (j.get("location") or "") + (" (Remote)" if j.get("remote") else "")
+            out.append(new_item(src, j.get("title"), j.get("url"), org=j.get("company_name", ""), location=loc,
+                                text=text_of(j.get("description", "")), posted=j.get("created_at"),
+                                team=", ".join((j.get("tags") or [])[:3]), visa_feed=True,
+                                job_types=", ".join(j.get("job_types") or []), default_country=src.get("country", "").upper()))
+        if not rows or not (data.get("links") or {}).get("next"):
+            break
+    return base, out
+
+
+def fetch_adzuna(src):
+    app_id, key = os.getenv("ADZUNA_APP_ID"), os.getenv("ADZUNA_APP_KEY")
+    if not (app_id and key):
+        raise NotConfigured("needs a free key: add the ADZUNA_APP_ID and ADZUNA_APP_KEY secrets (see README)")
+    cc = src["country"]
+    cur = {"gb": "GBP", "nl": "EUR", "de": "EUR", "fr": "EUR", "ie": "EUR", "us": "USD"}.get(cc, "")
+    out, errors = [], 0
+    for term in src["terms"]:
+        url = f"https://api.adzuna.com/v1/api/jobs/{cc}/search/1"
+        try:
+            r = polite_get(url, params={"app_id": app_id, "app_key": key, "what_phrase": term, "results_per_page": 50,
+                                        "max_days_old": 14, "content-type": "application/json"})
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            errors += 1
+            continue
+        for j in r.json().get("results", []):
+            real = str(j.get("salary_is_predicted", "0")) == "0" and j.get("salary_min")
+            sal = money(cur, j["salary_min"], j.get("salary_max"), "a year") if real else ""
+            out.append(new_item(src, j.get("title"), j.get("redirect_url"), org=(j.get("company") or {}).get("display_name", ""),
+                                location=(j.get("location") or {}).get("display_name", ""), text=text_of(j.get("description", "")),
+                                posted=j.get("created"), salary=sal, team=(j.get("category") or {}).get("label", ""),
+                                salary_min=j.get("salary_min") if real else None, salary_max=j.get("salary_max") if real else None,
+                                default_country=cc.upper()))
+    if errors == len(src["terms"]):
+        raise RuntimeError("every Adzuna request failed (check the keys or the daily quota)")
+    return "https://api.adzuna.com/v1/api/jobs/" + cc, out
+
+
+def fetch_reed(src):
+    key = os.getenv("REED_API_KEY")
+    if not key:
+        raise NotConfigured("needs a free key: add the REED_API_KEY secret (see README)")
+    out, errors = [], 0
+    calls = [(t, p) for t in src["terms"] for p in range(int(src.get("pages", 1)))]
+    short, ok_calls = set(), 0             # terms whose first page wasn't full get no second page
+    for term, page in calls:
+        if term in short:
+            continue
+        try:
+            r = polite_get("https://www.reed.co.uk/api/1.0/search", params={"keywords": term, "resultsToTake": 100, "resultsToSkip": page * 100,
+                                                                             **(src.get("params") or {})}, auth=(key, ""))
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            errors += 1
+            continue
+        results = r.json().get("results", [])
+        ok_calls += 1
+        if len(results) < 100:
+            short.add(term)
+        for j in results:
+            lo, hi = j.get("minimumSalary"), j.get("maximumSalary")
+            out.append(new_item(src, j.get("jobTitle"), j.get("jobUrl"), org=j.get("employerName", ""), location=j.get("locationName", ""),
+                                text=text_of(j.get("jobDescription", "")), posted=iso(j.get("date")),
+                                salary=money("GBP", lo, hi, "a year") if lo else "", salary_min=lo, salary_max=hi,
+                                deadline=(iso(j.get("expirationDate")) or "")[:10], default_country="GB", job_id=j.get("jobId")))
+    if errors and not ok_calls:
+        raise RuntimeError("every Reed request failed (check the key)")
+    if errors > ok_calls:                  # a half-failed run must not replace what was there: report it, so last run's listings stay
+        raise RuntimeError(f"Reed refused {errors} of {errors + ok_calls} searches (probably its rate limit); last run's listings are kept")
+    if errors:
+        src["_diag"] = f"{errors} of {errors + ok_calls} searches failed"
+    # Search results carry only the first ~450 characters of the advert, where sponsorship lines are rarely found:
+    # fetch the full advert for roles whose title fits the profile (reusing last run's copy when there is one).
+    seen, uniq = set(), []
+    for it in out:
+        if it.get("job_id") not in seen:
+            seen.add(it.get("job_id"))
+            uniq.append(it)
+    try:
+        prev = json.loads((DETAILS / f"{src['key']}.json").read_text())
+    except (OSError, ValueError):
+        prev = {}
+    budget = src.get("detail_limit", 150)
+    for it in uniq:
+        if budget <= 0 or not it.get("job_id"):
+            continue
+        if any(b in (it["org"] or "").lower() for b in PROFILE.blocked) or not PROFILE.match({"title": it["title"], "text": ""})[2]:
+            continue
+        old = (prev.get(make_id(it["url"], it["title"], it["org"])) or {}).get("text", "")
+        if len(old) > len(it["text"]) + 50:
+            it["text"] = old
+            continue
+        budget -= 1
+        try:
+            d = polite_get(f"https://www.reed.co.uk/api/1.0/jobs/{it['job_id']}", auth=(key, "")).json()
+            full = text_of(d.get("jobDescription", ""))
+            if len(full) > len(it["text"]):
+                it["text"] = full
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            pass
+    return "https://www.reed.co.uk/api/1.0/search", uniq
+
+
+def fetch_jooble(src):
+    """Jooble REST API: POST https://<country>.jooble.org/api/<key>. Free key on request (jooble.org/api/about)."""
+    key = os.getenv("JOOBLE_API_KEY")
+    if not key:
+        raise NotConfigured("needs a free key: request one at jooble.org/api/about, then add the JOOBLE_API_KEY secret (see README)")
+    host = src.get("host", "uk.jooble.org")
+    out, errors = [], 0
+    for term in src["terms"]:
+        try:
+            r = polite_post(f"https://{host}/api/{key}", json={"keywords": term, "location": src.get("location", ""),
+                                                              "page": "1", "ResultOnPage": str(src.get("per_term", 50))})
+            rows = r.json().get("jobs") or []
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            errors += 1
+            continue
+        for j in rows:
+            out.append(new_item(src, html.unescape(j.get("title") or ""), j.get("link"), org=j.get("company", ""),
+                                location=j.get("location", ""), text=text_of(j.get("snippet", "")), posted=j.get("updated"),
+                                salary=html.unescape(j.get("salary") or ""), team=j.get("type", ""),
+                                default_country=src.get("country", "").upper()))
+    if errors == len(src["terms"]):
+        raise RuntimeError("every Jooble request failed (check the key, or whether it works on this country's site)")
+    return f"https://{host}/api/", out
+
+
+# Aggregators that copy adverts and hide them behind a sign-up wall (beBee showed a "targetjobs" internship this way).
+WALLED = re.compile(r"bebee\.|jooble\.|talent\.com|jobrapido\.|jora\.com|careerjet\.|learn4good\.|jobilize\.|recruit\.net|jobsora\.|"
+                    r"whatjobs\.|adzuna\.|jobleads\.|joblift\.|trabajo\.org|simplyhired\.|ziprecruiter\.|jobtome\.|jobisjob\.|neuvoo\.|"
+                    r"getwork\.|jobcase\.|monster\.|tarta\.ai|lensa\.|grabjobs\.|jobgether\.|hiringcafe\.|bandana\.", re.I)
+TRUSTED = re.compile(r"linkedin\.com|indeed\.|glassdoor\.|reed\.co\.uk|totaljobs\.|guardian|jobs\.ac\.uk|greenhouse\.io|lever\.co|ashbyhq\.|"
+                     r"workable\.|myworkdayjobs\.|smartrecruiters\.|icims\.|successfactors|taleo\.|teamtailor\.|recruitee\.|bamboohr\.|"
+                     r"pinpointhq\.|careers\.|jobs\.", re.I)
+
+
+def jsearch_link(j):
+    """The best link for a Google for Jobs result: the employer's own page, then a trusted board, never a walled aggregator."""
+    opts = [o for o in (j.get("apply_options") or []) if isinstance(o, dict) and o.get("apply_link")]
+    main = j.get("job_apply_link") or ""
+    if main and j.get("job_apply_is_direct") and not WALLED.search(main):
+        return main
+    for o in opts:
+        if o.get("is_direct") and not WALLED.search(o["apply_link"]):
+            return o["apply_link"]
+    for link in [main] + [o["apply_link"] for o in opts]:
+        if link and TRUSTED.search(link) and not WALLED.search(link):
+            return link
+    for link in [main] + [o["apply_link"] for o in opts]:
+        if link and not WALLED.search(link):
+            return link
+    return ""
+
+
+def fetch_jsearch(src):
+    """JSearch on RapidAPI (Google for Jobs results). The free plan allows about 200 requests a month."""
+    key = os.getenv("RAPIDAPI_KEY")
+    if not key:
+        raise NotConfigured("needs a free key: subscribe to JSearch's free plan on RapidAPI, then add the RAPIDAPI_KEY secret (see README)")
+    host = "jsearch.p.rapidapi.com"
+    per = {"year": "a year", "month": "a month", "week": "a week", "day": "a day", "hour": "an hour"}
+    out, errors, first_error = [], 0, ""
+    # several sets of searches, one set a day in turn: more coverage for the same monthly quota
+    if src.get("query_sets"):
+        queries = src["query_sets"][NOW.toordinal() % len(src["query_sets"])]
+    else:
+        queries = src.get("queries_alt") if src.get("queries_alt") and NOW.toordinal() % 2 else src["queries"]
+    for q in queries:
+        q = q if isinstance(q, dict) else {"q": q}
+        params = {"query": q["q"], "num_pages": int(q.get("pages", 1)), "date_posted": q.get("date_posted", src.get("date_posted", "week")),
+                  "country": q.get("country", src.get("country", "gb"))}
+        if q.get("remote"):
+            params["work_from_home"] = "true"
+        if q.get("types"):
+            params["employment_types"] = q["types"]
+        try:
+            # JSearch v5: GET /search-v2 (the old /search endpoint no longer answers)
+            r = polite_get(f"https://{host}/search-v2", params=params, headers={"X-RapidAPI-Key": key, "X-RapidAPI-Host": host})
+            data = r.json().get("data") or []
+            rows = data.get("jobs", []) if isinstance(data, dict) else data
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            errors += 1
+            resp = getattr(e, "response", None)
+            first_error = first_error or (f"HTTP {resp.status_code}: {one_line(resp.text, 120)}" if resp is not None else str(e)[:160])
+            continue
+        for j in rows:
+            if not isinstance(j, dict):
+                continue
+            cc = (j.get("job_country") or src.get("country", "")).upper()
+            cur = j.get("job_salary_currency") or {"GB": "GBP", "NL": "EUR", "IE": "EUR", "DE": "EUR", "US": "USD"}.get(cc, "")
+            lo, hi = j.get("job_min_salary"), j.get("job_max_salary")
+            sal = money(cur, lo, hi, per.get((j.get("job_salary_period") or "").lower(), "")) if lo and cur else (j.get("job_salary_string") or "")
+            loc = j.get("job_location") or ", ".join(x for x in (j.get("job_city"), j.get("job_state"), j.get("job_country")) if x)
+            if j.get("job_is_remote"):
+                loc += " (Remote)"
+            link = jsearch_link(j)
+            if not link:
+                continue          # only reachable through a registration-walled aggregator
+            pt = q.get("types") == "PARTTIME" or (j.get("job_employment_type") or "").upper() == "PARTTIME"
+            out.append(new_item(src, j.get("job_title"), link, org=j.get("employer_name", ""),
+                                location=loc, text=j.get("job_description", ""), posted=j.get("job_posted_at_datetime_utc") or j.get("job_posted_at_timestamp"),
+                                salary=sal, team=j.get("job_publisher", ""), default_country=cc))
+            if pt:
+                out[-1]["part_time_hint"] = True
+    if errors == len(queries):
+        raise RuntimeError(f"every JSearch request failed ({first_error})")
+    return f"https://{host}/search", out
 
 
 # ------------------------------------------------------------------------ more job-board platforms (December 2026)
@@ -260,17 +593,443 @@ class NotABoard(Exception):
     """The address answered, but not with a job board (a redirect to a sales page, an empty template...)."""
 
 
+def fetch_workable(src):
+    """Workable careers pages. The API the careers page itself uses (v3) lists every published job, with the full advert from
+    v2 for titles worth reading; the older widget feed (v1) is the fallback."""
+    slug, out = src["slug"], []
+    base = f"https://apply.workable.com/api/v3/accounts/{slug}/jobs"
+    try:
+        rows, token = [], None
+        for _ in range(src.get("pages", 10)):
+            body = {"query": "", "location": [], "department": [], "worktype": [], "remote": []}
+            if token:
+                body["token"] = token
+            data = polite_post(base, json=body, tries=2, headers={"Accept": "application/json"}).json()
+            if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+                raise NotABoard("not a Workable board")
+            rows += data["results"]
+            token = data.get("nextPage")
+            if not token or not data["results"]:
+                break
+    except (TimeUp, requests.exceptions.ProxyError):
+        raise
+    except Exception as e:
+        if isinstance(e, NotABoard) or getattr(getattr(e, "response", None), "status_code", 0) in (404, 410):
+            return fetch_workable_widget(src)
+        raise
+    budget = src.get("detail_limit", 40)
+    for j in rows:
+        if j.get("isInternal") or (j.get("state") and j.get("state") != "published"):
+            continue
+        sc = j.get("shortcode") or ""
+        locs = [l for l in (j.get("locations") or [j.get("location") or {}]) if isinstance(l, dict)]
+        where = " / ".join(", ".join(x for x in (l.get("city"), l.get("country")) if x) for l in locs[:3])
+        if j.get("remote") or str(j.get("workplace") or "").lower() == "remote":
+            where += " (Remote)"
+        text = ""
+        if sc and budget > 0 and worth_reading(j.get("title") or ""):
+            budget -= 1
+            try:
+                d = polite_get(f"https://apply.workable.com/api/v2/accounts/{slug}/jobs/{sc}", tries=1).json()
+                text = text_of(" ".join(d.get(k) or "" for k in ("description", "requirements", "benefits")))
+            except (TimeUp, requests.exceptions.ProxyError):
+                raise
+            except Exception:
+                pass
+        kind = {"full": "Full-time.", "part": "Part-time.", "contract": "Contract.", "temporary": "Temporary.", "internship": "Internship."}.get(str(j.get("type") or ""), "")
+        dept = j.get("department")
+        out.append(new_item(src, j.get("title"), f"https://apply.workable.com/{slug}/j/{sc}/", location=where,
+                            text=(kind + " " + text).strip(), posted=j.get("published") or j.get("created"),
+                            team=", ".join(dept) if isinstance(dept, list) else (dept or "")))
+    src["_diag"] = f"listed {len(out)} published jobs"
+    return base, out
+
+
+def fetch_workable_widget(src):
+    """Workable's older public widget feed: every job the account shows in its widget."""
+    url = f"https://apply.workable.com/api/v1/widget/accounts/{src['slug']}?details=true"
+    data = polite_get(url, tries=2).json()
+    if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
+        raise NotABoard("not a Workable board")
+    src["_board_name"] = data.get("name") or ""
+    out = []
+    for j in data["jobs"]:
+        locs = [l for l in (j.get("locations") or [{"city": j.get("city"), "country": j.get("country")}]) if isinstance(l, dict)]
+        where = " / ".join(", ".join(x for x in (l.get("city"), l.get("country")) if x) for l in locs[:3])
+        if j.get("telecommuting"):
+            where += " (Remote)"
+        link = j.get("url") or j.get("application_url") or f"https://apply.workable.com/{src['slug']}/j/{j.get('shortcode', '')}"
+        out.append(new_item(src, j.get("title"), link, org=data.get("name") or src.get("org", ""), location=where,
+                            text=text_of((j.get("description") or "") + " " + (j.get("requirements") or "")),
+                            posted=j.get("published_on") or j.get("created_at"), team=j.get("department") or ""))
+    return url, out
+
+
+def fetch_recruitee(src):
+    """Recruitee careers sites (common in the Netherlands): {slug}.recruitee.com/api/offers/."""
+    url = f"https://{src['slug']}.recruitee.com/api/offers/"
+    data = polite_get(url, tries=2).json()
+    if not isinstance(data, dict) or not isinstance(data.get("offers"), list):
+        raise NotABoard("not a Recruitee board")
+    out = []
+    for j in data["offers"]:
+        where = j.get("location") or ", ".join(x for x in (j.get("city"), j.get("country")) if x)
+        if j.get("remote"):
+            where += " (Remote)"
+        code = (j.get("employment_type_code") or "").replace("_", "").replace("-", "")
+        hours = "Part-time." if code.startswith("parttime") else "Full-time." if code.startswith("fulltime") else ""
+        if j.get("min_hours") or j.get("max_hours"):
+            lo, hi = j.get("min_hours"), j.get("max_hours")
+            hours += f" {lo}-{hi} hours per week." if lo and hi and lo != hi else f" {hi or lo} hours per week."
+        out.append(new_item(src, j.get("title"), j.get("careers_url") or j.get("careers_apply_url"), org=j.get("company_name") or src.get("org", ""),
+                            location=where, text=(hours + " " + text_of((j.get("description") or "") + " " + (j.get("requirements") or ""))).strip(),
+                            posted=j.get("published_at") or j.get("created_at"), team=j.get("department") or ""))
+    return url, out
+
+
+def fetch_personio(src):
+    """Personio job feeds (common in Germany and Austria): {slug}.jobs.personio.de/xml."""
+    last = None
+    for dom in ("jobs.personio.de", "jobs.personio.com"):
+        url = f"https://{src['slug']}.{dom}/xml?language=en"
+        try:
+            root = ET.fromstring(polite_get(url, tries=2).content)
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            last = e
+            continue
+        if root.tag != "workzag-jobs":
+            last = NotABoard("not a Personio feed")
+            continue
+        out = []
+        for p in root.findall("position"):
+            g = lambda t: (p.findtext(t) or "").strip()
+            body = "\n\n".join(f"{(d.findtext('name') or '').strip()}\n{text_of(d.findtext('value') or '')}" for d in p.findall("jobDescriptions/jobDescription"))
+            sched = g("schedule").replace("-", " ")
+            src["_board_name"] = src.get("_board_name") or g("subcompany")
+            out.append(new_item(src, g("name"), f"https://{src['slug']}.{dom}/job/{g('id')}", location=g("office"),
+                                text=(f"Schedule: {sched}.\n\n" if sched else "") + body, posted=g("createdAt"), team=g("department")))
+        return url, out
+    raise last
+
+
+def fetch_teamtailor(src):
+    """Teamtailor careers sites (common in the Nordics and the UK): {slug}.teamtailor.com/jobs.rss."""
+    url = f"https://{src['slug']}.teamtailor.com/jobs.rss"
+    try:
+        root = ET.fromstring(polite_get(url, tries=2).content)
+    except ET.ParseError as e:
+        raise NotABoard("not a Teamtailor feed") from e
+    ch = root.find("channel")
+    if ch is None:
+        raise NotABoard("not a Teamtailor feed")
+    company = re.sub(r"^(jobs|careers|lediga jobb|karriär|jobb) (at|hos|på|i) ", "", (ch.findtext("title") or "").strip(), flags=re.I)
+    out = []
+    for it in ch.findall("item"):
+        places = []
+        for e in it.iter():
+            if e.tag.split("}")[-1] in ("city", "country") and (e.text or "").strip() and e.text.strip() not in places:
+                places.append(e.text.strip())
+        remote = any(e.tag.split("}")[-1] in ("remoteStatus", "remote_status") and (e.text or "").lower() in ("fully", "remote", "true")
+                     for e in it.iter())
+        out.append(new_item(src, it.findtext("title"), it.findtext("link"), org=company if src.get("probe") else "",
+                            location=", ".join(places[:3]) + (" (Remote)" if remote else ""),
+                            text=text_of(it.findtext("description") or ""), posted=it.findtext("pubDate")))
+    return url, out
+
+
+def fetch_bamboohr(src):
+    """BambooHR careers pages (common at charities and NGOs): {slug}.bamboohr.com/careers/list, plus a few full adverts."""
+    base = f"https://{src['slug']}.bamboohr.com/careers"
+    try:
+        rows = polite_get(f"{base}/list", tries=2, headers={"Accept": "application/json"}).json().get("result")
+    except ValueError as e:
+        raise NotABoard("not a BambooHR board") from e
+    if not isinstance(rows, list):
+        raise NotABoard("not a BambooHR board")
+    out = []
+    for k, j in enumerate(rows):
+        loc = j.get("atsLocation") or j.get("location") or {}
+        where = ", ".join(x for x in (loc.get("city"), loc.get("state"), loc.get("country")) if x) + (" (Remote)" if j.get("isRemote") else "")
+        text = ""
+        if k < src.get("detail_limit", 8):
+            try:
+                d = polite_get(f"{base}/{j.get('id')}/detail", tries=1, headers={"Accept": "application/json"}).json()
+                text = text_of(((d.get("result") or {}).get("jobOpening") or {}).get("description", ""))
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception:
+                pass
+        out.append(new_item(src, j.get("jobOpeningName"), f"{base}/{j.get('id')}", location=where, text=text,
+                            team=j.get("departmentLabel") or "", posted=j.get("datePosted") or ""))
+    return base, out
+
+
+def fetch_breezy(src):
+    """Breezy HR careers pages: {slug}.breezy.hr/json."""
+    url = f"https://{src['slug']}.breezy.hr/json"
+    try:
+        rows = polite_get(url, tries=2).json()
+    except ValueError as e:
+        raise NotABoard("not a Breezy board") from e
+    if not isinstance(rows, list):
+        raise NotABoard("not a Breezy board")
+    out = []
+    for j in rows:
+        loc = j.get("location") or {}
+        where = loc.get("name") or ", ".join(x for x in (loc.get("city"), ((loc.get("country") or {}).get("name") if isinstance(loc.get("country"), dict) else loc.get("country"))) if x)
+        if loc.get("is_remote"):
+            where += " (Remote)"
+        kind = (j.get("type") or {}).get("name", "") if isinstance(j.get("type"), dict) else ""
+        company = (j.get("company") or {}).get("name", "") if isinstance(j.get("company"), dict) else ""
+        out.append(new_item(src, j.get("name"), j.get("url"), org=company, location=where, text=(kind + ". " if kind else ""), posted=j.get("published_date"),
+                            team=(j.get("department") or "") if isinstance(j.get("department"), str) else ""))
+    return url, out
+
+
+def fetch_pinpoint(src):
+    """Pinpoint careers sites (a UK applicant-tracking system used by charities, research groups and publishers):
+    {slug}.pinpointhq.com/postings.json."""
+    url = f"https://{src['slug']}.pinpointhq.com/postings.json"
+    try:
+        data = polite_get(url, tries=2).json()
+    except ValueError as e:
+        raise NotABoard("not a Pinpoint board") from e
+    rows = data.get("data") if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        raise NotABoard("not a Pinpoint board")
+    out = []
+    for j in rows:
+        if not isinstance(j, dict):
+            continue
+        j = dict(j, **(j.get("attributes") or {}))
+        loc = j.get("location") or {}
+        where = (loc.get("name") or ", ".join(x for x in (loc.get("city"), loc.get("country")) if x)) if isinstance(loc, dict) else str(loc)
+        wp = str(j.get("workplace_type_text") or j.get("workplace_type") or "")
+        if "remote" in wp.lower():
+            where += " (Remote)"
+        kind = j.get("employment_type_text") or j.get("employment_type") or ""
+        link = j.get("url") or j.get("path") or f"https://{src['slug']}.pinpointhq.com/en/postings/{j.get('id', '')}"
+        if link.startswith("/"):
+            link = f"https://{src['slug']}.pinpointhq.com{link}"
+        dept = j.get("department") or {}
+        out.append(new_item(src, j.get("title"), link, location=where,
+                            text=(f"{kind}. " if kind else "") + text_of(j.get("description") or j.get("content") or ""),
+                            posted=j.get("published_at") or j.get("created_at") or "", team=dept.get("name", "") if isinstance(dept, dict) else str(dept),
+                            deadline=(j.get("deadline_at") or "")[:10]))
+    return url, out
+
+
+def fetch_themuse(src):
+    """The Muse's public jobs API (no key needed for light use): editorial, communications and data jobs by city,
+    including The Washington Post's London hub and POLITICO Europe."""
+    url, out, seen, failed, first, bad = "https://www.themuse.com/api/public/jobs", [], set(), 0, "", []
+    for q in src.get("searches", []):
+        base = [("descending", "true")]
+        base += [("category", c) for c in q.get("categories", src.get("categories", []))]
+        base += [("location", l) for l in q.get("locations", src.get("locations", []))]
+        base += [("company", c) for c in q.get("companies", [])]
+        base += [("level", l) for l in q.get("levels", src.get("levels", []))]
+        for page in range(1, q.get("pages", src.get("pages", 3)) + 1):
+            try:
+                # spaces as %20: The Muse reads '+' literally, so 'London,+United+Kingdom' matches nothing and answers 404
+                data = polite_get(url + "?" + urlencode([("page", page)] + base, quote_via=quote), tries=2).json()
+            except (TimeUp, requests.exceptions.ProxyError):
+                raise
+            except Exception as e:
+                failed += 1
+                first = first or scrub(str(e))[:120]
+                bad.append(" + ".join(v for k, v in base if k != "descending")[:60])
+                break
+            for j in data.get("results", []):
+                link = (j.get("refs") or {}).get("landing_page")
+                if not link or link in seen:
+                    continue
+                seen.add(link)
+                levels = ", ".join(l.get("name", "") for l in j.get("levels") or [])
+                where = " / ".join(l.get("name", "") for l in (j.get("locations") or [])[:3])
+                out.append(new_item(src, j.get("name"), link, org=(j.get("company") or {}).get("name", ""), location=where,
+                                    text=(f"Level: {levels}.\n\n" if levels else "") + text_of(j.get("contents") or ""),
+                                    posted=j.get("publication_date"), team=", ".join(c.get("name", "") for c in (j.get("categories") or [])[:2])))
+            if page >= int(data.get("page_count") or 0):
+                break
+    if failed and not out:
+        raise RuntimeError(f"every search failed ({first})")
+    if failed:
+        src["_diag"] = f"{failed} of {len(src.get('searches', []))} searches refused ({first}): " + "; ".join(bad)
+    return url, out
+
+
+def fetch_jobtech(src):
+    """Sweden's public employment service (Arbetsförmedlingen) JobSearch API: open, no key."""
+    url, out = "https://jobsearch.api.jobtechdev.se/search", []
+    for q in src.get("searches", []):
+        hits = polite_get(url, params={"q": q, "limit": 100}, headers={"accept": "application/json"}).json().get("hits", [])
+        for j in hits:
+            w = j.get("workplace_address") or {}
+            hours = (j.get("working_hours_type") or {}).get("label") or ""
+            out.append(new_item(src, j.get("headline"), j.get("webpage_url") or (j.get("application_details") or {}).get("url"),
+                                org=(j.get("employer") or {}).get("name", ""), location=", ".join(x for x in (w.get("municipality"), w.get("country") or "Sverige") if x),
+                                text=((("Part-time. " if hours.lower().startswith("deltid") else "") + text_of((j.get("description") or {}).get("text", "")))),
+                                posted=j.get("publication_date"), deadline=(j.get("application_deadline") or "")[:10]))
+    return url, out
+
+
+
+def fetch_oracle_hcm(src):
+    """Oracle Recruiting Cloud career sites (the Guardian; UNDP and other UN agencies on 'Quantum'): the public REST API
+    the candidate site itself calls. Lists every posting (or one search per keyword) and reads the full advert for
+    roles whose title fits the profile."""
+    host, site = src["host"], src.get("site", "CX_1")
+    api = f"https://{host}/hcmRestApi/resources/latest"
+    hdrs = {"Accept": "application/json"}
+    rows, seen = [], set()
+    for kw in src.get("searches") or [""]:
+        offset = 0
+        while offset < src.get("max_jobs", 400):
+            finder = f"findReqs;siteNumber={site},limit=50,offset={offset},sortBy=POSTING_DATES_DESC"
+            if kw:
+                finder += ',keyword="' + quote(kw) + '"'
+            data = polite_get(f"{api}/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder={finder}",
+                              headers=hdrs).json()
+            block = (data.get("items") or [{}])[0]
+            page = block.get("requisitionList") or []
+            rows += [r for r in page if r.get("Id") not in seen]
+            seen.update(r.get("Id") for r in page)
+            offset += 50
+            if len(page) < 50 or offset >= int(block.get("TotalJobsCount") or 0):
+                break
+    out, budget = [], src.get("detail_limit", 60)
+    for r in rows:
+        title, rid = r.get("Title") or "", r.get("Id")
+        if not title or not rid:
+            continue
+        where = r.get("PrimaryLocation") or ""
+        if "remote" in str(r.get("WorkplaceType") or r.get("WorkplaceTypeCode") or "").lower():
+            where += " (Remote)"
+        text = text_of(r.get("ShortDescriptionStr") or "")
+        if budget > 0 and worth_reading(title):
+            budget -= 1
+            try:
+                d = (polite_get(f'{api}/recruitingCEJobRequisitionDetails?onlyData=true&expand=all&finder=ById;Id="{rid}",siteNumber={site}',
+                                headers=hdrs, tries=2).json().get("items") or [{}])[0]
+                parts = [d.get(k) or "" for k in ("ExternalDescriptionStr", "ExternalResponsibilitiesStr", "ExternalQualificationsStr",
+                                                  "CorporateDescriptionStr", "OrganizationDescriptionStr")]
+                text = text_of("\n".join(p for p in parts if p)) or text
+                where = d.get("PrimaryLocation") or where
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception:
+                pass
+        out.append(new_item(src, title, f"https://{host}/hcmUI/CandidateExperience/en/sites/{site}/job/{rid}", org=src.get("org", ""),
+                            location=where, text=text, posted=r.get("PostedDate") or r.get("ExternalPostedStartDate"),
+                            team=r.get("JobFamily") or r.get("Organization") or ""))
+    src["_diag"] = f"listed {len(rows)} postings"
+    return f"https://{host}/hcmUI/CandidateExperience/en/sites/{site}/requisitions", out
+
+
+def fetch_smartrecruiters(src):
+    """SmartRecruiters public postings API (e.g. Reach plc), with each advert's text from its detail endpoint."""
+    base = f"https://api.smartrecruiters.com/v1/companies/{src['slug']}/postings"
+    rows = polite_get(base, params={"limit": 100}).json().get("content", [])
+    out, budget = [], src.get("detail_limit", 150)
+    if src.get("probe") and not rows:
+        raise NotABoard("no SmartRecruiters postings under this name")
+    for j in rows[: src.get("max_items", SET.get("max_per_board", 150))]:
+        loc = j.get("location") or {}
+        where = loc.get("fullLocation") or ", ".join(x for x in (loc.get("city"), loc.get("region"), (loc.get("country") or "").upper()) if x)
+        if loc.get("remote"):
+            where += " (Remote)"
+        text, url = "", f"https://jobs.smartrecruiters.com/{src['slug']}/{j.get('id')}"
+        if budget <= 0 or not worth_reading(j.get("name") or ""):
+            out.append(new_item(src, (j.get("name") or "").strip(), url, org=(j.get("company") or {}).get("name") or src["org"], location=where,
+                                posted=j.get("releasedDate"), team=(j.get("department") or {}).get("label", ""),
+                                default_country=(loc.get("country") or "").upper()))
+            continue
+        budget -= 1
+        try:
+            dj = polite_get(j.get("ref") or f"{base}/{j.get('id')}").json()
+            secs = (dj.get("jobAd") or {}).get("sections") or {}
+            text = "\n\n".join(t for t in (text_of((secs.get(k) or {}).get("text", "")) for k in
+                                            ("jobDescription", "qualifications", "additionalInformation", "companyDescription")) if t)
+            url = dj.get("postingUrl") or url
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            pass
+        out.append(new_item(src, (j.get("name") or "").strip(), url, org=(j.get("company") or {}).get("name") or src["org"], location=where,
+                            text=text, posted=j.get("releasedDate"), team=(j.get("department") or {}).get("label", ""),
+                            default_country=(loc.get("country") or "").upper()))
+    return base, out
+
+
+def fetch_journoresources(src):
+    """Journo Resources' jobs and internships page: links read 'Title, Employer'."""
+    url = src["url"]
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows this page")
+    soup = BeautifulSoup(polite_get(url).text, "html.parser")
+    rx = re.compile(src["link_regex"], re.I)
+    out, seen = [], set()
+    for a in soup.find_all("a", href=True):
+        href = urljoin(url, a["href"]).split("#")[0]
+        text = " ".join(a.get_text(" ").split())
+        if not rx.search(href) or "," not in text or len(text) < 12 or text.lower().startswith(("read ", "apply")):
+            continue
+        key = canonical(href)
+        if key in seen:
+            continue
+        seen.add(key)
+        title, org = (x.strip() for x in text.rsplit(",", 1))
+        card = a.find_parent(["li", "article", "div", "p"])
+        ctx = text_of(str(card))[:800] if card else ""
+        out.append(new_item(src, title, href, org=org, text=ctx, default_country="GB"))
+    if not out:
+        raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    return url, out
+
+
+def fetch_w4mp(src):
+    """w4mpjobs.org: jobs in MPs' offices, parliament, campaigns and policy (schema.org microdata)."""
+    url = src["url"]
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows this page")
+    soup = BeautifulSoup(polite_get(url).text, "html.parser")
+    out = []
+    for t in soup.select('span[itemprop="title"]'):
+        box = t.find_parent("div")
+        a = box.find("a", href=True) if box else None
+        if not a:
+            continue
+        col = box.find_parent("div") or box
+        text = " ".join(col.get_text(" ").split())
+        org = box.find(attrs={"itemprop": "hiringOrganization"})
+        loc = re.search(r"Location:\s*(.+?)\s+Salary:", text)
+        sal = re.search(r"Salary:\s*(.+?)\s+Posted on", text)
+        posted = re.search(r"Posted on (\d{1,2} \w+ \d{4})", text)
+        closes = re.search(r"closes on (\d{1,2} \w+ \d{4})", text)
+        it = new_item(src, t.get_text(" ", strip=True), urljoin(url, a["href"]), org=org.get_text(" ", strip=True) if org else "",
+                      location=loc.group(1) if loc else "", text=text, posted=posted.group(1) if posted else "",
+                      salary=sal.group(1) if sal else "", default_country="GB")
+        if closes:
+            it["deadline"] = iso(closes.group(1))[:10]
+        out.append(it)
+    if not out and not src.get("may_be_empty"):
+        raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    return url, out
+
+
 # ======================================================================== feeds and pages
-DL_KEYS = (r"deadline|due date|closing date|last application date|applications? (?:must|should) be (?:received|submitted) no later than|application period ends|applications? close[sd]?|closes|apply by|apply before|"
+DL_KEYS = (r"deadline|due date|closing date|application period ends|applications? close[sd]?|closes|apply by|apply before|"
            r"søknadsfrist|ansøgningsfrist|sista ansökningsdag|sista dag för ansökan|ansökan senast|hakuaika päättyy|haku päättyy|frist")
 MON = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "mai": 5, "maj": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10,
        "okt": 10, "nov": 11, "dec": 12, "des": 12}
 MON_PAT = r"(?:jan|feb|mar|apr|may|mai|maj|jun|jul|aug|sep|oct|okt|nov|dec|des)[a-zæøåä]*\.?"
 CARD_DATE = (rf"(?P<d1>\d{{1,2}})\.(?P<m1>\d{{1,2}})\.(?P<y1>\d{{4}})|(?P<y2>\d{{4}})-(?P<m2>\d{{2}})-(?P<d2>\d{{2}})|"
              rf"(?P<d3>\d{{1,2}})(?:st|nd|rd|th)?\.?\s+(?:of\s+)?(?P<m3>{MON_PAT}),?\s+(?P<y3>\d{{4}})|"
-             rf"(?P<m4>{MON_PAT})\s+(?P<d4>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y4>\d{{4}})|"
-             rf"(?P<d5>\d{{1,2}})\.(?P<m5>[A-Za-z]{{3,9}})\.?(?P<y5>\d{{4}})")
-CARD_DL_RX = re.compile(rf"(?:{DL_KEYS})\b[^0-9.!?]{{0,40}}?(?:{CARD_DATE})", re.I)
+             rf"(?P<m4>{MON_PAT})\s+(?P<d4>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y4>\d{{4}})")
+CARD_DL_RX = re.compile(rf"(?:{DL_KEYS})\b[^0-9\n]{{0,40}}?(?:{CARD_DATE})", re.I)
 
 
 def deadline_in(text):
@@ -285,10 +1044,8 @@ def deadline_in(text):
                 d = dt.date(int(g["y2"]), int(g["m2"]), int(g["d2"]))
             elif g["d3"]:
                 d = dt.date(int(g["y3"]), MON[g["m3"][:3].lower()], int(g["d3"]))
-            elif g["d4"]:
-                d = dt.date(int(g["y4"]), MON[g["m4"][:3].lower()], int(g["d4"]))
             else:
-                d = dt.date(int(g["y5"]), MON[g["m5"][:3].lower()], int(g["d5"]))
+                d = dt.date(int(g["y4"]), MON[g["m4"][:3].lower()], int(g["d4"]))
         except (ValueError, KeyError):
             continue
         return d.isoformat()
@@ -310,6 +1067,43 @@ def english_half(title):
         if topic and not re.search(r"[äöåÄÖÅ]", topic):
             best = f"{best} {topic}"
     return best if len(best) >= 15 else title
+
+
+def fetch_feed(src):
+    raw = polite_get(src["url"]).text
+    start = min([i for i in (raw.find("<rss"), raw.find("<feed"), raw.find("<rdf")) if i >= 0] or [0])
+    raw = raw[start:]
+    # escape stray ampersands outside CDATA sections (inside CDATA they're literal text)
+    parts = re.split(r"(<!\[CDATA\[.*?\]\]>)", raw, flags=re.S)
+    raw = "".join(pt if pt.startswith("<![CDATA[") else re.sub(r"&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", pt) for pt in parts)
+    try:
+        root = ET.fromstring(raw.encode("utf-8", "ignore"))
+    except ET.ParseError:
+        return src["url"], loose_feed(src, raw)
+    ns = {"a": "http://www.w3.org/2005/Atom", "c": "http://purl.org/rss/1.0/modules/content/"}
+    out = []
+    for e in root.findall(".//item") or root.findall(".//a:entry", ns):
+        g = lambda tag: (e.findtext(tag) or e.findtext(f"a:{tag}", namespaces=ns) or "").strip()
+        link = g("link")
+        if not link:
+            le = e.find("a:link", ns)
+            link = le.get("href", "") if le is not None else ""
+        text = text_of(e.findtext("c:encoded", namespaces=ns) or g("description") or g("summary") or g("content"))
+        title, where = g("title"), src.get("location", "")
+        if src.get("title_location"):
+            m = re.match(r"^(.*\S)\s*\(([^()]+)\)\s*$", title)
+            if m:
+                title, where = m.group(1), ", ".join(m.group(2).split(", ")[:2])
+        if src.get("title_must") and not re.search(src["title_must"], title or "", re.I):
+            continue                       # feeds that mix vacancies with news, events and calls for papers
+        org, where = feed_org_place(src, text, where)
+        title = with_org(src, title, org)
+        it = new_item(src, title, link, org=org, text=text, posted=g("pubDate") or g("published") or g("updated"), location=where)
+        dl = deadline_in(text)
+        if dl:
+            it["deadline"] = dl
+        out.append(it)
+    return src["url"], out
 
 
 FEED_ORG_RX = re.compile(r"(?:^|\n|\|)\s*(?:Employer|Recruiter|Company|Organisation|Organization|Advertiser)\s*:\s*([^\n|;]{2,90})", re.I)
@@ -364,6 +1158,73 @@ def loose_feed(src, raw):
     return out
 
 
+def fetch_page(src):
+    url = src["url"]
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows this page")
+    soup = BeautifulSoup(polite_get(url).text, "html.parser")
+    for more in src.get("more_urls", []):              # the board's next pages
+        try:
+            soup.append(BeautifulSoup(polite_get(more).text, "html.parser"))
+        except (TimeUp, requests.exceptions.ProxyError):
+            raise
+        except Exception:
+            break
+    rx = re.compile(src["link_regex"])
+    out, seen, budget = [], set(), src.get("detail_limit", 25)
+    for a in soup.find_all("a", href=True):
+        href = urljoin(url, a["href"]).split("#")[0]
+        if not rx.search(href) or href in seen:
+            continue
+        card = a.find_parent(["li", "article", "tr", "div"])
+        title = one_line(a.get_text(" ") or a.get("aria-label") or a.get("title") or "", 200)
+        if len(title) < 15 and card:                      # overlay links: the title sits in the card's heading
+            h = card.find(["h1", "h2", "h3", "h4", "h5"])
+            title = one_line(h.get_text(" "), 200) if h else title
+        if len(title) < 15:                                # last resort: the readable slug in the address
+            slug = urlparse(href).path.rstrip("/").split("/")[-1]
+            if re.search(r"[a-z]{3,}-[a-z]{2,}", slug):
+                title = slug.replace("-", " ").strip().capitalize()
+        title = re.sub(r"\s*\((www\.)?[a-z0-9-]+\.(no|se|dk|fi|com|org)[^)]*\)\s*$", "", title, flags=re.I)   # '(jobbnorge.no)'
+        if src.get("bilingual_titles"):
+            title = english_half(title)
+        if len(title) < src.get("min_title", 15):
+            continue
+        if src.get("title_must") and not re.search(src["title_must"], title, re.I):
+            continue
+        seen.add(href)
+        ctx = text_of(str(card))[:1200] if card else ""
+        dl = deadline_in(ctx)
+        if src.get("details") and budget > 0 and (classifier.PHD_RX.search(title) or worth_reading(title)):
+            budget -= 1                      # the full advert: its deadline, funding and topic
+            try:
+                full = page_text(href)
+                ctx, dl = full[:SET.get("max_detail_chars", 5000)], dl or deadline_in(full)
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception:
+                pass
+        org, where = "", src.get("location", "")
+        if src.get("org_rx"):                # job boards that label the employer: 'Employer: News UK'
+            m = re.search(src["org_rx"], ctx)
+            org = one_line(m.group(1), 100) if m else ""
+        if not org:
+            m = re.search(r"\n\s*([^\n]*(?:Universit|College|Institute|School|Centre|Center)[^\n]{0,80})", ctx)
+            if m:
+                org = one_line(m.group(1), 100)
+        if src.get("location_rx"):
+            m = re.search(src["location_rx"], ctx)
+            where = one_line(m.group(1), 100) if m else where
+        org = org or src.get("org", "")
+        it = new_item(src, with_org(src, title, org), href, org=org, text=ctx, location=where)
+        if dl:
+            it["deadline"] = dl
+        out.append(it)
+    if not out and not src.get("may_be_empty"):
+        raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    return url, out
+
+
 # ======================================================================== WordPress vacancy posts (NordMedia network)
 APPLY_HOST_RX = re.compile(r"jobbnorge\.no/.*job/\d+|varbi\.com/.*job|jobs\.helsinki\.fi/job/|rekrytointi\.com/paikat/|vacancies\.aau\.dk/.*vacancyid|"
                            r"au\.dk/.*(vacant-positions/job|phd-call)|employment\.ku\.dk/|oslomet\.no/(en/)?(work/job-openings|jobb)/|"
@@ -395,6 +1256,37 @@ def wp_items(src, rows, names=None):
     return out
 
 
+def fetch_wp_json(src):
+    """A WordPress site's vacancy posts through its public REST API (NordMedia network: 'vacant positions' in media and
+    communication research across the Nordic countries)."""
+    last, rows, base = None, None, ""
+    for base in src["bases"]:
+        url = f"{base}/wp-json/wp/v2/{src['post_type']}?per_page={src.get('per_page', 40)}"
+        try:
+            if not robots_ok(url):
+                raise RuntimeError("robots.txt disallows this page")
+            rows = polite_get(url).json()
+            break
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            last = e
+    if rows is None:
+        raise last or RuntimeError("no answer from the API")
+    names = {}
+    if src.get("taxonomy"):
+        try:
+            names = {x["id"]: x["name"] for x in polite_get(f"{base}/wp-json/wp/v2/{src['taxonomy']}?per_page=100").json()}
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            pass
+    out = wp_items(src, rows, names)
+    if not out:
+        raise RuntimeError("the API answered but listed no posts")
+    return url, out
+
+
 # ======================================================================== official programme pages (fellowships, PhD funding)
 PAGE_TEXT = {}          # url -> page text, shared by the programmes source and the daily watchlist in one run
 MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec"
@@ -412,7 +1304,7 @@ def page_text(url):
         try:
             if not robots_ok(url):
                 raise RuntimeError("robots.txt disallows this page")
-            PAGE_TEXT[url] = structured.read(sys.modules[__name__], url)["text"]
+            PAGE_TEXT[url] = text_of(polite_get(url).text)
         except requests.exceptions.ProxyError:
             raise
         except Exception as e:
@@ -503,6 +1395,33 @@ def load_programmes():
     return json.loads(f.read_text()).get("programmes", []) if f.exists() else []
 
 
+def fetch_programmes(src):
+    """Official fellowship and PhD-funding pages from watchlist.json: a programme becomes a listing while its page shows
+    applications are open (a future deadline, or 'applications are open' with nothing saying they're closed)."""
+    out, failed, entries = [], 0, [e for e in load_programmes() if e.get("listing")]
+    for e in entries:
+        try:
+            text = page_text(e["url"])
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            failed += 1
+            continue
+        st = programme_status(text)
+        if st["status"] != "open" or not st["deadline"]:      # listed only with a future deadline read from the page
+            continue
+        it = new_item(src, e.get("title") or e["name"], e["url"], org=e.get("org", ""), location=e.get("location", ""),
+                      text=(e.get("why", "") + "\n" + text)[:6000], default_country=e.get("country", ""),
+                      category_hint=e.get("category", "fellowship"), deadline=st["deadline"])
+        it["evidence"] = st.get("evidence", "")
+        if e.get("category") == "phd":
+            it["general_scholarship"] = True          # a scholarship round open to many fields: no topic test
+        out.append(it)
+    if entries and failed == len(entries):
+        raise RuntimeError("no programme page could be read")
+    return src.get("url", ""), out
+
+
 # ======================================================================== remote / work-from-home internships
 INTERNISH_RX = re.compile(r"\b(intern|interns|internship|internships|trainee|traineeship|apprentice(ship)?|fellow|fellowship|graduate (scheme|programme|program))\b", re.I)
 REMOTE_GEO_OK = re.compile(r"worldwide|anywhere|global|international|europe|emea|\buk\b|united kingdom|britain|england|wales|\bgmt\b|\bbst\b|\bcet\b|\butc\b|\beu\b|european", re.I)
@@ -514,6 +1433,72 @@ def remote_geo_ok(where):
     """Can someone living in the UK take this remote role? 'USA only' or 'LATAM' can't; 'Worldwide', 'Europe', 'UK' or nothing stated can."""
     where = (where or "").strip()
     return not where or bool(REMOTE_GEO_OK.search(where)) or not REMOTE_GEO_BAD.search(where)
+
+
+def fetch_remote(src):
+    """Remote job boards with free public feeds (credited and linked back on every listing): Himalayas, Remotive, Remote OK,
+    Jobicy, Working Nomads. Only internships, traineeships and fellowships that someone in the UK may take are kept."""
+    p = src["provider"]
+    out, url = [], src.get("url", "")
+    roles = re.compile(src["roles_regex"], re.I) if src.get("roles_regex") else None
+
+    def add(title, link, org, where, text, posted, intern_type=False, salary=""):
+        if not (intern_type or INTERNISH_RX.search(title or "") or (roles and roles.search(title or ""))):
+            return
+        if not remote_geo_ok(where):
+            return
+        out.append(new_item(src, title, link, org=org, location=f"Remote ({one_line(where, 60)})" if where else "Remote",
+                            text=text, posted=posted, salary=salary, category_hint="internship" if intern_type and not INTERNISH_RX.search(title or "") else None))
+
+    if p == "himalayas":
+        # free public API: jobs may be shown with a visible Himalayas credit and its own apply link (applicationLink)
+        url = "https://himalayas.app/jobs/api/search"
+        for q in src.get("searches", []):
+            for page in range(1, int(src.get("pages", 1)) + 1):
+                rows = polite_get(url, params={"q": q, "country": src.get("open_to", "GB"), "sort": "recent", "page": page}).json().get("jobs", [])
+                for j in rows:
+                    places = [l.get("name", "") for l in j.get("locationRestrictions") or [] if isinstance(l, dict)]
+                    when = dt.datetime.fromtimestamp(int(j["pubDate"]), dt.timezone.utc).isoformat() if str(j.get("pubDate") or "").isdigit() else ""
+                    lo, hi, cur = j.get("minSalary"), j.get("maxSalary"), j.get("currency") or ""
+                    pay = f"{cur} {lo:,}–{hi:,}".strip() if isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and lo and hi else ""
+                    add(j.get("title"), j.get("applicationLink") or j.get("guid"), j.get("companyName", ""), ", ".join(places) or "Worldwide",
+                        text_of(j.get("description") or j.get("excerpt") or ""), when, intern_type=j.get("employmentType") == "Intern", salary=pay)
+                if len(rows) < 20:
+                    break
+    elif p == "remotive":
+        url = "https://remotive.com/api/remote-jobs"
+        queries = [{"search": q} for q in src.get("searches", ["intern"])] + [{"category": c} for c in src.get("categories", [])]
+        for q in queries:
+            for j in polite_get(url, params=dict(q, limit=200)).json().get("jobs", []):
+                add(j.get("title"), j.get("url"), j.get("company_name", ""), j.get("candidate_required_location", ""), text_of(j.get("description", "")),
+                    j.get("publication_date"), intern_type=(j.get("job_type") or "").lower() == "internship", salary=j.get("salary") or "")
+    elif p == "remoteok":
+        url = "https://remoteok.com/api"
+        for j in polite_get(url).json():
+            if not isinstance(j, dict) or not j.get("position"):
+                continue
+            tags = " ".join(j.get("tags") or [])
+            add(j.get("position"), j.get("url") or j.get("apply_url"), j.get("company", ""), j.get("location", ""), text_of(j.get("description", "")),
+                j.get("date") or j.get("epoch"), intern_type=bool(re.search(r"\bintern", tags, re.I)))
+    elif p == "jobicy":
+        url = "https://jobicy.com/api/v2/remote-jobs"
+        for q in src.get("searches", ["intern"]):
+            for j in polite_get(url, params={"count": 50, "tag": q}).json().get("jobs", []):
+                types = " ".join(j.get("jobType") or []) if isinstance(j.get("jobType"), list) else str(j.get("jobType") or "")
+                lo, hi, cur = j.get("annualSalaryMin"), j.get("annualSalaryMax"), j.get("salaryCurrency") or ""
+                add(j.get("jobTitle"), j.get("url"), j.get("companyName", ""), j.get("jobGeo", ""), text_of(j.get("jobDescription") or j.get("jobExcerpt") or ""),
+                    j.get("pubDate"), intern_type=bool(re.search(r"intern", types, re.I)), salary=money(cur, lo, hi, "a year") if lo and cur else "")
+    elif p == "workingnomads":
+        url = "https://www.workingnomads.com/api/exposed_jobs/"
+        for j in polite_get(url).json():
+            add(j.get("title"), j.get("url"), j.get("company_name", ""), j.get("location", ""), text_of(j.get("description", "")), j.get("pub_date"),
+                intern_type=bool(re.search(r"\bintern", str(j.get("tags") or ""), re.I)))
+    else:
+        raise RuntimeError(f"unknown remote provider {p}")
+    for it in out:
+        if it.get("category_hint") is None:
+            it.pop("category_hint", None)
+    return url, out
 
 
 # ======================================================================== company career sites: Workday and Avature
@@ -530,82 +1515,119 @@ def wd_posted(s):
 
 def worth_reading(title):
     """Read the full advert only for roles the profile could keep (saves requests on big career sites)."""
-    return radar_rules.should_read(title)
+    return bool(INTERNISH_RX.search(title or "")) or PROFILE.match({"title": title or "", "text": ""})[2]
 
 
-def adapter(fetch):
-    """Bind the shared HTTP client and run context to one scraper."""
-    @wraps(fetch)
-    def run(source):
-        return fetch(sys.modules[__name__], source)
+def fetch_workday(src):
+    """Workday career sites (Thomson Reuters for Reuters News, Dow Jones for the WSJ): the public JSON the site itself
+    uses. Every posting is listed; the full advert is read for roles whose title fits the profile."""
+    host, tenant, site = src["host"], src["tenant"], src["site"]
+    api = f"https://{host}/wday/cxs/{tenant}/{site}"
+    hdrs = {"Accept": "application/json", "Content-Type": "application/json", "Accept-Language": "en-GB,en;q=0.8"}
+    try:
+        polite_get(f"https://{host}/{site}")          # the careers page sets the session cookies the JSON API expects
+    except requests.exceptions.ProxyError:
+        raise
+    except Exception:
+        pass
+    rows, seen_paths, total, stopped = [], set(), 0, ""
+    for search in src.get("searches", [src.get("search", "")]):     # big employers: one search per keyword
+        offset, found = 0, None
+        try:
+            while offset < src.get("max_jobs", 2500):
+                data = polite_post(f"{api}/jobs", headers=hdrs,
+                                   json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": search}).json()
+                if found is None:
+                    found = data.get("total") or 0       # Workday only reports the total on the first page
+                    total += found
+                page = data.get("jobPostings") or []
+                rows += [p for p in page if p.get("externalPath") not in seen_paths]
+                seen_paths.update(p.get("externalPath") for p in page)
+                offset += 20
+                if not page or offset >= found:
+                    break
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            if not rows:
+                raise
+            stopped = f"; the site refused more requests at the '{search}' search ({scrub(e)}), so the rest wait for the next run"
+            break
+    rows.sort(key=lambda p: 0 if INTERNISH_RX.search(p.get("title") or "") else 1)    # internships read first
+    out, budget, refused = [], src.get("detail_limit", 120), 0
+    for p in rows:
+        title, path = p.get("title") or "", p.get("externalPath") or ""
+        if not title or not path:
+            continue
+        where = (path.split("/")[2] if path.count("/") >= 3 else "").replace("-", " ")
+        it = new_item(src, title, f"https://{host}/{site}{path}", org=src["org"], location=p.get("locationsText") or where,
+                      posted=wd_posted(p.get("postedOn")))
+        if budget > 0 and refused < 2 and worth_reading(title):
+            budget -= 1
+            try:
+                info = polite_get(f"{api}{path}", headers=hdrs).json().get("jobPostingInfo") or {}
+                it["text"] = text_of(info.get("jobDescription") or "")
+                it["location"] = one_line(info.get("location") or it["location"], 120) + (" (Remote)" if "remote" in str(info.get("remoteType") or "").lower() else "")
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception:
+                refused += 1                 # stop reading adverts once the site starts refusing
+        out.append(it)
+    if total and not out:
+        raise RuntimeError("the site reported jobs but none could be read")
+    src["_diag"] = f"listed {len(rows)} of {total} postings{stopped}"
+    return f"https://{host}/{site}", out
 
-    return run
+
+def fetch_avature(src):
+    """Avature career sites (Bloomberg): the public search pages, 12 results a page, one search per keyword."""
+    base = src["base"].rstrip("/")
+    seen, out = set(), []
+    for q in src.get("searches", ["intern"]):
+        for off in range(0, src.get("max_per_search", 300), 12):
+            soup = BeautifulSoup(polite_get(f"{base}/SearchJobs/", params={"search": q, "jobOffset": off}).text, "html.parser")
+            found = 0
+            for a in soup.find_all("a", href=re.compile(r"/JobDetail/")):
+                title = one_line(a.get_text(" "), 200)
+                if not title or title.lower() in ("apply", "save", "apply now"):
+                    continue
+                href = urljoin(base + "/", a["href"]).split("?")[0]
+                if href in seen:
+                    continue
+                seen.add(href)
+                found += 1
+                card = a
+                while card.parent is not None and len({x["href"] for x in card.parent.find_all("a", href=re.compile(r"/JobDetail/"))}) <= 1:
+                    card = card.parent
+                lines = [l.strip() for l in card.get_text("\n").split("\n") if l.strip()]
+                where = next((l for l in lines if l != title and l.upper() not in ("APPLY", "SAVE", "APPLY NOW") and len(l) < 90), "")
+                out.append(new_item(src, title, href, org=src["org"], location=where))
+            if not found:
+                break
+    budget = src.get("detail_limit", 80)
+    for it in out:
+        if budget > 0 and worth_reading(it["title"]):
+            budget -= 1
+            try:
+                it["text"] = text_of(polite_get(it["url"]).text)[:9000]
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception:
+                pass
+    if not out:
+        raise RuntimeError("search pages loaded but no jobs were found: the layout may have changed")
+    src["_diag"] = f"listed {len(out)} postings"
+    return f"{base}/SearchJobs/", out
 
 
-fetch_greenhouse = adapter(greenhouse.fetch)
-fetch_lever = adapter(lever.fetch)
-fetch_ashby = adapter(ashby.fetch)
-fetch_arbeitnow = adapter(arbeitnow.fetch)
-fetch_adzuna = adapter(adzuna.fetch)
-fetch_reed = adapter(reed.fetch)
-fetch_jooble = adapter(jooble.fetch)
-fetch_jsearch = adapter(jsearch.fetch)
-fetch_smartrecruiters = adapter(smartrecruiters.fetch)
-fetch_journoresources = adapter(journoresources.fetch)
-fetch_w4mp = adapter(w4mp.fetch)
-fetch_feed = adapter(rss.fetch)
-fetch_page = adapter(page.fetch)
-fetch_programmes = adapter(programmes.fetch)
-fetch_workday = adapter(workday.fetch)
-fetch_avature = adapter(avature.fetch)
-fetch_wp_json = adapter(wp_json.fetch)
-fetch_workable = adapter(workable.fetch)
-fetch_recruitee = adapter(recruitee.fetch)
-fetch_personio = adapter(personio.fetch)
-fetch_teamtailor = adapter(teamtailor.fetch)
-fetch_bamboohr = adapter(bamboohr.fetch)
-fetch_breezy = adapter(breezy.fetch)
-fetch_jobtech = adapter(jobtech.fetch)
-fetch_oracle_hcm = adapter(oracle_hcm.fetch)
-fetch_themuse = adapter(themuse.fetch)
-fetch_pinpoint = adapter(pinpoint.fetch)
-fetch_remote = adapter(remote.fetch)
-
-
-FETCHERS = {
-    "academictransfer": adapter(academictransfer.fetch),
-    "journalismfund": adapter(journalismfund.fetch),
-    "programme_page": adapter(programme_page.fetch),
-    "serpapi": adapter(serpapi.fetch),
-    "greenhouse": fetch_greenhouse,
-    "lever": fetch_lever,
-    "ashby": fetch_ashby,
-    "arbeitnow": fetch_arbeitnow,
-    "adzuna": fetch_adzuna,
-    "reed": fetch_reed,
-    "jooble": fetch_jooble,
-    "jsearch": fetch_jsearch,
-    "smartrecruiters": fetch_smartrecruiters,
-    "journoresources": fetch_journoresources,
-    "w4mp": fetch_w4mp,
-    "rss": fetch_feed,
-    "page": fetch_page,
-    "programmes": fetch_programmes,
-    "workday": fetch_workday,
-    "avature": fetch_avature,
-    "wp_json": fetch_wp_json,
-    "workable": fetch_workable,
-    "recruitee": fetch_recruitee,
-    "personio": fetch_personio,
-    "teamtailor": fetch_teamtailor,
-    "bamboohr": fetch_bamboohr,
-    "breezy": fetch_breezy,
-    "jobtech": fetch_jobtech,
-    "oracle_hcm": fetch_oracle_hcm,
-    "themuse": fetch_themuse,
-    "pinpoint": fetch_pinpoint,
-    "remote": fetch_remote,
-}
+FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+            "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
+            "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
+            "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes, "remote": fetch_remote,
+            "workday": fetch_workday, "avature": fetch_avature, "wp_json": fetch_wp_json,
+            "workable": fetch_workable, "recruitee": fetch_recruitee, "personio": fetch_personio, "teamtailor": fetch_teamtailor,
+            "bamboohr": fetch_bamboohr, "breezy": fetch_breezy, "jobtech": fetch_jobtech,
+            "oracle_hcm": fetch_oracle_hcm, "themuse": fetch_themuse, "pinpoint": fetch_pinpoint}
 
 
 # ======================================================================== sponsor registers (cached daily)
@@ -673,18 +1695,13 @@ def on_register(org, names):
 
 # ======================================================================== pipeline
 def load_previous():
+    f = DATA / "opportunities.json"
+    if not f.exists():
+        return {}
     try:
-        feed = json.loads((DATA / "opportunities.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return {x["id"]: x for x in json.loads(f.read_text()).get("items", [])}
+    except (ValueError, KeyError):
         return {}
-    if feed.get("schema_version") != 2:
-        return {}
-    meta = feed.get("metadata", {})
-    return {
-        row["id"]: {**meta.get(row["id"], {}), **row, "org": row["organization"],
-                    "pillar": row["category"], "category": meta.get(row["id"], {}).get("listing_type")}
-        for row in feed["items"]
-    }
 
 
 def on_hour(src):
@@ -707,7 +1724,7 @@ def timed_fetch(src):
     try:
         url, items = FETCHERS[src["kind"]](src)
         return url, items, int((time.time() - t) * 1000), None
-    except (Exception, TimeUp) as e:
+    except BaseException as e:      # noqa: B902 (TimeUp included)
         return src.get("url", ""), [], int((time.time() - t) * 1000), e
 
 
@@ -715,49 +1732,41 @@ REMOTE_TEXT_RX = re.compile(r"\b(fully remote|remote[- ]first|100% remote|work(i
                             r"remote (internship|role|position) (open|available) to|can be done (fully )?remotely)\b", re.I)
 
 
-def normalise(item, src, registers=None, *, upcoming=False):
-    programme = src.get("kind") in {"programme_page", "programmes", "watch"}
-    link = item.get("url")
-    if not item.get("title") or not item.get("org") or not (deep_link(link) or (programme and canonical(link))):
-        return False, "missing title, organisation or direct listing URL"
-    text = item.get("text") or ""
-    if src.get("part_time_hint") and not classifier.PT_RX.search(text):
-        text += "\n\nPart-time listing."
-        item["text"] = text
-    deadline = item.get("deadline") or deadline_in(text)
-    result, reason = radar_rules.qualify(item, src, NOW.date(), deadline, upcoming=upcoming)
-    if result is None:
-        return False, reason
-    item.update(result, deadline=deadline or "Rolling", org=one_line(item["org"], 120))
-    work = classifier.category_of(item["title"], item.get("category_hint") or "job")
-    item["category"] = {
-        radar_rules.PHD: "phd",
-        radar_rules.FELLOWSHIP: "fellowship",
-    }.get(item["pillar"], "internship" if work == "internship" else "job")
-    item["field"] = {
-        radar_rules.PHD: "Academia & PhDs",
-        radar_rules.OSINT: "Policy & Think Tanks",
-    }.get(item["pillar"], "Data & Journalism")
-    item["role"] = classifier.role_of(item["title"], item["category"], text)
-    item["fellowship"] = item["category"] == "fellowship"
-    item["langs"] = classifier.languages_required(item["title"], text)
-    item["salary"] = item.get("salary") or classifier.salary_of(text)
-    item["hours_raw"] = classifier.hours_of(item["title"], text)
-    item["hours"] = PROFILE.hours_check(item)
-    item["intl"] = item["category"] in {"phd", "fellowship"}
-    item["badge"] = "Verified"
-    item["checks"] = item["signals"] = [item["funding_or_visa"]]
-    country = item["country"]
-    if item["funding_or_visa"] == radar_rules.SPONSORED and registers and country in {"GB", "NL"}:
-        names = src.get("register_name") or item["org"]
-        if any(on_register(name, registers.get(country) or set()) for name in (names if isinstance(names, list) else [names])):
-            item["signals"].append({"GB": "UK licensed sponsor register", "NL": "Dutch IND sponsor register"}[country])
+def normalise(item, src, registers):
+    cc, region, remote = geo.parse_location(item["location"], item.pop("default_country", "") or src.get("country", ""))
+    remote = remote or bool(REMOTE_TEXT_RX.search((item.get("text") or "")[:2500]))
+    if not src["key"].startswith("prog-") and not deep_link(item.get("url")):
+        return False, "link goes to a homepage, not the opening"
+    item.update({"country": cc, "region": region, "remote": remote})
+    if (src.get("part_time_hint") or item.pop("part_time_hint", False)) and not classifier.PT_RX.search(item.get("text") or ""):
+        item["text"] = (item.get("text") or "") + f"\n\nListed as part-time by {src['name'].split(' (')[0]}."
+    if not item.get("deadline"):
+        dl = deadline_in((item.get("text") or "")[:6000])
+        if dl:
+            item["deadline"] = dl
+    if not item["domain"]:
+        item["domain"] = host_domain(item["url"]) if src["kind"] in ("rss", "page") else ""
+    reg = registers.get(cc)
+    names = src.get("register_name") or item["org"]
+    item["on_register"] = bool(reg and any(on_register(n, reg) for n in (names if isinstance(names, list) else [names]) if n))
+    item["register_label"] = {"GB": "On the UK licensed sponsor register", "NL": "On the Dutch IND recognised sponsor register"}.get(cc, "")
+    keep, why = classifier.classify(item, src)
+    if not keep:
+        return False, why
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
-    item["brand"] = bool(src.get("brand")) or PROFILE.is_brand(item["org"])
-    item["domain"] = item.get("domain") or src.get("domain") or host_domain(item["url"])
-    item["id"] = radar_rules.listing_id(item["url"], item["title"], item["org"])
-    parts = radar_rules.clauses(text)
-    item["summary"] = one_line(" ".join(parts[:2]), 320)
+    classifier.settle(item)
+    item["brand"] = bool(src.get("brand")) or PROFILE.is_brand(item.get("org") or "")
+    item["fit"], item["fit_terms"], title_hit = PROFILE.match(item)
+    keep, why = PROFILE.relevant(item, item["fit"], title_hit)
+    if not keep:
+        if why == "needs a language you don't speak":
+            for lang in item.get("langs") or []:
+                if lang.lower() not in PROFILE.lang_ok:
+                    LANG_DROPS[lang] = LANG_DROPS.get(lang, 0) + 1
+        return False, why
+    item["hours"] = PROFILE.hours_check(item)
+    item["id"] = make_id(item["url"] or "", item["title"], item["org"])
+    item["summary"] = one_line(item["text"], 240)
     return True, ""
 
 
@@ -927,7 +1936,7 @@ def build_sources():
     for s in CFG.get("apis", []):
         out.append(dict(s, key=f"api-{s['type']}-{s.get('provider') or s.get('country', 'x')}", kind=s["type"]))
     for s in CFG.get("sites", []):
-        out.append(dict(s, name=s.get("name") or s["org"], key=f"site-{s['type']}-" + re.sub(r"[^a-z0-9]+", "-", s["org"].lower()).strip("-"), kind=s["type"]))
+        out.append(dict(s, key=f"site-{s['type']}-" + re.sub(r"[^a-z0-9]+", "-", s["org"].lower()).strip("-"), kind=s["type"]))
     for s in CFG.get("feeds", []):
         out.append(dict(s, key="feed-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="rss"))
     for s in CFG.get("pages", []):
@@ -950,160 +1959,192 @@ BOARD_KEYS = ("greenhouse-", "lever-", "ashby-", "workable-", "smartrecruiters-"
 
 
 def run():
-    global _DISC
-    _DISC = None
     PAGE_TEXT.clear()
-    HEALTH.clear()
     previous = load_previous()
-    previous_sources = {}
-    for row in previous.values():
-        previous_sources.setdefault(row.get("source_key"), []).append(row)
-    stats = read_json(DATA / "stats.json", {})
-    last_ran = {entry["name"]: entry.get("ran_at", "") for entry in stats.get("sources", [])}
-    sources = build_sources()
     registers = {}
     if SET.get("uk_register", True):
         registers["GB"] = cached_register("uk_register", "UK licensed sponsor register", load_uk)
     if SET.get("register_nl", True):
         registers["NL"] = cached_register("nl_register", "Dutch IND recognised sponsor register", load_nl)
-    dropped, fresh, fallback, successful, vetoes = {}, [], {}, set(), set()
-    budget = time.monotonic() + SET.get("fetch_budget_s", 1260)
-    _, _, disc_state, disc_cfg = discovery()
-    source_plan = {}
-    for source in sources:
-        key = source["key"]
-        if not source.get("enabled", True):
-            source_plan[key] = "off"
-        elif not source_due(source, last_ran.get(source["name"], "")):
-            source_plan[key] = "scheduled"
-        else:
-            source_plan[key] = "run"
+    max_board = SET.get("max_per_board", 150)
+    fresh, carry_keys, dropped = [], set(), {}
+    blocked = False
+    try:                      # when each source last really ran (new sources, and ones put off for time, run at once)
+        last_ran = {s["name"]: s.get("ran_at", "") for s in json.loads((DATA / "stats.json").read_text()).get("sources", [])}
+    except (OSError, ValueError, AttributeError):
+        last_ran = {}
+    started, budget_s = time.time(), SET.get("fetch_budget_s", 1260)
+    deadline = started + budget_s
+    sources = build_sources()
 
+    # 1. decide what runs this hour, then fetch those sources in parallel (slow career sites start first)
+    plan = {}
+    for src in sources:
+        if src.get("enabled") is False:
+            plan[src["key"]] = "off"
+            continue
+        never_ran = not any(p.get("source_key") == src["key"] for p in previous.values())
+        ran_before = bool(last_ran.get(src["name"]))
+        if (not due(src) and (ran_before or (src.get("discovered") and not src.get("probe")))) \
+                or (src.get("strict_schedule") and not never_ran and not on_hour(src)):
+            plan[src["key"]] = "scheduled"
+            continue
+        plan[src["key"]] = "run"
     STOP.clear()
-    pool = ThreadPoolExecutor(max_workers=int(SET.get("fetch_workers", 16)), thread_name_prefix="fetch")
+    _, disc_batch, disc_state, disc_cfg = discovery()
+    disc_state = dict(disc_state)
+    disc_tried = disc_found = disc_kept = disc_failed = 0
+    pool = ThreadPoolExecutor(max_workers=int(SET.get("fetch_workers", 24)), thread_name_prefix="fetch")
+    futures = {}
+    for src in sorted((s for s in sources if plan[s["key"]] == "run"), key=lambda s: -SLOW_FIRST.get(s["kind"], 0)):
+        futures[src["key"]] = pool.submit(timed_fetch, src)
+
+    # 2. read the results in the configured order, so the output doesn't depend on which source finished first
     try:
-        futures = {}
-        for source in sorted(sources, key=lambda s: -SLOW_FIRST.get(s["kind"], 0)):
-            if source_plan[source["key"]] == "run":
-                futures[source["key"]] = pool.submit(timed_fetch, source)
-        for source in sources:
-            key, name, kind = source["key"], source["name"], source["kind"]
-            state = source_plan[key]
+        for src in sources:
+            n = sum(1 for p in previous.values() if p.get("source_key") == src["key"])
+            state = plan[src["key"]]
             if state == "off":
-                if not source.get("discovered"):
-                    health(name, kind, True, status="off", error=source.get("off_reason", "Switched off in sources.json"))
+                health(src["name"], src["kind"], True, 0, src.get("off_reason", "switched off in sources.json"), status="off")
                 continue
             if state == "scheduled":
-                fallback[key] = source
-                if not source.get("discovered"):
-                    health(name, kind, True, len(previous_sources.get(key, [])), status="scheduled", ran_at=last_ran.get(name, ""))
+                carry_keys.add(src["key"])
+                if src.get("discovered") and not n:
+                    continue
+                health(src["name"], src["kind"], True, n, f"runs every {src['every_hours']}h; kept {n} from the last run", status="scheduled",
+                       ran_at=last_ran.get(src["name"], ""))
+                continue
+            if blocked:
+                carry_keys.add(src["key"])
+                if not (src.get("probe") or src.get("discovered")):
+                    health(src["name"], src["kind"], False, 0, "skipped: network blocked", url=src.get("url", ""))
                 continue
             try:
-                url, items, ms, error = futures[key].result(timeout=max(0, budget - time.monotonic()))
+                url, items, ms, err = futures[src["key"]].result(timeout=max(0.0, deadline - time.time()))
             except FuturesTimeout:
-                url, items, ms, error = "", [], 0, TimeUp("source exceeded the run's time budget")
-            if source.get("probe"):
-                if isinstance(error, (TimeUp, requests.exceptions.ProxyError)):
-                    continue
-                outcome = probe_failure(error) if error else source.get("_probe", "ok")
-                disc_state[source["cid"]] = {"status": outcome, "checked": NOW.date().isoformat(),
-                                            "org": source["org"], "jobs": len(items)}
+                err, url, items, ms = TimeUp(), "", [], 0
+            if src.get("probe"):
+                if isinstance(err, (TimeUp, requests.exceptions.ProxyError)):
+                    continue                     # not tried after all: stays in the queue for the next run
+                outcome = probe_failure(err) if err is not None else src.get("_probe", "ok")
+                disc_state[src["cid"]] = {"status": outcome, "checked": NOW.strftime("%Y-%m-%d"), "org": src["org"], "jobs": len(items)}
+                if outcome == "error":
+                    disc_state[src["cid"]]["why"] = src.get("_probe_err") or scrub(str(err))[:80]
+                disc_tried += 1
                 if outcome != "ok":
                     continue
-                kind = source["kind"] = source["platform"]
-            if isinstance(error, NotConfigured):
-                health(name, kind, True, status="disabled", error=error)
+                disc_found += 1
+                src["kind"] = src["platform"]   # from here on it is an ordinary board
+            if src.get("discovered") and err is not None and not isinstance(err, (TimeUp, requests.exceptions.ProxyError)):
+                carry_keys.add(src["key"])       # a found board that failed this time: its listings are kept, quietly
+                disc_failed += 1
                 continue
-            if error:
-                fallback[key] = source
-                health(name, kind, False, len(previous_sources.get(key, [])), error=error, ms=ms, url=url, ran_at=last_ran.get(name, ""))
+            if isinstance(err, TimeUp):          # the run must finish and publish inside the job's time limit
+                carry_keys.add(src["key"])
+                health(src["name"], src["kind"], True, n, f"put off to the next run to keep this one inside its time limit; kept {n}",
+                       status="scheduled", ran_at="")
                 continue
-            successful.add(key)
-            passed = []
-            for item in items:
-                try:
-                    keep, reason = normalise(item, source, registers)
-                except (TypeError, AttributeError, ValueError):
-                    keep, reason = False, "malformed listing"
-                if not keep:
-                    dropped[reason] = dropped.get(reason, 0) + 1
-                    if reason in {"excluded role or eligibility restriction", "closed or not an opportunity"} and item.get("url"):
-                        vetoes.add(item["url"])
+            if isinstance(err, NotConfigured):   # optional source without a key
+                health(src["name"], src["kind"], True, 0, str(err), status="disabled")
+                continue
+            if isinstance(err, requests.exceptions.ProxyError):
+                health(src["name"], src["kind"], False, 0, err, ms=ms, url=src.get("url", ""))
+                carry_keys.add(src["key"])
+                blocked = True
+                continue
+            if err is not None:
+                health(src["name"], src["kind"], False, 0, err, ms=ms, url=src.get("url", ""))
+                carry_keys.add(src["key"])
+                continue
+            kept_here, why_here = 0, {}
+            items.sort(key=lambda x: x.get("posted_at") or "", reverse=True)
+            for it in items:
+                if not it["title"] or not it["url"]:
                     continue
-                item["checked_at"] = NOW_ISO
-                passed.append(item)
-            passed.sort(key=lambda item: (item["fit"], item.get("posted_at") or ""), reverse=True)
-            passed = passed[:source.get("max_items", SET.get("max_per_board", 150))]
-            fresh.extend(passed)
-            if not source.get("discovered") or passed:
-                note = source.get("_diag", "")
-                if not note and items and not passed:
-                    note = f"Read {len(items)} listings. None met the eligibility and subject rules."
-                health(name, kind, True, len(passed), note, ms=ms, url=url)
+                keep, why = normalise(it, src, registers)
+                if not keep:
+                    dropped[why] = dropped.get(why, 0) + 1
+                    why_here[why] = why_here.get(why, 0) + 1
+                    continue
+                if kept_here >= src.get("max_items", max_board):
+                    dropped["over per-source cap"] = dropped.get("over per-source cap", 0) + 1
+                    continue
+                fresh.append(it)
+                kept_here += 1
+            diag = src.pop("_diag", "")
+            if items and not kept_here and why_here:       # say why a source that answered shows nothing
+                top = sorted(why_here.items(), key=lambda kv: -kv[1])[:3]
+                diag = "; ".join(x for x in (diag, f"none of its {len(items)} listings fit: " + ", ".join(f"{w} ({n})" for w, n in top)) if x)
+            if src.get("discovered"):
+                disc_kept += kept_here
+                if not kept_here:
+                    continue                     # boards with nothing for you stay out of the source list
+            if n >= 20 and kept_here < 0.3 * n:  # a source that suddenly returns far fewer listings has probably half-failed
+                carry_keys.add(src["key"])
+                diag = "; ".join(x for x in (diag, f"returned far fewer listings than last run ({kept_here} against {n}), so last run's are kept too") if x)
+            health(src["name"], src["kind"], True, kept_here, diag, ms=ms, url=url)
     finally:
-        STOP.set()
-        pool.shutdown(wait=True, cancel_futures=True)
-        STOP.clear()
-
+        STOP.set()                               # anything still fetching stops at its next request
+        pool.shutdown(wait=False, cancel_futures=True)
     if disc_cfg:
-        write_json(DISC_STATE_FILE, {"boards": dict(sorted(disc_state.items()))})
-        organisations = {row["org"] for row in disc_state.values() if row.get("status") == "ok"}
-        health("Job-board discovery", "discovery", True, error=f"boards found for {len(organisations)} of {len(disc_cfg['employers'])} employers")
-    carried = list(cached_matches(previous_sources, fallback))
-    before = len(fresh) + len(carried)
-    items = [it for it in fresh + carried if it["url"] not in vetoes]
-    if before > len(items):
-        dropped["conflicting eligibility or closure evidence"] = before - len(items)
+        DATA.mkdir(parents=True, exist_ok=True)
+        DISC_STATE_FILE.write_text(json.dumps({"boards": dict(sorted(disc_state.items()))}, indent=0, ensure_ascii=False))
+        ok_boards = sorted({v["org"] for v in disc_state.values() if v.get("status") == "ok"})
+        employers = len(disc_cfg.get("employers", []))
+        untried = sum(1 for e in disc_cfg.get("employers", []) if e["org"] not in ok_boards
+                      and not any(v.get("org") == e["org"] for v in disc_state.values()))
+        health("Job-board discovery", "discovery", True, disc_kept,
+               f"boards found for {len(ok_boards)} of {employers} employers; this run tried {disc_tried} addresses and found {disc_found} "
+               f"new boards; {untried} employers not tried yet" + (f"; {disc_failed} found boards failed this time (listings kept)" if disc_failed else ""))
+
+    # de-duplicate: same canonical URL, or same title + organisation + city
+    seen_url, seen_sig, items = set(), set(), []
+    for it in fresh:
+        city = (it["location"].split(",")[0].split("/")[0].strip().lower()) if it["location"] else ""
+        sig = make_id(it["title"], norm_org(it["org"]), city)
+        if it["url"] in seen_url or sig in seen_sig:
+            dropped["duplicate"] = dropped.get("duplicate", 0) + 1
+            continue
+        seen_url.add(it["url"])
+        seen_sig.add(sig)
+        items.append(it)
+
+    # carry forward: first_seen_at; listings from sources that failed or weren't due this hour;
+    # feed/page listings persist until pruned (feeds only show the latest items)
+    by_id = {it["id"]: it for it in items}
     for it in items:
         it["first_seen_at"] = previous.get(it["id"], {}).get("first_seen_at") or NOW_ISO
-    live_ids = {it["id"] for it in items}
-    items = collapse(items, dropped)
-    items.sort(key=lambda it: (it["fit"], it.get("posted_at") or it["first_seen_at"], it["id"]), reverse=True)
-    items = items[:SET.get("max_total", 6000)]
-    new_count = sum(it["id"] not in previous for it in items)
-    write_outputs(items, new_count, dropped)
-    archive_closed({k: p for k, p in previous.items()
-                    if p.get("source_key") in successful or (p.get("deadline") or "Rolling") < NOW.date().isoformat()}, live_ids)
-    watch(items)
-    return 0
-
-
-def source_due(source, last_ran):
-    """Run a missed source on the next hourly tick, without exceeding API quotas."""
-    hours = int(source.get("every_hours", 1) or 1)
-    if hours <= 1:
-        return True
-    if os.getenv("GOR_RUN_ALL") == "1" and not source.get("strict_schedule"):
-        return True
-    if not last_ran:
-        return True
-    try:
-        elapsed_hours = (NOW - dt.datetime.fromisoformat(last_ran.replace("Z", "+00:00"))).total_seconds() / 3600
-    except ValueError:
-        return True
-    if os.getenv("GOR_FIXED_SYNC") == "1" and not source.get("strict_schedule"):
-        return elapsed_hours >= min(hours, 12) - 0.25
-    return elapsed_hours >= hours - 0.10
-
-
-def cached_matches(previous, fallback):
-    """Use recent, previously read adverts when a source is unavailable, and re-apply today's rules."""
-    cutoff = NOW - dt.timedelta(hours=SET.get("cache_hours", 36))
-    for key, source in fallback.items():
-        if not previous.get(key):
+    for pid, p in previous.items():
+        if pid in by_id or p.get("source_key", "").startswith("preview-"):
             continue
-        detail = read_json(DETAILS / f"{key}.json", {})
-        for row in previous[key]:
-            checked = row.get("checked_at", "")
-            if checked < cutoff.isoformat(timespec="seconds").replace("+00:00", "Z"):
-                continue
-            text = (detail.get(row["id"]) or {}).get("text")
-            if not text:
-                continue
-            candidate = dict(row, text=text, default_country=row.get("country"))
-            keep, _ = normalise(candidate, source)
-            if keep:
-                yield candidate
+        kind = p.get("source_key", "").split("-")[0]
+        if p.get("source_key") in carry_keys or kind in ("feed", "page"):
+            items.append(p)
+        # board/API listings missing from a successful fetch were closed by the employer: dropped
+
+    items = rescore_carried(items, dropped)
+
+    cutoff = (NOW - dt.timedelta(days=SET.get("prune_days", 30))).isoformat(timespec="seconds").replace("+00:00", "Z")
+    today = NOW.strftime("%Y-%m-%d")
+    kept = []
+    for it in items:
+        when = it.get("posted_at") or it.get("first_seen_at") or NOW_ISO
+        board = it.get("source_key", "").startswith(BOARD_KEYS)     # an employer's own board shows only open jobs
+        if when < cutoff and not board and not it.get("source_key", "").startswith("prog-"):     # programme pages are re-read daily
+            dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
+        elif it.get("deadline") and it["deadline"] < today:
+            dropped["deadline passed"] = dropped.get("deadline passed", 0) + 1
+        else:
+            kept.append(it)
+    kept.sort(key=lambda x: (x.get("posted_at") or x.get("first_seen_at") or ""), reverse=True)
+    kept = kept[: SET.get("max_total", 6000)]
+    live_ids = {it["id"] for it in kept}
+    kept = collapse(kept, dropped)
+    new_count = sum(1 for it in kept if it["id"] not in previous)
+    write_outputs(kept, new_count, dropped)
+    archive_closed(previous, live_ids)
+    watch()
+    return 0
 
 
 # ======================================================================== "Coming up": archive and watchlist
@@ -1121,7 +2162,7 @@ QUALIFIERS = re.compile(r"\b(19|20)\d\d\b|\b(summer|winter|spring|autumn|fall)\b
 
 
 def title_key(title):
-    t = PLACE_TAIL.sub(" ", re.sub(r"\s*\(MMJ\)$", "", title or ""))
+    t = PLACE_TAIL.sub(" ", title or "")
     t = QUALIFIERS.sub(" ", t)
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", t.lower())).strip()
 
@@ -1132,7 +2173,9 @@ def link_key(url):
 
 
 def collapse(items, dropped):
-    """Group duplicate links and matching titles at the same employer, retaining location variants."""
+    """One row per opening: the same role at the same organisation posted in several places (Reach 'Reporter' x 6, BBC
+    apprenticeships by city), the same link from two sources, or one title that contains the other ('FT Sir Samuel
+    Brittan Fellowship' / 'Sir Samuel Brittan Fellowship') become one row that lists every place and link."""
     parent = list(range(len(items)))
 
     def find(i):
@@ -1144,7 +2187,7 @@ def collapse(items, dropped):
     def union(i, j):
         parent[find(i)] = find(j)
 
-    by_key, by_link = {}, {}
+    by_key, by_link, by_org = {}, {}, {}
     for i, it in enumerate(items):
         org = norm_org(it.get("org", ""))
         tk = title_key(it["title"])
@@ -1153,12 +2196,22 @@ def collapse(items, dropped):
                 union(i, by_key[(tk, org)])
             else:
                 by_key[(tk, org)] = i
+            by_org.setdefault(org, []).append((i, set(tk.split())))
         lk = link_key(it.get("url"))
         if lk[1] not in ("", "/"):
             if lk in by_link:
                 union(i, by_link[lk])
             else:
                 by_link[lk] = i
+    for org, lst in by_org.items():
+        if len(lst) > 60:
+            continue
+        for a in range(len(lst)):
+            for b in range(a + 1, len(lst)):
+                (i, wi), (j, wj) = lst[a], lst[b]
+                small, big = (wi, wj) if len(wi) <= len(wj) else (wj, wi)
+                if len(small) >= 3 and small <= big:
+                    union(i, j)
     groups, order = {}, []
     for i, it in enumerate(items):
         r = find(i)
@@ -1199,7 +2252,7 @@ def archive_closed(previous, live):
         arch = json.loads(f.read_text()) if f.exists() else {"items": []}
     except ValueError:
         arch = {"items": []}
-    seen = {(norm_org(a.get("org", "")), a.get("title", "").lower()): a for a in arch["items"] if a.get("funding_or_visa")}
+    seen = {(norm_org(a.get("org", "")), a.get("title", "").lower()): a for a in arch["items"]}
     today = NOW.strftime("%Y-%m-%d")
     for pid, p in previous.items():
         if pid in live or p.get("source_key", "").startswith("preview-"):
@@ -1208,14 +2261,13 @@ def archive_closed(previous, live):
         rec = seen.get(k) or {"title": p.get("title"), "org": p.get("org"), "category": p.get("category"), "fellowship": p.get("fellowship"),
                               "country": p.get("country"), "url": p.get("url"), "first_seen": (p.get("first_seen_at") or "")[:10]}
         rec["last_seen"] = today
-        rec["fit"] = p.get("match_score")
-        rec["funding_or_visa"] = p["funding_or_visa"]
+        rec["fit"] = p.get("fit")
         seen[k] = rec
     items = sorted(seen.values(), key=lambda a: a.get("last_seen", ""), reverse=True)[:3000]
-    write_json(f, {"updated_at": NOW_ISO, "items": items})
+    f.write_text(json.dumps({"updated_at": NOW_ISO, "items": items}, ensure_ascii=False, separators=(",", ":")))
 
 
-def watch(items):
+def watch():
     """Visa pages and recurring programmes, checked once a day (every run when GOR_RUN_ALL=1)."""
     cfg_file = Path(os.getenv("GOR_WATCHLIST", HERE / "watchlist.json"))
     if not cfg_file.exists():
@@ -1226,7 +2278,7 @@ def watch(items):
         prev = json.loads(out_file.read_text()) if out_file.exists() else {}
     except ValueError:
         prev = {}
-    last = prev.get("checked_at", "") if prev.get("schema_version") == 2 else ""
+    last = prev.get("checked_at", "")
     every = int(cfg.get("every_hours", 24))
     if last and os.getenv("GOR_RUN_ALL") != "1" and NOW - dt.datetime.fromisoformat(last.replace("Z", "+00:00")) < dt.timedelta(hours=every - 0.5):
         return
@@ -1249,80 +2301,70 @@ def watch(items):
             rec["hash"] = digest
             rec["changed_at"] = old.get("changed_at", "") if old.get("hash") == digest else (NOW_ISO if old.get("hash") else "")
             if entry.get("kind") == "visa":
+                o, c = OPEN_RX.search(text), CLOSED_RX.search(text)
                 rec["status"] = "ok"
             else:
                 rec.update(programme_status(text))
-                current = next((it for it in items if it["url"] == canonical(entry["url"])), None)
-                if not current and rec["status"] == "upcoming":
-                    source = {"name": entry["name"], "key": "watch", "kind": "watch", "country": entry.get("country", "")}
-                    current = new_item(source, entry.get("title") or entry["name"], entry["url"], org=entry.get("org"),
-                                       location=entry.get("location"), text=text, deadline=rec.get("deadline"))
-                    keep, _ = normalise(current, source, upcoming=True)
-                    if not keep:
-                        current = None
-                if not current:
-                    return None
-                rec["funding_or_visa"] = current["funding_or_visa"]
-                if current.get("checked_at"):
-                    rec.update(status="open", deadline=current["deadline"], evidence=current["clauses"][0])
+        except requests.exceptions.ProxyError:
+            raise
         except Exception as e:
             rec.update(status="error", error=scrub(e)[:160], changed_at=old.get("changed_at", ""))
             if old.get("hash"):
                 rec["hash"] = old["hash"]
         return rec
 
-    result = {"schema_version": 2, "checked_at": NOW_ISO, "visa": [], "programmes": []}
-    with ThreadPoolExecutor(max_workers=8, thread_name_prefix="watch") as pool:
-        result["visa"] = list(pool.map(page_check, (dict(e, kind="visa") for e in cfg.get("visa", []))))
-        result["programmes"] = [record for record in pool.map(page_check, cfg.get("programmes", []))
-                                if record and record.get("funding_or_visa")]
-    write_json(out_file, result)
+    result = {"checked_at": NOW_ISO, "visa": [], "programmes": []}
+    for e in cfg.get("visa", []):
+        result["visa"].append(page_check(dict(e, kind="visa")))
+    for e in cfg.get("programmes", []):
+        result["programmes"].append(page_check(e))
+    out_file.write_text(json.dumps(result, ensure_ascii=False, indent=1))
     ok = sum(1 for x in result["visa"] + result["programmes"] if x.get("status") != "error")
     print(f"watchlist: {ok}/{len(result['visa']) + len(result['programmes'])} pages checked")
 
 
-DETAIL_FIELDS = ("fellowship", "intl", "checks", "field", "role", "langs", "brand", "variants", "also",
-                 "hours", "country", "remote", "badge", "signals", "clauses", "salary", "visa_pay",
-                 "posted_at", "first_seen_at", "checked_at", "source_key", "domain", "team")
+def rescore_carried(items, dropped):
+    """Listings carried over from earlier runs get today's profile score, gate and visa check, using their stored description."""
+    shards, kept = {}, []
+    cats = {s["key"]: s.get("category", "job") for s in build_sources()}
+    must = {s["key"]: s["title_must"] for s in build_sources() if s.get("title_must")}
+    for it in items:
+        if "text" in it:           # fetched this run: already scored in normalise()
+            kept.append(it)
+            continue
+        key = it.get("source_key", "")
+        if key not in shards:
+            f = DETAILS / f"{key}.json"
+            try:
+                shards[key] = json.loads(f.read_text()) if f.exists() else {}
+            except ValueError:
+                shards[key] = {}
+        if key in must and not re.search(must[key], it.get("title", ""), re.I):
+            dropped["not a vacancy (news, event or call for papers)"] = dropped.get("not a vacancy (news, event or call for papers)", 0) + 1
+            continue
+        text = (shards[key].get(it["id"]) or {}).get("text") or it.get("summary", "")
+        if key.startswith(("feed-", "page-")) and key in cats and it.get("category") in ("phd", "job"):
+            it["category"] = classifier.category_of(it["title"], cats[key])      # today's rules (a staff job is not a PhD)
+        if not classifier.enrich(it, text):
+            dropped["advert rules out sponsorship"] = dropped.get("advert rules out sponsorship", 0) + 1
+            continue
+        it["visa_pay"] = scoring.visa_pay(it, SET.get("visa_rules", {}))
+        it["brand"] = it.get("brand") or PROFILE.is_brand(it.get("org") or "")
+        probe = dict(it, text=text)
+        it["fit"], it["fit_terms"], title_hit = PROFILE.match(probe)
+        ok, why = PROFILE.relevant(probe, it["fit"], title_hit)
+        it["hours"] = PROFILE.hours_check(it)
+        if ok:
+            kept.append(it)
+        else:
+            dropped[why] = dropped.get(why, 0) + 1
+    return kept
 
 
-def read_json(file, default):
-    try:
-        return json.loads(file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return default
-
-
-def write_text(file, text):
-    file.parent.mkdir(parents=True, exist_ok=True)
-    if file.exists() and file.read_text(encoding="utf-8") == text:
-        return
-    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=file.parent, delete=False) as tmp:
-        tmp.write(text)
-    Path(tmp.name).replace(file)
-
-
-def write_json(file, data):
-    write_text(file, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-
-
-def public_item(it):
-    return {
-        "id": it["id"],
-        "title": it["title"],
-        "organization": it["org"],
-        "category": it["pillar"],
-        "location": it["location"],
-        "region": it["region"],
-        "funding_or_visa": it["funding_or_visa"],
-        "deadline": it["deadline"],
-        "posted_date": (it.get("posted_at") or "")[:10],
-        "url": it["url"],
-        "source": it["source"],
-        "match_score": it["fit"],
-        "matched_keywords": it["fit_terms"],
-        "summary": it["summary"],
-    }
+PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "role", "langs", "visa_route", "grad_only", "brand", "contradiction",
+                 "variants", "also", "evidence", "hours", "location", "country", "region", "remote", "badge", "signals",
+                 "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
+                 "source_key", "summary", "domain", "team")
 
 
 def write_outputs(items, new_count, dropped):
@@ -1330,19 +2372,33 @@ def write_outputs(items, new_count, dropped):
     DETAILS.mkdir(parents=True, exist_ok=True)
     max_chars = SET.get("max_detail_chars", 5000)
 
-    shards = {}
+    # full descriptions, sharded by source; only rewritten when they change
+    shards, carried = {}, {i["id"] for i in items if not i.get("text")}
     for it in items:
-        shards.setdefault(it["source_key"], {})[it["id"]] = {"text": it["text"][:max_chars]}
+        if it.get("text"):
+            shards.setdefault(it["source_key"], {})[it["id"]] = {"text": it["text"][:max_chars]}
+    old_details = {p.stem for p in DETAILS.glob("*.json")}
     for key, content in shards.items():
-        write_json(DETAILS / f"{key}.json", content)
-    public = [public_item(it) for it in items]
-    metadata = {it["id"]: {"listing_type": it["category"], **{k: it[k] for k in DETAIL_FIELDS if k in it}}
-                for it in items}
-    write_json(DATA / "opportunities.json", {"schema_version": 2, "generated_at": NOW_ISO,
-                                           "count": len(public), "items": public, "metadata": metadata})
-    for file in DETAILS.glob("*.json"):
-        if file.stem not in shards:
-            file.unlink()
+        f = DETAILS / f"{key}.json"
+        if f.exists() and carried:
+            try:
+                for k, v in json.loads(f.read_text()).items():
+                    if k in carried and k not in content:
+                        content[k] = v
+            except ValueError:
+                pass
+        payload = json.dumps(content, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        if not f.exists() or f.read_text() != payload:
+            f.write_text(payload)
+        old_details.discard(key)
+    live_keys = {i["source_key"] for i in items}
+    for stale in old_details:
+        if stale not in live_keys:
+            (DETAILS / f"{stale}.json").unlink()
+
+    public = [{k: it.get(k) for k in PUBLIC_FIELDS} for it in items]
+    (DATA / "opportunities.json").write_text(json.dumps({"generated_at": NOW_ISO, "count": len(public), "profile": PROFILE.data.get("name", ""),
+                                                        "items": public}, ensure_ascii=False, separators=(",", ":")))
 
     def count(fn):
         out = {}
@@ -1361,21 +2417,21 @@ def write_outputs(items, new_count, dropped):
            "failed_sources": sum(1 for h in HEALTH if not h["ok"])}
     stats = {
         "generated_at": NOW_ISO, "run_seconds": run["seconds"], "total": len(items), "new_this_run": new_count,
-        "by_category": count(lambda i: i.get("pillar")), "by_region": count(lambda i: i.get("region")),
+        "by_category": count(lambda i: i.get("category")), "by_region": count(lambda i: i.get("region")),
         "by_field": count(lambda i: i.get("field")), "by_role": count(lambda i: i.get("role")), "by_badge": count(lambda i: i.get("badge")),
         "by_visa_pay": count(lambda i: (i.get("visa_pay") or {}).get("status")),
         "strong_matches": sum(1 for i in items if (i.get("fit") or 0) >= 60),
         "remote": sum(1 for it in items if it.get("remote")), "with_salary": sum(1 for it in items if it.get("salary")),
         "dropped": dropped, "dropped_languages": dict(sorted(LANG_DROPS.items(), key=lambda x: -x[1])), "sources": HEALTH, "history": ([run] + prev_stats.get("history", []))[:48],
     }
-    write_json(DATA / "stats.json", stats)
+    (DATA / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1))
 
     od = json.loads(OUTREACH_SRC.read_text())
     for f in od["fields"]:
         assert f["name"] in classifier.FIELDS, f["name"]
         for t in f["templates"]:
             assert "{{Role}}" in t["body"] or "{{Organization}}" in t["body"], t["name"]
-    write_json(DATA / "outreach_directory.json", od)
+    (DATA / "outreach_directory.json").write_text(json.dumps(od, ensure_ascii=False, indent=1))
 
     newest = sorted(items, key=lambda i: i.get("first_seen_at") or "", reverse=True)
     write_rss(DATA / "feed.xml", "GlobalOpp Radar: newest listings", newest[:150])
@@ -1392,13 +2448,13 @@ def write_rss(path, title, items):
     for it in items:
         when = dt.datetime.fromisoformat((it.get("first_seen_at") or NOW_ISO).replace("Z", "+00:00"))
         vp = (it.get("visa_pay") or {}).get("label", "")
-        desc = " · ".join(x for x in [it.get("org"), it.get("location"), it.get("salary"), it.get("funding_or_visa"), vp,
+        desc = " · ".join(x for x in [it.get("org"), it.get("location"), it.get("salary"), it.get("badge"), vp,
                                       f"Match {it['fit']}" if it.get("fit") is not None else ""] if x)
         parts.append(f"<item><title>{xml_escape(it['title'] + (' at ' + it['org'] if it.get('org') else ''))}</title><link>{xml_escape(it.get('url', ''))}</link>"
                      f"<guid isPermaLink=\"false\">{it['id']}</guid><pubDate>{when.strftime('%a, %d %b %Y %H:%M:%S +0000')}</pubDate>"
                      f"<description>{xml_escape(desc)}</description></item>")
     parts.append("</channel></rss>")
-    write_text(path, "".join(parts))
+    path.write_text("".join(parts))
 
 
 if __name__ == "__main__":

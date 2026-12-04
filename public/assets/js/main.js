@@ -1,12 +1,12 @@
 // Boot: theme, routing, live "updated" indicator, periodic refresh and global keyboard shortcuts.
-import { $, $$, ago, toast, esc, on } from "./util.js";
-import { state, loadData } from "./store.js";
-import { initRadar, render, move, openCurrent, saveCurrent } from "./radar.js";
-import { initDrawer, closeAll, drawerOpen } from "./drawer.js";
-import { initApproach, renderApproach } from "./approach.js";
-import { initTracker, renderTracker } from "./tracker.js";
-import { renderUpcoming } from "./upcoming.js";
-import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js";
+import { $, $$, ago, toast, esc, on } from "./util.js?v=labels1";
+import { state, loadData } from "./store.js?v=labels1";
+import { initRadar, render, move, openCurrent, saveCurrent } from "./radar.js?v=labels1";
+import { initDrawer, closeAll, drawerOpen } from "./drawer.js?v=labels1";
+import { initApproach, renderApproach } from "./approach.js?v=labels1";
+import { initTracker, renderTracker } from "./tracker.js?v=labels1";
+import { renderUpcoming } from "./upcoming.js?v=labels1";
+import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js?v=labels1";
 
 const VIEWS = ["radar", "upcoming", "approach", "tracker"];
 
@@ -56,7 +56,7 @@ function openHealth() {
   if (!s) return;
   const src = (s.sources || []).map((x) => ({ ...x, st: x.status || (x.ok ? "ok" : "failed") }))
     .sort((a, b) => (H_ORDER[a.st] ?? 9) - (H_ORDER[b.st] ?? 9) || a.name.localeCompare(b.name));
-  $("#healthSum").textContent = `Last run ${ago(s.generated_at)}, took ${s.run_seconds}s: ${s.total.toLocaleString("en-GB")} listings, ${s.new_this_run} new. Recent verified adverts can stay visible briefly when their source fails.`;
+  $("#healthSum").textContent = `Last run ${ago(s.generated_at)}, took ${s.run_seconds}s: ${s.total.toLocaleString("en-GB")} listings, ${s.new_this_run} new. Failed sources keep their earlier listings until they recover.`;
   $("#healthList").innerHTML = src.map((x) => `<div class="hrow ${esc(x.st)}"><span class="hdot" aria-hidden="true"></span><div><b>${esc(x.name)}</b>` +
     `<small>${esc(x.type)} · ${esc(H_LABEL[x.st] || x.st)}${x.st === "ok" || x.st === "scheduled" ? ` · ${x.count.toLocaleString("en-GB")} ${x.type === "register" ? "organisations" : x.count === 1 ? "listing" : "listings"}` : ""}</small>` +
     `${x.error ? `<p>${esc(x.error)}</p>` : ""}</div></div>`).join("");
@@ -66,7 +66,7 @@ function openHealth() {
 async function refresh(first = false) {
   try {
     const changed = await loadData();
-    if (first || changed) { render(); if (location.hash === "#approach") renderApproach(); if (location.hash === "#upcoming") renderUpcoming(); if (!first) toast("New listings loaded"); }
+    if (first || changed) { render(); if (location.hash === "#approach") renderApproach(); if (!first) toast("New listings loaded"); }
     live();
   } catch (e) {
     if (first) $("#list").innerHTML = `<div class="empty"><h3>No data yet</h3><p>Run the "Hourly sync" workflow once on GitHub, or check that config.js points at your data folder.</p></div>`;

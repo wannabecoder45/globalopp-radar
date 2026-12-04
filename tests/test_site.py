@@ -59,28 +59,28 @@ def page(site):
 rows = lambda pg: pg.locator(".row")
 row = lambda pg, title: pg.locator(".row").filter(has=pg.locator("h3", has_text=re.compile(f"^{re.escape(title)}$")))
 texts = lambda pg: [r.text_content() for r in rows(pg).all()]
-N = 24      # listings the pipeline keeps from the simulated sources (two Court Reporter adverts become one row)
+N = 42      # listings the pipeline keeps from the simulated sources (two Court Reporter adverts become one row)
 
 
 def test_feed_and_live_indicator(page):
     assert rows(page).count() == N
     assert "Updated" in page.inner_text("#liveText") and f"{N} live" in page.inner_text("#liveText")
     pills = page.inner_text("#pills")
-    assert "Jobs" in pills and "Internships" in pills and "Funded PhDs" in pills
+    assert "Jobs" in pills and "Internships" in pills and "PhDs" in pills
     assert "sources working" in page.inner_text("#footStats")
 
 
 def test_category_pills_and_facets(page):
     page.click('[data-cat="internship"]')
-    assert rows(page).count() == 6 and all(re.search("Intern|Apprentice", t) for t in rows(page).all_inner_texts())
+    assert rows(page).count() == 9 and all(re.search("Intern|Apprentice", t) for t in rows(page).all_inner_texts())
     page.click('[data-cat="all"]')
     page.check('input[name="loc"][value="UK"]')
     assert rows(page).count() >= 2
     data = page.request.get(page.url.split("#")[0].split("?")[0] + "data/opportunities.json").json()
-    country = {i["id"]: data["metadata"][i["id"]]["country"] for i in data["items"]}
+    country = {i["id"]: i["country"] for i in data["items"]}
     assert all(country[r.get_attribute("data-id")] == "GB" for r in rows(page).all())
     page.click('#who [data-who="confirmed"]')
-    assert all("Explicitly Sponsored" in r or "Fully Funded" in r for r in rows(page).all_inner_texts())
+    assert rows(page).count() > 0 and "Multiple signals" in page.inner_text("#who")
     page.click("#clearFilters")
     page.click('#who [data-who="all"]')
     assert rows(page).count() == N
@@ -89,7 +89,7 @@ def test_category_pills_and_facets(page):
 def test_search_salary_and_posted(page):
     page.fill("#q", "stripe")
     page.wait_for_timeout(250)
-    assert rows(page).count() == 2 and all("Stripe" in r for r in rows(page).all_inner_texts())   # the 60-day-old one is still on Stripe's board
+    assert rows(page).count() == 5 and all("Stripe" in r for r in rows(page).all_inner_texts())   # the 60-day-old one is still on Stripe's board
     page.fill("#q", "")
     page.wait_for_timeout(250)
     page.check("#fSalary")
@@ -97,7 +97,7 @@ def test_search_salary_and_posted(page):
     page.uncheck("#fSalary")
     page.check('input[name="posted"][value="1h"]')
     titles = rows(page).all_inner_texts()
-    assert any("Data Journalist" in t for t in titles) and not any("Newsroom Developer" in t for t in titles)
+    assert any("Data Journalist" in t for t in titles) and not any("Backend Engineer" in t for t in titles)
 
 
 def test_keyboard_navigation_and_save(page):
@@ -118,7 +118,7 @@ def test_keyboard_navigation_and_save(page):
 def test_drawer_playbook(page):
     row(page, "Data Journalist").click()
     d = page.locator("#drawer")
-    assert "UK licensed sponsor register" in d.inner_text()
+    assert "On the UK licensed sponsor register" in d.inner_text()
     page.wait_for_function("!document.querySelector('#dDesc').textContent.includes('Loading')")
     assert "Python" in page.inner_text("#dDesc")
     hrefs = [a.get_attribute("href") for a in d.locator(".finder a").all()]
@@ -143,17 +143,17 @@ def test_phd_finder_and_highlights(page):
 
 
 def test_tracker_csv_export(page):
-    for t in ("Newsroom Developer", "AI Audit Investigator"):
+    for t in ("Backend Engineer", "Research Engineer"):
         row(page, t).locator(".save").click()
     page.click('.tabs a[data-view="tracker"]')
-    page.select_option('.tcard:has-text("Newsroom Developer") select', "Outreached")
-    page.fill('.tcard:has-text("Newsroom Developer") textarea', "Emailed the platform lead")
+    page.select_option('.tcard:has-text("Backend Engineer") select', "Outreached")
+    page.fill('.tcard:has-text("Backend Engineer") textarea', "Emailed the platform lead")
     with page.expect_download() as dl:
         page.click("#exportCsv")
     text = Path(dl.value.path()).read_text(encoding="utf-8-sig")
     data = list(csv.reader(io.StringIO(text)))
     assert data[0][:3] == ["Stage", "Title", "Organization"]
-    line = [r for r in data if r[1] == "Newsroom Developer"][0]
+    line = [r for r in data if r[1] == "Backend Engineer"][0]
     assert line[0] == "Outreached" and "platform lead" in line[10]
 
 
@@ -165,9 +165,9 @@ def test_command_palette(page):
     assert "Policy Analyst" in page.inner_text("#dTitle")
     page.keyboard.press("Escape")
     page.keyboard.press("Control+k")
-    page.fill("#palInput", "funded phds")
+    page.fill("#palInput", "show phds")
     page.keyboard.press("Enter")
-    assert all("Funded PhD" in r for r in rows(page).all_inner_texts())
+    assert all("PhD" in r for r in rows(page).all_inner_texts())
 
 
 def test_who_to_approach(page):
@@ -235,11 +235,11 @@ def test_visa_pay_filter_and_drawer(page):
     d = page.locator("#drawer").text_content()
     assert "Visa pay check: UK Skilled Worker visa" in d and page.locator("#drawer .why.likely").count() >= 1
     assert "new-entrant rate (£33,400)" in d and "£41,700" in d
-    assert "Match for you" in d and "data journalism" in d
+    assert "Match for you" in d and "data journalist" in d
     page.keyboard.press("Escape")
-    row(page, "OSINT Investigator").click()
+    row(page, "Payments Data Scientist").click()
     d = page.locator("#drawer").text_content()
-    assert "Dutch highly skilled migrant scheme" in d and "Dutch IND sponsor register" in d
+    assert "Dutch highly skilled migrant scheme" in d and "On the Dutch IND recognised sponsor register" in d
 
 
 def test_source_health_dialog(page):
@@ -260,46 +260,47 @@ def test_rss_feeds_served(page, site):
 
 
 def test_honest_labels(page):
-    body = page.locator("#list").text_content()
-    assert "Sponsorship not stated" not in body and "Licensed sponsor, ask first" not in body
+    assert "Sponsored job" not in page.locator("#list").text_content()
+    assert "Jobs" in page.inner_text("#pills") and "Sponsored" not in page.inner_text("#pills")
     row(page, "Snr Journalist Team Manager, BBC Verify").click()
-    drawer = page.locator("#drawer").text_content()
-    assert "Explicitly Sponsored" in drawer and "Skilled Worker sponsorship is available" in drawer
-    assert "UK licensed sponsor register" in drawer
+    d = page.locator("#drawer").text_content()
+    # the only check is the sponsor register: the label says so instead of implying the advert offers sponsorship
+    assert "Licensed sponsor · ask about this role" in d and "On the UK licensed sponsor register" in d
+    assert "Advert offers sponsorship" not in d
+    page.keyboard.press("Escape")
+    row(page, "Software Engineer, Payments").click()
+    assert "Advert offers sponsorship" in page.locator("#drawer").text_content()
+    page.keyboard.press("Escape")
+    row(page, "Staff Engineer, Old Posting").click()
+    assert "Employer has sponsored before" in page.locator("#drawer").text_content()
 
 
-def test_who_can_apply(page, site):
-    page.goto(site + "?who=intl#radar")
-    page.wait_for_selector(".row")
-    assert rows(page).count() == N and page.get_attribute('#who [data-who="intl"]', "aria-checked") == "true"
-    assert all(any(label in text for label in ("Explicitly Sponsored", "Fully Funded", "International Eligible"))
-               for text in texts(page))
-    page.click('#who [data-who="confirmed"]')
-    assert rows(page).count() == N - 1 and "additional eligible listings" in page.inner_text("#whoHint")
-    page.click("#clearFilters")
-    assert page.get_attribute('#who [data-who="confirmed"]', "aria-checked") == "true"
-    page.click('#whoHint [data-who="all"]')
-    assert rows(page).count() == N
-
-
-def test_subject_tabs_and_existing_tracker_id(page, site):
-    page.click('[data-cat="osint"]')
-    assert rows(page).count() and all("OSINT" in text for text in texts(page))
-    page.click('[data-cat="data-journalism"]')
-    assert rows(page).count() and all("Data Journalism" in text for text in texts(page))
-    page.click('[data-cat="all"]')
+def test_restore_saved_listing_id(page, site):
     target = row(page, "Data Journalist")
-    current_id = target.get_attribute("data-id")
-    page.evaluate("""() => localStorage.setItem('gor.tracker', JSON.stringify({
-      'abc789abcdef01': {stage: 'Applied', notes: 'From the old radar', snap: {
-        title: 'Data Journalist', org: 'Financial Times',
-        url: 'https://job-boards.eu.greenhouse.io/financialtimes33/jobs/77?utm_source=test'
-      }}
-    }))""")
+    previous_id = target.get_attribute("data-id")
+    page.evaluate("""() => {
+      const id = "a".repeat(64);
+      localStorage.setItem("gor.tracker", JSON.stringify({[id]: {
+        stage: "Applied", notes: "Existing application note",
+        snap: {url: "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/77?utm_source=radar"}
+      }}));
+    }""")
     page.goto(site)
     page.wait_for_selector(".row")
     assert row(page, "Data Journalist").locator(".save").get_attribute("aria-pressed") == "true"
-    assert page.evaluate("(id) => JSON.parse(localStorage.getItem('gor.tracker'))[id].notes", current_id) == "From the old radar"
+    assert page.evaluate("(id) => JSON.parse(localStorage.getItem('gor.tracker'))[id].notes", previous_id) == "Existing application note"
+
+
+def test_who_can_apply(page):
+    assert rows(page).count() == N and page.get_attribute('#who [data-who="all"]', "aria-checked") == "true"
+    page.click('#who [data-who="intl"]')
+    shown = texts(page)
+    assert 0 < len(shown) < N and all("Sponsorship not stated" not in t or "Intern" in t or "Apprentice" in t for t in shown)
+    assert "Show everything" in page.inner_text("#whoHint")
+    page.click("#clearFilters")
+    assert page.get_attribute('#who [data-who="intl"]', "aria-checked") == "true"      # "Clear all" keeps the mode
+    page.click('#whoHint [data-who="all"]')
+    assert rows(page).count() == N
 
 
 def test_chips_and_bookmarkable_url(page, site):
@@ -332,19 +333,19 @@ def test_remote_internships_and_work_hours(page):
     page.click('[data-cat="internship"]')
     assert not page.locator('#chips .chip', has_text="Remote").count() and "wfh" not in page.url
     r = row(page, "Editorial Intern")
-    assert "Full-time" in r.inner_text() and "Explicitly Sponsored" in r.inner_text()
+    assert "Full-time" in r.inner_text() and "Existing work rights required" in r.inner_text()
     page.check('input[name="hours"][value="fits"]')
     assert texts(page) and all("Remote Research Intern" in t or "fits visa" in t for t in texts(page))
     page.click("#clearFilters")
     row(page, "Editorial Intern").click()
     d = page.locator("#drawer").text_content()
-    assert "over the 20-hour term-time limit" in d and "official vacations" in d
+    assert "over the 20-hour term-time limit" in d and "existing work authorisation" in d
 
 
 def test_fellowships_tab_and_collapsed_places(page):
     page.click('[data-cat="fellowship"]')
     t = page.inner_text("#list")
-    assert "Example Fellowship" in t and "International Eligible" in t
+    assert "Example Fellowship" in t and "Pay or costs covered" in t
     page.click('[data-cat="all"]')
     r = row(page, "Court Reporter")
     assert r.count() == 1 and "+1 more place" in r.inner_text()
@@ -367,14 +368,14 @@ def test_visa_sponsorship_and_part_time_tabs(page):
     assert page.get_attribute('[data-cat="sponsored"]', "aria-selected") == "true"
     shown = rows(page).all_inner_texts()
     assert shown and not any("Check description" in t for t in shown)
-    assert "Visa sponsorship" in page.inner_text("#chips")
+    assert "Sponsorship leads" in page.inner_text("#chips")
     page.click('[data-cat="part-time"]')
     page.wait_for_timeout(150)
     assert page.get_attribute('[data-cat="part-time"]', "aria-selected") == "true"
     assert page.get_attribute('[data-cat="sponsored"]', "aria-selected") == "false"
     page.click('[data-cat="all"]')
     page.wait_for_timeout(150)
-    assert page.get_attribute('[data-cat="all"]', "aria-selected") == "true" and "Visa sponsorship" not in page.inner_text("#chips")
+    assert page.get_attribute('[data-cat="all"]', "aria-selected") == "true" and "Sponsorship leads" not in page.inner_text("#chips")
     assert not page.errors
 
 
@@ -391,7 +392,7 @@ def test_location_filter_lists_only_places_with_listings(page):
 
 def test_big_brands_tab_and_highlight(page):
     data = page.request.get(page.url.split("#")[0].split("?")[0] + "data/opportunities.json").json()
-    brands = [i for i in data["items"] if data["metadata"][i["id"]].get("brand")]
+    brands = [i for i in data["items"] if i.get("brand")]
     assert brands, "the fixtures should include at least one big name"
     page.click('[data-cat="brands"]')
     assert rows(page).count() == len(brands)

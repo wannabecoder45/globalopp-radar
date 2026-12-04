@@ -10,53 +10,61 @@ export const CAT = {
   job: { label: "Job", plural: "Jobs", color: "var(--c-job)" },
   internship: { label: "Internship", plural: "Internships", color: "var(--c-internship)" },
   fellowship: { label: "Fellowship", plural: "Fellowships", color: "var(--c-fellowship)" },
-  phd: { label: "Funded PhD", plural: "Funded PhDs", color: "var(--c-phd)" },
+  phd: { label: "PhD", plural: "PhDs", color: "var(--c-phd)" },
 };
-export const BADGE = { "Verified": "verified", "Likely": "likely", "Check Description": "check" };
 export const BADGE_ORDER = { "Verified": 0, "Likely": 1, "Check Description": 2 };
-// What each badge means, in plain words. Jobs and internships are about visa sponsorship; fellowships and PhDs about funding.
-export const BADGE_LABEL = {
-  job: { "Verified": "Sponsorship confirmed", "Likely": "One sponsorship signal", "Check Description": "Sponsorship not stated" },
-  phd: { "Verified": "Funding confirmed", "Likely": "One funding signal", "Check Description": "Funding not stated" },
+
+const OFFER = /\b(?:(?:we|this role|the employer) (?:can |will )?(?:offer|provide|sponsor|arrange)s?[^.!?]{0,65}(?:sponsor|visas?|certificate of sponsorship)|(?:sponsorship|certificate of sponsorship)[^.!?]{0,45}?(?:is available|available for|will be provided|is offered|:\s*yes))\b/i;
+const NO_SPONSOR = /\b(?:no (?:visa )?sponsorship|without (?:visa |employer )?sponsorship|(?:cannot|can't|won't|will not|do not|unable to) [^.!?]{0,40}sponsor|sponsorship (?:is )?not available)\b/i;
+const EVIDENCE = {
+  offer: ["Advert offers sponsorship", "verified", "The advert says this role offers visa sponsorship. Read the conditions in the quoted wording."],
+  mentions: ["Sponsorship mentioned", "likely", "The advert mentions visa sponsorship. Ask the employer how it applies to this role."],
+  register: ["Licensed sponsor · ask about this role", "likely", "The employer appears on a sponsor register. Ask whether this role qualifies."],
+  history: ["Employer has sponsored before", "likely", "The employer has previously sponsored visas. Ask about this opening."],
+  board: ["Job-board sponsorship lead", "likely", "The listing came from a job-board sponsorship search. Check the employer's own advert."],
+  mixed: ["Check sponsorship terms", "check", "Check the quoted wording and salary information with the employer."],
+  noSponsor: ["No sponsorship", "route", "The advert rules out visa sponsorship. Check the required work rights before applying."],
+  rights: ["Existing work rights required", "route", "The advert asks for existing work authorisation. Check the wording and hours before applying."],
+  unknown: ["Sponsorship not stated", "check", "Check the employer's advert for its sponsorship policy."],
+  funded: ["Funding stated", "verified", "The advert describes funding, a salary or a stipend. Check what it covers and who qualifies."],
+  paid: ["Pay or costs covered", "verified", "The advert says fellows are paid or costs are covered. Check the amount and eligibility."],
+  fundingLead: ["Funding lead", "likely", "The listing includes a funding clue. Check the details in the advert."],
+  fundingUnknown: ["Funding not stated", "check", "Check the advert for funding terms."],
 };
-export const BADGE_HELP = {
-  job: {
-    "Verified": "At least two independent checks agree (listed below) and nothing in the advert rules sponsorship out. Still confirm with the employer before you rely on it.",
-    "Likely": "Only one check passed (below). Treat it as a lead, not a promise: ask the employer whether this role can be sponsored.",
-    "Check Description": "No check passed: the advert doesn't mention sponsorship and the employer isn't on the UK or Dutch sponsor register. Don't assume sponsorship.",
-  },
-  phd: {
-    "Verified": "At least two independent checks agree (listed below): for example, the advert says it is funded and names the funder or the stipend.",
-    "Likely": "Only one funding check passed (below). Confirm the funding with the supervisor or graduate school.",
-    "Check Description": "The advert doesn't say how the PhD is funded. Check before applying.",
-  },
-  fellowship: {
-    "Verified": "At least two independent checks agree (listed below): for example, the page says fellows are paid and gives the stipend or names the funder.",
-    "Likely": "Only one funding check passed (below). Confirm what the fellowship pays before you rely on it.",
-    "Check Description": "The page doesn't say whether the fellowship is paid. Check before applying.",
-  },
-};
-BADGE_LABEL.fellowship = BADGE_LABEL.phd;
-const kind = (it) => (it.category === "phd" || it.category === "fellowship" ? it.category : "job");
-const ROUTE = "Student or Graduate visa route";
-// the only check is the sponsor register: the employer can sponsor, but this advert says nothing about it
-const registerOnly = (it) => kind(it) === "job" && it.badge === "Likely" && (it.signals || []).length === 1 && /sponsor register/i.test(it.signals[0]);
-const GRAD = "Graduate visa route";
-export const badgeLabel = (it) => (it.funding_or_visa || (it.grad_only && it.badge === "Check Description" ? GRAD
-  : it.visa_route && it.badge === "Check Description" ? ROUTE
-  : registerOnly(it) ? "Licensed sponsor, ask first" : BADGE_LABEL[kind(it)][it.badge] || it.badge));
-export const badgeClass = (it) => (it.visa_route && it.badge === "Check Description" ? "route" : BADGE[it.badge] || "check");
-const fundingHelp = {
-  "Explicitly Sponsored": "The advert states that this role offers visa sponsorship.",
-  "Fully Funded": "The advert states salaried doctoral employment or funding that covers tuition and living costs.",
-  "International Eligible": "The programme advertises funding and eligibility for international applicants.",
-};
-export const badgeHelp = (it) => (fundingHelp[it.funding_or_visa] || (it.grad_only && it.badge === "Check Description"
-  ? "The employer won't sponsor a visa or wants existing right to work in the UK. The Graduate visa you can get after your course (from September 2027) gives you that right for two years without a sponsor, so you can apply for roles like this then."
-  : it.visa_route && it.badge === "Check Description"
-  ? "The employer won't sponsor a visa or asks for existing right to work. A Student visa (up to 20 hours a week in term time, full-time in official vacations and after your course ends) or a Graduate visa gives you that right in the UK."
-  : registerOnly(it) ? "The employer holds a sponsor licence (it is on the official register), but this advert says nothing about sponsoring this role. Treat it as a lead and ask before you apply."
-  : BADGE_HELP[kind(it)][it.badge] || ""));
+
+function listingEvidence(it) {
+  const checks = new Set([...(it.checks || []), ...(it.signals || [])]);
+  const has = (pattern) => [...checks].some((entry) => pattern.test(entry));
+  const quotes = (it.clauses || []).join(" ");
+  if (it.category === "phd" || it.category === "fellowship" || it.fellowship) {
+    if (checks.has("Advert says fellows are paid or costs are covered")) return EVIDENCE.paid;
+    if (checks.has("Advert states the PhD is funded") || has(/(?:stipend or salary|stipend or grant) amount given/i)) return EVIDENCE.funded;
+    return it.badge === "Check Description" ? EVIDENCE.fundingUnknown : EVIDENCE.fundingLead;
+  }
+  if (it.contradiction) return EVIDENCE.mixed;
+  if (it.visa_route || it.grad_only || it.badge === "No sponsorship") {
+    return NO_SPONSOR.test(quotes) || it.badge === "No sponsorship" ? EVIDENCE.noSponsor : EVIDENCE.rights;
+  }
+  if (checks.has("Advert states visa sponsorship")) {
+    if (it.visa_pay?.status === "below") return EVIDENCE.mixed;
+    return OFFER.test(quotes) && !NO_SPONSOR.test(quotes) ? EVIDENCE.offer : EVIDENCE.mentions;
+  }
+  if (has(/sponsor register/i)) return EVIDENCE.register;
+  if (checks.has("Job board flags the role as visa-sponsored")) return EVIDENCE.board;
+  if (checks.has("Employer has sponsored visas before")) return EVIDENCE.history;
+  return EVIDENCE.unknown;
+}
+export const badgeLabel = (it) => listingEvidence(it)[0];
+export const badgeClass = (it) => listingEvidence(it)[1];
+export const badgeHelp = (it) => listingEvidence(it)[2];
+
+export function evidenceNotes(it) {
+  return (it.signals || []).filter((signal) => signal !== "Remote").map((signal) => {
+    if (signal === "Job board flags the role as visa-sponsored") return "Found through a job-board sponsorship search";
+    if (/open to you once|No sponsorship, but a Student or Graduate visa/i.test(signal)) return "Check the work-authorisation wording in the advert";
+    return signal;
+  });
+}
 export const REGIONS = ["UK", "EU", "US", "Canada", "Asia-Pacific", "Remote", "Other"];
 export const FIELDS = ["Software & AI", "Data & Journalism", "Finance & Econ", "Policy & Think Tanks", "Biotech & Healthcare", "Academia & PhDs", "Design & Product"];
 

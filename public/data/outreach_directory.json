@@ -1,1 +1,312 @@
-{"version":1,"variables":{"{{Role}}":"The job, internship or PhD title","{{Organization}}":"The employer, university or lab","{{Field}}":"The field of the opportunity","{{YourName}}":"Your name","{{YourBackground}}":"One line on who you are and your most relevant work","{{Specific}}":"One concrete thing of theirs you've read, used or watched"},"general_rules":["Write to one person, not a team inbox, and only after you've read something they made.","Keep the first message under 120 words. One ask, easy to say yes to.","Apply through the official form as well. Outreach adds context; it rarely replaces the application.","Follow up once, after 7 to 10 working days. Then stop.","Mention visa status plainly when it matters (\"I'd need Skilled Worker sponsorship\"). Hiding it wastes both sides' time."],"fields":[{"name":"Software & AI","summary":"Engineering hiring is run by managers with recruiters screening first. A short note to the hiring manager after applying lifts response rates more than anything sent to a recruiter.","decision_makers":[{"title":"Engineering Manager / Team Lead for the team named in the advert","why":"Owns the headcount and reads notes about real work"},{"title":"Technical Recruiter for the role","why":"Controls the screen; ask about sponsorship and timeline here"},{"title":"University / Campus Recruiter","why":"For internships and graduate schemes; runs the intake calendar"},{"title":"Research Lead or Staff Engineer (for research roles)","why":"Judges fit on papers, repos and demos"}],"channels":{"primary":"LinkedIn message (short) or email if the address is public","secondary":"GitHub issue or discussion only if you've genuinely contributed","timing":"Tuesday to Thursday, 8 to 10am in their time zone. Internship intakes open August to October for the next summer."},"tips":["Link one repo or demo, not your whole portfolio.","Name the team and the system they own; generic praise for the company reads as a template.","Ask recruiters about sponsorship early; many roles state it only in the screen."],"templates":[{"name":"Hiring manager after applying","channel":"LinkedIn / email","subject":"{{Role}} application: {{YourName}}","body":"Hi, I've just applied for the {{Role}} role on your team at {{Organization}}. I'm {{YourBackground}}. I spent time with {{Specific}}, and the part about how you handle it maps closely to something I built recently (link). If it's useful, I'd be glad to walk you through it in 15 minutes. Either way, thanks for reading.\n\n{{YourName}}"},{"name":"Recruiter: sponsorship and timeline","channel":"LinkedIn","subject":"","body":"Hi, I applied for {{Role}} at {{Organization}} this week. Two quick questions so I don't waste your time: does the role support visa sponsorship, and when do first interviews usually start? Background: {{YourBackground}}. Thanks.\n\n{{YourName}}"}]},{"name":"Data & Journalism","summary":"Newsrooms hire through desk heads. Editors respond to story ideas and evidence of reporting, not CVs. For data roles, a published piece that uses their kind of data is the strongest opener.","decision_makers":[{"title":"Head of Data / Data Editor / Graphics Editor","why":"Hires for data, visual and computational roles"},{"title":"Desk head or Managing Editor for the section","why":"Owns reporting headcount and internships on their desk"},{"title":"Investigations Editor","why":"For OSINT, FOI and long-form data investigations"},{"title":"Early-careers / Talent lead","why":"Runs internship and trainee schemes"}],"channels":{"primary":"Email (editors' addresses are often public on their author pages)","secondary":"Bluesky or X, where many editors are active; LinkedIn for talent teams","timing":"Mid-morning on Tuesday to Thursday, avoiding big news days. Internship schemes often open in autumn and close by January to March."},"tips":["Lead with one published piece and one pitch they could run.","Reference a recent story of theirs by headline.","For data roles, show the code or notebook behind a chart."],"templates":[{"name":"Data editor with a pitch","channel":"Email","subject":"{{Role}}: a data story idea for {{Organization}}","body":"Hi, I'm applying for {{Role}}. I'm {{YourBackground}}. I liked {{Specific}}, and it made me think of a follow-up: (one-line pitch, the dataset and what it would show). I've sketched the analysis here (link). If the desk is hiring, I'd love to be considered, and I'd be happy to develop the pitch either way.\n\n{{YourName}}"},{"name":"Internship scheme lead","channel":"Email / LinkedIn","subject":"Question about the {{Organization}} internship","body":"Hi, I'm planning to apply for {{Role}} at {{Organization}}. I'm {{YourBackground}}, and my best recent work is (link). Could you tell me whether the scheme is open to international students and when decisions are made? Thank you.\n\n{{YourName}}"}]},{"name":"Finance & Econ","summary":"Banks and funds run structured campus cycles; fintechs hire like tech companies. Analysts and associates who went through the programme are often more responsive than senior staff.","decision_makers":[{"title":"Campus / Early Careers Recruiter","why":"Owns internship and graduate intake dates and eligibility"},{"title":"Team Head (e.g. Head of Research, Head of Risk)","why":"Decides for experienced hires"},{"title":"Analyst or Associate on the team (alumni)","why":"Can refer you and explain the process"},{"title":"Chief Economist's office (for economist roles)","why":"Hires research economists directly"}],"channels":{"primary":"LinkedIn (referrals) and the official portal","secondary":"Alumni networks of your university","timing":"Internship applications open July to October and fill on a rolling basis: apply early in the window."},"tips":["Ask alumni for a 15-minute call, not a referral, in the first message.","Mention the desk or product, not just the firm.","For economics roles, link a short research note with charts."],"templates":[{"name":"Alumni call request","channel":"LinkedIn","subject":"","body":"Hi, I'm {{YourBackground}} and I'm applying for {{Role}} at {{Organization}}. I saw you joined through a similar route. Would you have 15 minutes in the next couple of weeks to tell me what the team looks for? I've read {{Specific}} and have a couple of specific questions.\n\n{{YourName}}"},{"name":"Research team head","channel":"Email","subject":"{{Role}}: note on (topic)","body":"Hi, I've applied for {{Role}}. I'm {{YourBackground}}. Your team's {{Specific}} prompted a short note of my own on (topic), attached as one page. If it's useful context alongside my application, I'd be glad to discuss it.\n\n{{YourName}}"}]},{"name":"Policy & Think Tanks","summary":"Small teams, often hiring through networks. Programme directors respond to people who already engage with their output: a sharp written response to a report is the best opener.","decision_makers":[{"title":"Programme Director / Head of the research programme","why":"Owns projects and research assistant posts"},{"title":"Senior Fellow leading the relevant project","why":"Often hires their own assistants"},{"title":"Operations / HR lead","why":"Visa, contracts and eligibility questions"}],"channels":{"primary":"Email","secondary":"Events and launches (ask a question, follow up by email)","timing":"After a report launch, when the team is looking for engagement. Avoid recess and summer weeks."},"tips":["Respond to a specific report with one data point they missed.","Fellowship programmes often have fixed annual calls: note the dates.","Check whether the organisation holds a sponsor licence before applying for UK roles."],"templates":[{"name":"Response to a report","channel":"Email","subject":"On {{Specific}}","body":"Hi, I read {{Specific}} closely. One thing I'd add: (one data point or angle, with a link). I'm {{YourBackground}} and I've applied for {{Role}} at {{Organization}}. If there's a chance to talk about the programme's next phase, I'd value it.\n\n{{YourName}}"}]},{"name":"Biotech & Healthcare","summary":"Scientific hiring is led by group leads; industry roles also go through talent partners. Specific technique experience matters more than general enthusiasm.","decision_makers":[{"title":"Group Lead / Principal Scientist for the team","why":"Judges fit on methods and results"},{"title":"Talent Partner for R&D","why":"Runs the process and knows sponsorship policy"},{"title":"Head of Data Science / Computational Biology","why":"For data and ML roles in biotech"}],"channels":{"primary":"Email (academic) or LinkedIn (industry)","secondary":"Conference posters and talks","timing":"Tuesday to Thursday mornings; around major conferences contacts are busier but more open to meeting."},"tips":["Name the assay, model or dataset you've worked with.","Link a paper, preprint or notebook.","Ask about relocation support directly for international roles."],"templates":[{"name":"Group lead with relevant method","channel":"Email / LinkedIn","subject":"{{Role}}: experience with (method)","body":"Hi, I've applied for {{Role}} at {{Organization}}. I'm {{YourBackground}}. I read {{Specific}}, and I've used (method or dataset) in a similar setting (link). If useful, I can share more detail on that work.\n\n{{YourName}}"}]},{"name":"Academia & PhDs","summary":"The Principal Investigator decides. For funded projects, contact the named supervisor before the deadline; for open calls, many programmes require you to agree a supervisor first.","decision_makers":[{"title":"Principal Investigator / named supervisor","why":"Chooses the candidate for project studentships"},{"title":"Lab Director or Group Leader","why":"Knows upcoming funded positions before they're advertised"},{"title":"PGR / Doctoral School administrator","why":"Eligibility, fees and international funding rules"},{"title":"Current PhD students in the lab","why":"Honest view of supervision and the application"}],"channels":{"primary":"Email from a personal or university address","secondary":"Lab website contact forms; conferences","timing":"4 to 8 weeks before the deadline. Avoid exam periods and August. Doctoral training partnership calls often close between December and February."},"tips":["Read two recent papers and mention one specific result.","Attach a one-page research outline, not just a CV.","Ask directly whether the studentship covers international fees: many cover home fees only."],"templates":[{"name":"Prospective PhD student to PI","channel":"Email","subject":"Prospective PhD applicant: {{Role}}","body":"Dear Dr (Surname),\n\nI'm interested in {{Role}} at {{Organization}}. I'm {{YourBackground}}. Your paper {{Specific}} shaped a question I'd like to pursue: (one sentence). I've attached a one-page outline and my CV. Could you tell me whether you're taking students for this project, and whether the funding is open to international applicants?\n\nThank you for your time,\n{{YourName}}"},{"name":"Follow-up after 10 days","channel":"Email","subject":"Re: Prospective PhD applicant: {{Role}}","body":"Dear Dr (Surname), I'm following up on my note about {{Role}}, in case it was buried. I'm still keen to apply before the deadline, and I'd value even a short reply on whether the project is a good fit. Best wishes, {{YourName}}"}]},{"name":"Design & Product","summary":"Design managers and product leads hire on portfolio. A short case study that shows your process on a problem like theirs beats any cover letter.","decision_makers":[{"title":"Design Manager / Head of Design","why":"Owns design headcount and portfolio reviews"},{"title":"Group Product Manager / Head of Product","why":"Hires PMs; values product thinking shown in writing"},{"title":"Design or Product Recruiter","why":"Screens and handles sponsorship questions"}],"channels":{"primary":"LinkedIn","secondary":"Portfolio links in email; design community spaces","timing":"Tuesday to Thursday. Avoid end-of-quarter planning weeks."},"tips":["Send one case study, not a full portfolio.","Critique one flow of their product constructively.","Show outcomes (what changed), not just screens."],"templates":[{"name":"Design or product lead","channel":"LinkedIn","subject":"","body":"Hi, I've applied for {{Role}} at {{Organization}}. I'm {{YourBackground}}. I've been using {{Specific}}, and I wrote a short case study on how I'd approach (one flow) (link). If it's useful, I'd love 15 minutes of your feedback.\n\n{{YourName}}"}]}]}
+{
+ "version": 1,
+ "variables": {
+  "{{Role}}": "The job, internship or PhD title",
+  "{{Organization}}": "The employer, university or lab",
+  "{{Field}}": "The field of the opportunity",
+  "{{YourName}}": "Your name",
+  "{{YourBackground}}": "One line on who you are and your most relevant work",
+  "{{Specific}}": "One concrete thing of theirs you've read, used or watched"
+ },
+ "general_rules": [
+  "Write to one person, not a team inbox, and only after you've read something they made.",
+  "Keep the first message under 120 words. One ask, easy to say yes to.",
+  "Apply through the official form as well. Outreach adds context; it rarely replaces the application.",
+  "Follow up once, after 7 to 10 working days. Then stop.",
+  "Mention visa status plainly when it matters (\"I'd need Skilled Worker sponsorship\"). Hiding it wastes both sides' time."
+ ],
+ "fields": [
+  {
+   "name": "Software & AI",
+   "summary": "Engineering hiring is run by managers with recruiters screening first. A short note to the hiring manager after applying lifts response rates more than anything sent to a recruiter.",
+   "decision_makers": [
+    {
+     "title": "Engineering Manager / Team Lead for the team named in the advert",
+     "why": "Owns the headcount and reads notes about real work"
+    },
+    {
+     "title": "Technical Recruiter for the role",
+     "why": "Controls the screen; ask about sponsorship and timeline here"
+    },
+    {
+     "title": "University / Campus Recruiter",
+     "why": "For internships and graduate schemes; runs the intake calendar"
+    },
+    {
+     "title": "Research Lead or Staff Engineer (for research roles)",
+     "why": "Judges fit on papers, repos and demos"
+    }
+   ],
+   "channels": {
+    "primary": "LinkedIn message (short) or email if the address is public",
+    "secondary": "GitHub issue or discussion only if you've genuinely contributed",
+    "timing": "Tuesday to Thursday, 8 to 10am in their time zone. Internship intakes open August to October for the next summer."
+   },
+   "tips": [
+    "Link one repo or demo, not your whole portfolio.",
+    "Name the team and the system they own; generic praise for the company reads as a template.",
+    "Ask recruiters about sponsorship early; many roles state it only in the screen."
+   ],
+   "templates": [
+    {
+     "name": "Hiring manager after applying",
+     "channel": "LinkedIn / email",
+     "subject": "{{Role}} application: {{YourName}}",
+     "body": "Hi, I've just applied for the {{Role}} role on your team at {{Organization}}. I'm {{YourBackground}}. I spent time with {{Specific}}, and the part about how you handle it maps closely to something I built recently (link). If it's useful, I'd be glad to walk you through it in 15 minutes. Either way, thanks for reading.\n\n{{YourName}}"
+    },
+    {
+     "name": "Recruiter: sponsorship and timeline",
+     "channel": "LinkedIn",
+     "subject": "",
+     "body": "Hi, I applied for {{Role}} at {{Organization}} this week. Two quick questions so I don't waste your time: does the role support visa sponsorship, and when do first interviews usually start? Background: {{YourBackground}}. Thanks.\n\n{{YourName}}"
+    }
+   ]
+  },
+  {
+   "name": "Data & Journalism",
+   "summary": "Newsrooms hire through desk heads. Editors respond to story ideas and evidence of reporting, not CVs. For data roles, a published piece that uses their kind of data is the strongest opener.",
+   "decision_makers": [
+    {
+     "title": "Head of Data / Data Editor / Graphics Editor",
+     "why": "Hires for data, visual and computational roles"
+    },
+    {
+     "title": "Desk head or Managing Editor for the section",
+     "why": "Owns reporting headcount and internships on their desk"
+    },
+    {
+     "title": "Investigations Editor",
+     "why": "For OSINT, FOI and long-form data investigations"
+    },
+    {
+     "title": "Early-careers / Talent lead",
+     "why": "Runs internship and trainee schemes"
+    }
+   ],
+   "channels": {
+    "primary": "Email (editors' addresses are often public on their author pages)",
+    "secondary": "Bluesky or X, where many editors are active; LinkedIn for talent teams",
+    "timing": "Mid-morning on Tuesday to Thursday, avoiding big news days. Internship schemes often open in autumn and close by January to March."
+   },
+   "tips": [
+    "Lead with one published piece and one pitch they could run.",
+    "Reference a recent story of theirs by headline.",
+    "For data roles, show the code or notebook behind a chart."
+   ],
+   "templates": [
+    {
+     "name": "Data editor with a pitch",
+     "channel": "Email",
+     "subject": "{{Role}}: a data story idea for {{Organization}}",
+     "body": "Hi, I'm applying for {{Role}}. I'm {{YourBackground}}. I liked {{Specific}}, and it made me think of a follow-up: (one-line pitch, the dataset and what it would show). I've sketched the analysis here (link). If the desk is hiring, I'd love to be considered, and I'd be happy to develop the pitch either way.\n\n{{YourName}}"
+    },
+    {
+     "name": "Internship scheme lead",
+     "channel": "Email / LinkedIn",
+     "subject": "Question about the {{Organization}} internship",
+     "body": "Hi, I'm planning to apply for {{Role}} at {{Organization}}. I'm {{YourBackground}}, and my best recent work is (link). Could you tell me whether the scheme is open to international students and when decisions are made? Thank you.\n\n{{YourName}}"
+    }
+   ]
+  },
+  {
+   "name": "Finance & Econ",
+   "summary": "Banks and funds run structured campus cycles; fintechs hire like tech companies. Analysts and associates who went through the programme are often more responsive than senior staff.",
+   "decision_makers": [
+    {
+     "title": "Campus / Early Careers Recruiter",
+     "why": "Owns internship and graduate intake dates and eligibility"
+    },
+    {
+     "title": "Team Head (e.g. Head of Research, Head of Risk)",
+     "why": "Decides for experienced hires"
+    },
+    {
+     "title": "Analyst or Associate on the team (alumni)",
+     "why": "Can refer you and explain the process"
+    },
+    {
+     "title": "Chief Economist's office (for economist roles)",
+     "why": "Hires research economists directly"
+    }
+   ],
+   "channels": {
+    "primary": "LinkedIn (referrals) and the official portal",
+    "secondary": "Alumni networks of your university",
+    "timing": "Internship applications open July to October and fill on a rolling basis: apply early in the window."
+   },
+   "tips": [
+    "Ask alumni for a 15-minute call, not a referral, in the first message.",
+    "Mention the desk or product, not just the firm.",
+    "For economics roles, link a short research note with charts."
+   ],
+   "templates": [
+    {
+     "name": "Alumni call request",
+     "channel": "LinkedIn",
+     "subject": "",
+     "body": "Hi, I'm {{YourBackground}} and I'm applying for {{Role}} at {{Organization}}. I saw you joined through a similar route. Would you have 15 minutes in the next couple of weeks to tell me what the team looks for? I've read {{Specific}} and have a couple of specific questions.\n\n{{YourName}}"
+    },
+    {
+     "name": "Research team head",
+     "channel": "Email",
+     "subject": "{{Role}}: note on (topic)",
+     "body": "Hi, I've applied for {{Role}}. I'm {{YourBackground}}. Your team's {{Specific}} prompted a short note of my own on (topic), attached as one page. If it's useful context alongside my application, I'd be glad to discuss it.\n\n{{YourName}}"
+    }
+   ]
+  },
+  {
+   "name": "Policy & Think Tanks",
+   "summary": "Small teams, often hiring through networks. Programme directors respond to people who already engage with their output: a sharp written response to a report is the best opener.",
+   "decision_makers": [
+    {
+     "title": "Programme Director / Head of the research programme",
+     "why": "Owns projects and research assistant posts"
+    },
+    {
+     "title": "Senior Fellow leading the relevant project",
+     "why": "Often hires their own assistants"
+    },
+    {
+     "title": "Operations / HR lead",
+     "why": "Visa, contracts and eligibility questions"
+    }
+   ],
+   "channels": {
+    "primary": "Email",
+    "secondary": "Events and launches (ask a question, follow up by email)",
+    "timing": "After a report launch, when the team is looking for engagement. Avoid recess and summer weeks."
+   },
+   "tips": [
+    "Respond to a specific report with one data point they missed.",
+    "Fellowship programmes often have fixed annual calls: note the dates.",
+    "Check whether the organisation holds a sponsor licence before applying for UK roles."
+   ],
+   "templates": [
+    {
+     "name": "Response to a report",
+     "channel": "Email",
+     "subject": "On {{Specific}}",
+     "body": "Hi, I read {{Specific}} closely. One thing I'd add: (one data point or angle, with a link). I'm {{YourBackground}} and I've applied for {{Role}} at {{Organization}}. If there's a chance to talk about the programme's next phase, I'd value it.\n\n{{YourName}}"
+    }
+   ]
+  },
+  {
+   "name": "Biotech & Healthcare",
+   "summary": "Scientific hiring is led by group leads; industry roles also go through talent partners. Specific technique experience matters more than general enthusiasm.",
+   "decision_makers": [
+    {
+     "title": "Group Lead / Principal Scientist for the team",
+     "why": "Judges fit on methods and results"
+    },
+    {
+     "title": "Talent Partner for R&D",
+     "why": "Runs the process and knows sponsorship policy"
+    },
+    {
+     "title": "Head of Data Science / Computational Biology",
+     "why": "For data and ML roles in biotech"
+    }
+   ],
+   "channels": {
+    "primary": "Email (academic) or LinkedIn (industry)",
+    "secondary": "Conference posters and talks",
+    "timing": "Tuesday to Thursday mornings; around major conferences contacts are busier but more open to meeting."
+   },
+   "tips": [
+    "Name the assay, model or dataset you've worked with.",
+    "Link a paper, preprint or notebook.",
+    "Ask about relocation support directly for international roles."
+   ],
+   "templates": [
+    {
+     "name": "Group lead with relevant method",
+     "channel": "Email / LinkedIn",
+     "subject": "{{Role}}: experience with (method)",
+     "body": "Hi, I've applied for {{Role}} at {{Organization}}. I'm {{YourBackground}}. I read {{Specific}}, and I've used (method or dataset) in a similar setting (link). If useful, I can share more detail on that work.\n\n{{YourName}}"
+    }
+   ]
+  },
+  {
+   "name": "Academia & PhDs",
+   "summary": "The Principal Investigator decides. For funded projects, contact the named supervisor before the deadline; for open calls, many programmes require you to agree a supervisor first.",
+   "decision_makers": [
+    {
+     "title": "Principal Investigator / named supervisor",
+     "why": "Chooses the candidate for project studentships"
+    },
+    {
+     "title": "Lab Director or Group Leader",
+     "why": "Knows upcoming funded positions before they're advertised"
+    },
+    {
+     "title": "PGR / Doctoral School administrator",
+     "why": "Eligibility, fees and international funding rules"
+    },
+    {
+     "title": "Current PhD students in the lab",
+     "why": "Honest view of supervision and the application"
+    }
+   ],
+   "channels": {
+    "primary": "Email from a personal or university address",
+    "secondary": "Lab website contact forms; conferences",
+    "timing": "4 to 8 weeks before the deadline. Avoid exam periods and August. Doctoral training partnership calls often close between December and February."
+   },
+   "tips": [
+    "Read two recent papers and mention one specific result.",
+    "Attach a one-page research outline, not just a CV.",
+    "Ask directly whether the studentship covers international fees: many cover home fees only."
+   ],
+   "templates": [
+    {
+     "name": "Prospective PhD student to PI",
+     "channel": "Email",
+     "subject": "Prospective PhD applicant: {{Role}}",
+     "body": "Dear Dr (Surname),\n\nI'm interested in {{Role}} at {{Organization}}. I'm {{YourBackground}}. Your paper {{Specific}} shaped a question I'd like to pursue: (one sentence). I've attached a one-page outline and my CV. Could you tell me whether you're taking students for this project, and whether the funding is open to international applicants?\n\nThank you for your time,\n{{YourName}}"
+    },
+    {
+     "name": "Follow-up after 10 days",
+     "channel": "Email",
+     "subject": "Re: Prospective PhD applicant: {{Role}}",
+     "body": "Dear Dr (Surname), I'm following up on my note about {{Role}}, in case it was buried. I'm still keen to apply before the deadline, and I'd value even a short reply on whether the project is a good fit. Best wishes, {{YourName}}"
+    }
+   ]
+  },
+  {
+   "name": "Design & Product",
+   "summary": "Design managers and product leads hire on portfolio. A short case study that shows your process on a problem like theirs beats any cover letter.",
+   "decision_makers": [
+    {
+     "title": "Design Manager / Head of Design",
+     "why": "Owns design headcount and portfolio reviews"
+    },
+    {
+     "title": "Group Product Manager / Head of Product",
+     "why": "Hires PMs; values product thinking shown in writing"
+    },
+    {
+     "title": "Design or Product Recruiter",
+     "why": "Screens and handles sponsorship questions"
+    }
+   ],
+   "channels": {
+    "primary": "LinkedIn",
+    "secondary": "Portfolio links in email; design community spaces",
+    "timing": "Tuesday to Thursday. Avoid end-of-quarter planning weeks."
+   },
+   "tips": [
+    "Send one case study, not a full portfolio.",
+    "Critique one flow of their product constructively.",
+    "Show outcomes (what changed), not just screens."
+   ],
+   "templates": [
+    {
+     "name": "Design or product lead",
+     "channel": "LinkedIn",
+     "subject": "",
+     "body": "Hi, I've applied for {{Role}} at {{Organization}}. I'm {{YourBackground}}. I've been using {{Specific}}, and I wrote a short case study on how I'd approach (one flow) (link). If it's useful, I'd love 15 minutes of your feedback.\n\n{{YourName}}"
+    }
+   ]
+  }
+ ]
+}
