@@ -22,6 +22,7 @@ SPONSOR_NEG = [          # the employer refuses sponsorship outright
     r"sponsorship (cannot|can't|can not|will not|won't) be (offered|provided|given|considered)", r"\bno (visa )?sponsorship",
     r"not (in a position|able) to (offer|provide|support) (visa |any )?sponsorship", r"we do not (offer )?sponsor",
     r"(candidates|applicants) (who|that) (will )?require (visa )?sponsorship (will not|won't|cannot|can't) be considered",
+    r"(does not qualify|doesn't qualify|not eligible|ineligible) for (?:[\w-]+ ){0,6}(?:visa )?sponsorship",
     r"unable to consider (candidates|applicants) (who|that) require (visa )?sponsorship",
 ]
 RIGHT_TO_WORK = [         # asks for existing work rights: a Student or Graduate visa can meet this in the UK
@@ -198,6 +199,7 @@ INTL_RX = re.compile(r"international (students?|applicants?|candidates?) (are |i
                      r"(covers|including|includes) (the )?international (tuition )?fees?|overseas (students?|applicants?) (are )?(welcome|eligible)|"
                      r"(open to|welcomes?|accept(s|ing)?) (applications |applicants |journalists |candidates )?(from )?(all|any) (countries|country|nationalit(y|ies))|"
                      r"(journalists|applicants|candidates|fellows) from (around|across|all over) the world|(applicants|journalists|candidates|applications) (from )?worldwide|"
+                     r"(welcome|accept)s? applications? from international (?:applicants?|candidates?|journalists?|students?)|"
                      r"open globally|anywhere in the world|international (journalists|applicants|fellows|candidates) (are )?(welcome|eligible|encouraged)|"
                      r"(help|assist|support) (you )?with (the |your )?visa (application|process)", re.I)
 ELIG_RX = re.compile(r"(open to|eligible|eligibility|applicants from|journalists from|citizens of|nationals of|based in)[^.]{0,80}"

@@ -1,7 +1,7 @@
 // Slide-over detail drawer: facts, why the badge, the advert text with sponsorship/funding
 // phrases highlighted, and the "Who to Approach" playbook for this exact role.
-import { $, esc, safeUrl, ago, fmtDate, flag, CAT, highlight, copy, fill, store, daysLeft, toast, badgeLabel, badgeHelp, evidenceNotes, badgeClass } from "./util.js?v=labels1";
-import { state, loadDetail, tracker, STAGES } from "./store.js?v=labels1";
+import { $, esc, safeUrl, ago, fmtDate, flag, CAT, highlight, copy, fill, store, daysLeft, toast, badgeLabel, badgeHelp, evidenceNotes, badgeClass } from "./util.js?v=focus2";
+import { state, loadDetail, tracker, STAGES } from "./store.js?v=focus2";
 
 let lastFocus = null, openId = null;
 
@@ -85,7 +85,7 @@ export async function openDrawer(it) {
       <dl class="facts">
         <div><dt>Location</dt><dd>${flag(it.country)} ${esc(it.location || it.country || "Not stated")}${it.remote ? " · Remote" : ""}</dd></div>
         <div><dt>${it.category === "phd" || it.category === "fellowship" ? "Stipend / salary" : "Pay"}</dt><dd>${esc(it.salary || "Not listed")}</dd></div>
-        ${it.hours ? `<div class="wide"><dt>Work hours (Student visa)</dt><dd>${esc(it.hours.label)}</dd></div>` : ""}
+        ${it.hours ? `<div class="wide"><dt>Work hours</dt><dd>${esc(it.hours.status === "fits" && it.student_hours_stated !== true ? "Check the stated weekly hours and where the work is based." : it.hours.label)}</dd></div>` : ""}
         <div><dt>Posted</dt><dd>${esc(ago(time))}</dd></div>
         ${it.deadline ? `<div><dt>Deadline</dt><dd>${esc(fmtDate(it.deadline))}${dl !== null && dl >= 0 ? ` (${dl}d)` : ""}</dd></div>` : `<div><dt>Field</dt><dd>${esc(it.field)}</dd></div>`}
       </dl>
@@ -106,7 +106,8 @@ export async function openDrawer(it) {
         <p class="hint" style="margin:0 0 8px">${esc(badgeHelp(it))}</p>
         <div class="why ${badgeClass(it)}">${esc(evidenceNotes(it).join(" · ") || badgeLabel(it))}
           ${it.evidence ? `<p class="note">From the official page: “${esc(it.evidence)}”</p>` : ""}
-          ${(it.clauses || []).length ? `<ul>${it.clauses.map((c) => `<li>${highlight(c)}</li>`).join("")}</ul>` : ""}</div>
+          ${it.sponsorship?.quote ? `<ul><li>${highlight(it.sponsorship.quote)}</li></ul>`
+            : (it.clauses || []).length ? `<ul>${it.clauses.map((c) => `<li>${highlight(c)}</li>`).join("")}</ul>` : ""}</div>
       </section>
 
       <section class="sec"><h3>The advert</h3><div class="desc" id="dDesc">Loading…</div>

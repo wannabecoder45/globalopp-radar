@@ -1,6 +1,6 @@
 # GlobalOpp Radar
 
-Journalism jobs first, then entry-level data and other roles that fit one profile, plus internships and funded PhDs in the same fields. Scrapers and APIs refresh it every hour on GitHub, so nothing runs on your computer. Anything that doesn't fit the profile is dropped, not just ranked lower. Every UK and Dutch listing is checked against the government sponsor registers and against the visa salary thresholds, every listing is scored against your own profile, and each one comes with a "Who to Approach" playbook. It costs nothing to run: a static site plus a scheduled GitHub Actions job. Three optional free keys (Reed, Jooble and JSearch) widen coverage.
+A radar for data journalism, digital investigations, internships, funded PhDs and reporting grants. GitHub Actions refreshes the listings every hour. The radar scores roles against the profile and shows the advert wording behind its eligibility labels. Subject and eligibility filters make it possible to narrow the broader feed or share a bookmark.
 
 ## Deploy in about five minutes (GitHub Pages)
 
@@ -12,15 +12,16 @@ Journalism jobs first, then entry-level data and other roles that fit one profil
 
 ### Optional: add free API keys
 
-Three free job-search APIs widen coverage well beyond employer boards. Each one is skipped, without breaking anything, until its key is added, and shows as "Needs a free key" in the site's source health panel. Add each key in GitHub under Settings → Secrets and variables → Actions → **New repository secret**, then run the workflow once by hand. Keys never appear in the code, the data or the site.
+Optional job-search APIs widen coverage well beyond employer boards. Each one is skipped, without breaking anything, until its key is added, and shows as "Needs a free key" in the site's source health panel. Add each key in GitHub under Settings → Secrets and variables → Actions → **New repository secret**, then run the workflow once by hand. Keys never appear in the code, the data or the site.
 
 | Secret name | Where to get it | What it adds |
 |---|---|---|
 | `REED_API_KEY` | Register at [reed.co.uk/developers/jobseeker](https://www.reed.co.uk/developers/jobseeker) with your name and email; the key arrives by email. | One of the UK's largest job boards, searched every six hours. |
 | `JOOBLE_API_KEY` | Fill in the form at [uk.jooble.org/api/about](https://uk.jooble.org/api/about) (name, position, email, website, phone); Jooble reviews it and emails a key. | An aggregator of listings from thousands of sites, searched once a day because its limits aren't published. A Netherlands search is included but switched off until you confirm the key works on nl.jooble.org. |
 | `RAPIDAPI_KEY` | Create a free RapidAPI account, open the JSearch API and subscribe to its free (Basic) plan, then copy your key. | Google for Jobs results, which include LinkedIn, Indeed and company career pages. The free plan allows about 200 requests a month, so five targeted searches run once a day. |
+| `SERPAPI_KEY` | Copy your key from [SerpApi](https://serpapi.com/). | Four targeted Google Jobs searches a day within the free plan. |
 
-Also built in: Arbeitnow's free UK and European feeds of visa-sponsored roles, which need no key.
+Arbeitnow and Jobbnorge's public vacancy API need no key.
 
 **Not included, and why.** LinkedIn blocks automated access (it refuses scrapers outright, and its terms forbid them); JSearch, above, is the legitimate way to get LinkedIn listings, since Google for Jobs indexes them. Hold the Front Page, GIJN and the FT's careers site also refuse automated requests. Adzuna is built in but switched off: as of December 2026 new accounts get 25 test calls and full access needs a paid plan. Careerjet's free API requires a fixed, declared IP address, which GitHub's runners don't have. The government's Find a Job service has an official API, but DWP took it offline after a cyber incident in late 2026; it can be added when it returns.
 
@@ -41,7 +42,9 @@ pipeline/
   classifier.py            deterministic sponsorship / funding / category / field rules
   scoring.py               pay parsing, the visa salary check, and the personal match score
   geo.py                   location text → country, region, remote
-  sources.json             sources (50 employer boards, 8 job APIs, 7 feeds, 8 listing pages) and settings, including visa thresholds
+  focus.py                 subject tags, advert-level sponsorship evidence and stated UK hours
+  targeted_sources/        research API, careers, RSS and funding adapters
+  sources.json             endpoint and schedule settings, including visa thresholds
   profile.json             who "Best match" is for: interests, roles, subjects, skills, things to avoid
   outreach_directory.json  "Who to Approach" playbooks for seven fields
 public/                    the static site (no build step)
@@ -58,17 +61,13 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 
 **Sponsor registers.** UK listings are checked against the Home Office register of licensed sponsors (Skilled Worker route). Dutch listings are checked against the IND public register of recognised sponsors for work and highly skilled migrants. Both are downloaded once a day and cached.
 
-**Labels.** Sponsorship is only called confirmed when at least two independent checks agree:
-- the advert itself states visa sponsorship (and no sentence rules it out),
-- the employer is on the UK or Dutch government sponsor register,
-- the job board flags the role as visa-sponsored (Arbeitnow),
-- the employer has a public record of sponsoring visas (`sponsor_history`).
+**Labels.** The *Advert offers sponsorship* filter requires a positive statement in the advert and shows the relevant wording in the details. Jobs from a licensed employer, a job-board sponsorship search or an employer with past sponsorship are labelled as leads. Conditional wording, refusals and existing work rights each have their own label. PhD and fellowship labels show what the advert says about funding or pay.
 
-*Sponsorship confirmed* needs two or more; *One sponsorship signal* means only one passed (a lead, not a promise); *Sponsorship not stated* means none did. Advertised pay below the visa threshold blocks confirmation. Relocation help alone doesn't count. PhDs follow the same rule for funding: the advert says it's funded, a funder or studentship is named (or the country salaries PhD candidates), and a stipend amount is given; two of these make *Funding confirmed*. Every listing shows which checks passed.
+**Focused sources.** The radar also reads investigative employers such as the Centre for Information Resilience and the Institute for Strategic Dialogue, specialist GFMD feeds, and research vacancies from Jobbnorge, AcademicTransfer and university careers sites. The funding adapters check Journalismfund Europe, IJ4EU, the Fund for Investigative Journalism and other funders' own pages for open rounds.
 
 **Fellowships.** A fourth category. Fellowship programmes from `pipeline/watchlist.json` (Reuters Institute, Nieman, Tarbell, Pulitzer Center AI Accountability, JournalismAI, GovAI and more) are read once a day: while the official page shows applications are open, the programme appears as a listing; otherwise the Coming up tab shows its status, deadline and opening date as read from the page. Fellowships from job boards (titles with "Fellowship" or "Fellow") are picked up too. Funding is confirmed only by two checks: the page says fellows are paid or costs are covered, an amount is given, or a funder is named.
 
-**Filters.** Category tabs (including Remote internships), a "Who can apply" switch (International-friendly, Confirmed by 2+ checks, Everything), Location, Role type, Work hours, Visa pay, Deadline and Posted. Active filters show as removable chips, and the whole search lives in the page address, so a filtered view can be bookmarked or shared.
+**Filters.** Use the subject buttons to find data journalism, OSINT and verification, media and AI PhDs, or reporting fellowships and grants. Eligibility evidence can narrow any view to an explicit sponsorship offer, a UK role stating 20 hours or less, or a listing that welcomes international applicants. Filters appear as removable chips and are saved in the page address.
 
 **Remote / WFH internships.** Remotive, Remote OK, Jobicy and Working Nomads (free public feeds, credited and linked back) are searched for internships, traineeships and fellowships, plus remote writing, editing, research and data roles (`roles_regex` in sources.json); roles limited to other countries ("USA only", "LATAM") are dropped, and Reed, JSearch and the employer boards add remote internships too. They have their own tab on the radar.
 
@@ -82,7 +81,7 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 
 **Cleaning.** Course sellers' "trainee" adverts are dropped (`blocked_orgs` plus wording such as "course fees"), roles that need a language you don't speak are dropped (`languages`), the same role posted in many towns is one row listing every place, and foreign bureaux are placed in the right country.
 
-Adverts that rule sponsorship out ("no visa sponsorship", "must have existing right to work", "citizenship required") are removed, as are self-funded and home-students-only PhDs. Every badge shows the sentences that triggered it.
+The broad view includes UK roles that ask for existing work rights, with the wording shown on the listing. The pipeline drops overseas roles that require existing work rights and PhDs restricted to self-funded or home students.
 
 **Visa pay check.** For UK and Dutch jobs, the advertised pay is compared with the salary rules in `settings.visa_rules`:
 

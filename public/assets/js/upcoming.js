@@ -1,7 +1,7 @@
 // "Coming up": fellowships and PhD funding with their deadlines and opening dates, training schemes, visa rules,
 // and recently closed listings. Data: data/watchlist.json (official pages read daily) and data/archive.json.
-import { $, esc, safeUrl, ago, fmtDate, daysLeft, CAT } from "./util.js?v=labels1";
-import { state } from "./store.js?v=labels1";
+import { $, esc, safeUrl, ago, fmtDate, daysLeft, CAT } from "./util.js?v=focus2";
+import { state } from "./store.js?v=focus2";
 
 const BASE = (window.GOR && window.GOR.dataBase) || "data/";
 let cache = null;

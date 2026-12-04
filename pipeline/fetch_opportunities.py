@@ -39,6 +39,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import classifier  # noqa: E402
 import geo  # noqa: E402
+import focus  # noqa: E402
+from targeted_sources import academictransfer, careers, funding, jobbnorge, serpapi  # noqa: E402
 import scoring  # noqa: E402
 
 ROOT = Path(os.getenv("GOR_ROOT", HERE.parent))
@@ -135,7 +137,7 @@ def polite_post(url, tries=3, **kw):
     return polite("POST", url, tries, **kw)
 
 
-SECRET_ENV = ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY")
+SECRET_ENV = ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY", "SERPAPI_KEY")
 
 
 def scrub(text):
@@ -174,7 +176,7 @@ def health(name, kind, ok, count=0, error="", ms=0, url="", status=None, ran_at=
     elif "429" in err:
         err = "HTTP 429: rate limited"
     elif "401" in err or "403" in err:
-        err = "HTTP 401/403: refused (check the API key)" if kind in ("adzuna", "reed", "jooble", "jsearch") else "HTTP 403: refused"
+        err = "HTTP 401/403: refused (check the API key)" if kind in ("adzuna", "reed", "jooble", "jsearch", "serpapi") else "HTTP 403: refused"
     HEALTH.append({"name": name, "type": kind, "ok": ok, "status": status or ("ok" if ok else "failed"), "count": count,
                    "error": err[:180], "ms": ms, "url": url, "ran_at": NOW_ISO if ran_at is None else ran_at})
     print(f"[{(status or ('ok' if ok else 'ERR'))[:4]:4}] {kind:9} {name}: {count} {err}", flush=True)
@@ -932,11 +934,15 @@ def fetch_oracle_hcm(src):
 def fetch_smartrecruiters(src):
     """SmartRecruiters public postings API (e.g. Reach plc), with each advert's text from its detail endpoint."""
     base = f"https://api.smartrecruiters.com/v1/companies/{src['slug']}/postings"
-    rows = polite_get(base, params={"limit": 100}).json().get("content", [])
+    rows = {}
+    for query in src.get("queries") or [""]:
+        params = {"limit": 100, "q": query} if query else {"limit": 100}
+        for job in polite_get(base, params=params).json().get("content", []):
+            rows.setdefault(job["id"], job)
     out, budget = [], src.get("detail_limit", 150)
     if src.get("probe") and not rows:
         raise NotABoard("no SmartRecruiters postings under this name")
-    for j in rows[: src.get("max_items", SET.get("max_per_board", 150))]:
+    for j in list(rows.values())[: src.get("max_items", SET.get("max_per_board", 150))]:
         loc = j.get("location") or {}
         where = loc.get("fullLocation") or ", ".join(x for x in (loc.get("city"), loc.get("region"), (loc.get("country") or "").upper()) if x)
         if loc.get("remote"):
@@ -1021,15 +1027,16 @@ def fetch_w4mp(src):
 
 
 # ======================================================================== feeds and pages
-DL_KEYS = (r"deadline|due date|closing date|application period ends|applications? close[sd]?|closes|apply by|apply before|"
+DL_KEYS = (r"deadline|due date|closing date|last application date|application period ends|applications? close[sd]?|closes|apply by|apply before|"
            r"søknadsfrist|ansøgningsfrist|sista ansökningsdag|sista dag för ansökan|ansökan senast|hakuaika päättyy|haku päättyy|frist")
 MON = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "mai": 5, "maj": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10,
        "okt": 10, "nov": 11, "dec": 12, "des": 12}
 MON_PAT = r"(?:jan|feb|mar|apr|may|mai|maj|jun|jul|aug|sep|oct|okt|nov|dec|des)[a-zæøåä]*\.?"
 CARD_DATE = (rf"(?P<d1>\d{{1,2}})\.(?P<m1>\d{{1,2}})\.(?P<y1>\d{{4}})|(?P<y2>\d{{4}})-(?P<m2>\d{{2}})-(?P<d2>\d{{2}})|"
              rf"(?P<d3>\d{{1,2}})(?:st|nd|rd|th)?\.?\s+(?:of\s+)?(?P<m3>{MON_PAT}),?\s+(?P<y3>\d{{4}})|"
-             rf"(?P<m4>{MON_PAT})\s+(?P<d4>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y4>\d{{4}})")
-CARD_DL_RX = re.compile(rf"(?:{DL_KEYS})\b[^0-9\n]{{0,40}}?(?:{CARD_DATE})", re.I)
+             rf"(?P<m4>{MON_PAT})\s+(?P<d4>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y4>\d{{4}})|"
+             rf"(?P<d5>\d{{1,2}})\.(?P<m5>[a-z]{{3,9}})\.(?P<y5>\d{{4}})")
+CARD_DL_RX = re.compile(rf"(?:{DL_KEYS})\b[^0-9.!?]{{0,48}}?(?:{CARD_DATE})", re.I)
 
 
 def deadline_in(text):
@@ -1044,8 +1051,10 @@ def deadline_in(text):
                 d = dt.date(int(g["y2"]), int(g["m2"]), int(g["d2"]))
             elif g["d3"]:
                 d = dt.date(int(g["y3"]), MON[g["m3"][:3].lower()], int(g["d3"]))
-            else:
+            elif g["d4"]:
                 d = dt.date(int(g["y4"]), MON[g["m4"][:3].lower()], int(g["d4"]))
+            else:
+                d = dt.date(int(g["y5"]), MON[g["m5"][:3].lower()], int(g["d5"]))
         except (ValueError, KeyError):
             continue
         return d.isoformat()
@@ -1514,8 +1523,8 @@ def wd_posted(s):
 
 
 def worth_reading(title):
-    """Read the full advert only for roles the profile could keep (saves requests on big career sites)."""
-    return bool(INTERNISH_RX.search(title or "")) or PROFILE.match({"title": title or "", "text": ""})[2]
+    """Read full adverts for titles that could match either the core subjects or the broader profile."""
+    return focus.relevant_title(title or "") or bool(INTERNISH_RX.search(title or "")) or PROFILE.match({"title": title or "", "text": ""})[2]
 
 
 def fetch_workday(src):
@@ -1553,7 +1562,7 @@ def fetch_workday(src):
                 raise
             stopped = f"; the site refused more requests at the '{search}' search ({scrub(e)}), so the rest wait for the next run"
             break
-    rows.sort(key=lambda p: 0 if INTERNISH_RX.search(p.get("title") or "") else 1)    # internships read first
+    rows.sort(key=lambda p: (not INTERNISH_RX.search(p.get("title") or ""), not focus.relevant_title(p.get("title") or "")))
     out, budget, refused = [], src.get("detail_limit", 120), 0
     for p in rows:
         title, path = p.get("title") or "", p.get("externalPath") or ""
@@ -1620,7 +1629,16 @@ def fetch_avature(src):
     return f"{base}/SearchJobs/", out
 
 
-FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
+def targeted(adapter):
+    def fetch(src):
+        return adapter(sys.modules[__name__], src)
+    return fetch
+
+
+FETCHERS = {"academictransfer": targeted(academictransfer.fetch), "jobbnorge": targeted(jobbnorge.fetch),
+            "serpapi": targeted(serpapi.fetch), "targeted_rss": targeted(careers.rss), "career_index": targeted(careers.index),
+            "funding_call": targeted(funding.fetch), "journalismfund": targeted(funding.journalismfund),
+            "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
             "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
             "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes, "remote": fetch_remote,
@@ -1755,15 +1773,20 @@ def normalise(item, src, registers):
         return False, why
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
     classifier.settle(item)
+    focus.annotate(item, item.get("text") or "")
+    if src.get("focus_only") and not item["topics"]:
+        return False, "outside data journalism, OSINT and related research"
     item["brand"] = bool(src.get("brand")) or PROFILE.is_brand(item.get("org") or "")
     item["fit"], item["fit_terms"], title_hit = PROFILE.match(item)
     keep, why = PROFILE.relevant(item, item["fit"], title_hit)
-    if not keep:
+    if not keep and not (src.get("focus_source") and focus.keep_as_targeted_lead(item, why)):
         if why == "needs a language you don't speak":
             for lang in item.get("langs") or []:
                 if lang.lower() not in PROFILE.lang_ok:
                     LANG_DROPS[lang] = LANG_DROPS.get(lang, 0) + 1
         return False, why
+    item["targeted_lead"] = bool(not keep and focus.reach_unverified(why))
+    focus.bump_score(item)
     item["hours"] = PROFILE.hours_check(item)
     item["id"] = make_id(item["url"] or "", item["title"], item["org"])
     item["summary"] = one_line(item["text"], 240)
@@ -1936,9 +1959,9 @@ def build_sources():
     for s in CFG.get("apis", []):
         out.append(dict(s, key=f"api-{s['type']}-{s.get('provider') or s.get('country', 'x')}", kind=s["type"]))
     for s in CFG.get("sites", []):
-        out.append(dict(s, key=f"site-{s['type']}-" + re.sub(r"[^a-z0-9]+", "-", s["org"].lower()).strip("-"), kind=s["type"]))
+        out.append(dict(s, name=s.get("name") or s["org"], key=f"site-{s['type']}-" + re.sub(r"[^a-z0-9]+", "-", s["org"].lower()).strip("-"), kind=s["type"]))
     for s in CFG.get("feeds", []):
-        out.append(dict(s, key="feed-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind="rss"))
+        out.append(dict(s, key="feed-" + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind=s.get("parser", "rss")))
     for s in CFG.get("pages", []):
         prefix = "prog-" if s.get("parser") == "programmes" else "page-"
         out.append(dict(s, key=prefix + re.sub(r"[^a-z0-9]+", "-", s["name"].lower()).strip("-"), kind=s.get("parser", "page")))
@@ -1968,7 +1991,6 @@ def run():
         registers["NL"] = cached_register("nl_register", "Dutch IND recognised sponsor register", load_nl)
     max_board = SET.get("max_per_board", 150)
     fresh, carry_keys, dropped = [], set(), {}
-    blocked = False
     try:                      # when each source last really ran (new sources, and ones put off for time, run at once)
         last_ran = {s["name"]: s.get("ran_at", "") for s in json.loads((DATA / "stats.json").read_text()).get("sources", [])}
     except (OSError, ValueError, AttributeError):
@@ -1996,7 +2018,7 @@ def run():
     disc_tried = disc_found = disc_kept = disc_failed = 0
     pool = ThreadPoolExecutor(max_workers=int(SET.get("fetch_workers", 24)), thread_name_prefix="fetch")
     futures = {}
-    for src in sorted((s for s in sources if plan[s["key"]] == "run"), key=lambda s: -SLOW_FIRST.get(s["kind"], 0)):
+    for src in sorted((s for s in sources if plan[s["key"]] == "run"), key=lambda s: (not s.get("focus_source"), -SLOW_FIRST.get(s["kind"], 0))):
         futures[src["key"]] = pool.submit(timed_fetch, src)
 
     # 2. read the results in the configured order, so the output doesn't depend on which source finished first
@@ -2013,11 +2035,6 @@ def run():
                     continue
                 health(src["name"], src["kind"], True, n, f"runs every {src['every_hours']}h; kept {n} from the last run", status="scheduled",
                        ran_at=last_ran.get(src["name"], ""))
-                continue
-            if blocked:
-                carry_keys.add(src["key"])
-                if not (src.get("probe") or src.get("discovered")):
-                    health(src["name"], src["kind"], False, 0, "skipped: network blocked", url=src.get("url", ""))
                 continue
             try:
                 url, items, ms, err = futures[src["key"]].result(timeout=max(0.0, deadline - time.time()))
@@ -2050,7 +2067,6 @@ def run():
             if isinstance(err, requests.exceptions.ProxyError):
                 health(src["name"], src["kind"], False, 0, err, ms=ms, url=src.get("url", ""))
                 carry_keys.add(src["key"])
-                blocked = True
                 continue
             if err is not None:
                 health(src["name"], src["kind"], False, 0, err, ms=ms, url=src.get("url", ""))
@@ -2099,7 +2115,7 @@ def run():
 
     # de-duplicate: same canonical URL, or same title + organisation + city
     seen_url, seen_sig, items = set(), set(), []
-    for it in fresh:
+    for it in sorted(fresh, key=evidence_priority, reverse=True):
         city = (it["location"].split(",")[0].split("/")[0].strip().lower()) if it["location"] else ""
         sig = make_id(it["title"], norm_org(it["org"]), city)
         if it["url"] in seen_url or sig in seen_sig:
@@ -2112,13 +2128,14 @@ def run():
     # carry forward: first_seen_at; listings from sources that failed or weren't due this hour;
     # feed/page listings persist until pruned (feeds only show the latest items)
     by_id = {it["id"]: it for it in items}
+    active_indexes = {src["key"] for src in sources if src.get("active_index")}
     for it in items:
         it["first_seen_at"] = previous.get(it["id"], {}).get("first_seen_at") or NOW_ISO
     for pid, p in previous.items():
         if pid in by_id or p.get("source_key", "").startswith("preview-"):
             continue
         kind = p.get("source_key", "").split("-")[0]
-        if p.get("source_key") in carry_keys or kind in ("feed", "page"):
+        if p.get("source_key") in carry_keys or (kind in ("feed", "page") and p.get("source_key") not in active_indexes):
             items.append(p)
         # board/API listings missing from a successful fetch were closed by the employer: dropped
 
@@ -2129,7 +2146,8 @@ def run():
     kept = []
     for it in items:
         when = it.get("posted_at") or it.get("first_seen_at") or NOW_ISO
-        board = it.get("source_key", "").startswith(BOARD_KEYS)     # an employer's own board shows only open jobs
+        key = it.get("source_key", "")
+        board = key.startswith(BOARD_KEYS) or (key in active_indexes and key not in carry_keys)
         if when < cutoff and not board and not it.get("source_key", "").startswith("prog-"):     # programme pages are re-read daily
             dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
         elif it.get("deadline") and it["deadline"] < today:
@@ -2159,6 +2177,11 @@ BADGE_RANK = {"Verified": 0, "Likely": 1, "Check Description": 2}
 
 PLACE_TAIL = re.compile(r"\s+[-–|]\s+.*$|\s*\((?=[^)]*(,|\b(19|20)\d\d\b|summer|winter|spring|autumn|remote|london|new york)).*?\)\s*", re.I)
 QUALIFIERS = re.compile(r"\b(19|20)\d\d\b|\b(summer|winter|spring|autumn|fall)\b|\blevel \d\b|\bscqf \d+\b|\bfixed[- ]term\b|\bmaternity cover\b", re.I)
+
+
+def evidence_priority(item):
+    status = (item.get("sponsorship") or {}).get("status")
+    return (status in {"unavailable", "existing-rights", "conflicting"}, status == "offered")
 
 
 def title_key(title):
@@ -2226,7 +2249,8 @@ def collapse(items, dropped):
             x.pop("variants", None)
             x.pop("also", None)
         if len(g) > 1:
-            g.sort(key=lambda x: (BADGE_RANK.get(x.get("badge"), 3), not x.get("source_key", "").startswith("prog-"),
+            g.sort(key=lambda x: ((x.get("sponsorship") or {}).get("status") != "offered",
+                                  BADGE_RANK.get(x.get("badge"), 3), not x.get("source_key", "").startswith("prog-"),
                                   -(x.get("fit") or 0), x.get("posted_at") or ""))
             rep, seen = g[0], set()
             rep["variants"] = []
@@ -2326,8 +2350,9 @@ def watch():
 def rescore_carried(items, dropped):
     """Listings carried over from earlier runs get today's profile score, gate and visa check, using their stored description."""
     shards, kept = {}, []
-    cats = {s["key"]: s.get("category", "job") for s in build_sources()}
-    must = {s["key"]: s["title_must"] for s in build_sources() if s.get("title_must")}
+    sources = {src["key"]: src for src in build_sources()}
+    cats = {key: src.get("category", "job") for key, src in sources.items()}
+    must = {key: src["title_must"] for key, src in sources.items() if src.get("title_must")}
     for it in items:
         if "text" in it:           # fetched this run: already scored in normalise()
             kept.append(it)
@@ -2349,12 +2374,18 @@ def rescore_carried(items, dropped):
             dropped["advert rules out sponsorship"] = dropped.get("advert rules out sponsorship", 0) + 1
             continue
         it["visa_pay"] = scoring.visa_pay(it, SET.get("visa_rules", {}))
+        focus.annotate(it, text)
+        if sources.get(key, {}).get("focus_only") and not it["topics"]:
+            dropped["outside data journalism, OSINT and related research"] = dropped.get("outside data journalism, OSINT and related research", 0) + 1
+            continue
         it["brand"] = it.get("brand") or PROFILE.is_brand(it.get("org") or "")
         probe = dict(it, text=text)
         it["fit"], it["fit_terms"], title_hit = PROFILE.match(probe)
         ok, why = PROFILE.relevant(probe, it["fit"], title_hit)
         it["hours"] = PROFILE.hours_check(it)
-        if ok:
+        if ok or (sources.get(key, {}).get("focus_source") and focus.keep_as_targeted_lead(it, why)):
+            it["targeted_lead"] = bool(not ok and focus.reach_unverified(why))
+            focus.bump_score(it)
             kept.append(it)
         else:
             dropped[why] = dropped.get(why, 0) + 1
@@ -2364,7 +2395,7 @@ def rescore_carried(items, dropped):
 PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "role", "langs", "visa_route", "grad_only", "brand", "contradiction",
                  "variants", "also", "evidence", "hours", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
-                 "source_key", "summary", "domain", "team")
+                 "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "targeted_lead")
 
 
 def write_outputs(items, new_count, dropped):

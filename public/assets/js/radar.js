@@ -1,9 +1,9 @@
 // Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
-import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=labels1";
-import { state, tracker } from "./store.js?v=labels1";
-import { F, WHO, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
-  facetCounts, activeCount, activeChips, suggestions } from "./filters.js?v=labels1";
-import { openDrawer } from "./drawer.js?v=labels1";
+import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=focus2";
+import { state, tracker } from "./store.js?v=focus2";
+import { F, WHO, TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
+  facetCounts, activeCount, activeChips, suggestions } from "./filters.js?v=focus2";
+import { openDrawer } from "./drawer.js?v=focus2";
 
 const PAGE = 60;
 let rows = [], shown = 0, sel = -1, lastSeenCutoff = 0;
@@ -26,6 +26,14 @@ export function initRadar() {
   $("#pills").addEventListener("click", onPillClick);
   $("#who").addEventListener("click", (e) => { const b = e.target.closest("[data-who]"); if (b) setFilter({ who: b.dataset.who }); });
   $("#filters").addEventListener("change", onFacetChange);
+  $("#focusTopics").addEventListener("click", (e) => {
+    const button = e.target.closest("[data-topic]");
+    if (button) {
+      setFilter({ topic: button.dataset.topic });
+      $("#focusTopics [aria-pressed=true]")?.focus();
+    }
+  });
+  $("#evidence").addEventListener("change", (event) => setFilter({ evidence: event.target.value }));
   $("#chips").addEventListener("click", onChipClick);
   $("#whoHint").addEventListener("click", (e) => { if (e.target.closest("[data-who]")) setFilter({ who: e.target.closest("[data-who]").dataset.who }); });
   $("#list").addEventListener("click", onListClick);
@@ -88,6 +96,7 @@ export function render() {
   if (!state.loaded) return;
   renderPills();
   renderWho();
+  renderFocus();
   renderFacets();
   renderChips();
   rows = apply(state.items);
@@ -110,7 +119,7 @@ function emptyHTML() {
   const fixes = sug.map((s) => `<button class="btn" data-patch='${esc(JSON.stringify(s.patch))}'>${esc(s.text)} <small>+${n(s.gain)}</small></button>`).join("");
   return `<div class="empty"><h3>Nothing matches all of these filters</h3>
     <p>${sug.length ? "These changes would bring listings back:" : "Try a broader search."}</p>
-    <div class="fixes">${fixes}<button class="btn ghost" data-patch='${esc(JSON.stringify({ cat: "all", wfh: false, pt: false, spons: false, loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "" }))}'>Clear all filters</button></div></div>`;
+    <div class="fixes">${fixes}<button class="btn ghost" data-patch='${esc(JSON.stringify({ cat: "all", topic: "any", evidence: "any", brand: false, wfh: false, pt: false, spons: false, loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "" }))}'>Clear all filters</button></div></div>`;
 }
 
 function more() {
@@ -127,23 +136,25 @@ function deadlineChip(it) {
   return `<span class="dl ${dl <= 14 ? "soon" : ""}" title="Deadline ${esc(it.deadline)}">${txt}</span>`;
 }
 
-const HOURS_CHIP = { fits: ["ok", "≤20h: fits visa"], full: ["mid", "Full-time"], check: ["muted", "Ask about hours"], unknown: ["muted", "Hours not stated"] };
+const HOURS_CHIP = { fits: ["ok", "≤20h stated"], full: ["mid", "Full-time"], check: ["muted", "Ask about hours"], unknown: ["muted", "Hours not stated"] };
 function hoursChip(it) {
   const h = it.hours;
   if (!h) return "";
-  const [cls, txt] = HOURS_CHIP[h.status] || HOURS_CHIP.unknown;
-  return `<span class="vchip ${cls}" title="${esc(h.label)}">${txt}</span>`;
+  const unverified = h.status === "fits" && it.student_hours_stated !== true;
+  const [cls, txt] = unverified ? ["muted", "Check weekly hours"] : HOURS_CHIP[h.status] || HOURS_CHIP.unknown;
+  return `<span class="vchip ${cls}" title="${esc(unverified ? "Check the advertised working hours" : h.label)}">${txt}</span>`;
 }
 
 function rowHTML(it) {
   const isNew = lastSeenCutoff && Date.parse(it.first_seen_at) > lastSeenCutoff;
   const saved = tracker.has(it.id);
   const time = it.posted_at || it.first_seen_at;
+  const tags = (it.topics || []).filter((key) => key === "data-journalism" || key === "osint");
   const place = `${it.country ? flag(it.country) + " " : it.remote ? "🌐 " : ""}${esc(it.location || it.country || (it.remote ? "Remote" : "Location not stated"))}${it.remote && !/remote/i.test(it.location || "") ? " · Remote" : ""}`;
   return `<article class="row${it.brand ? " brand" : ""}" role="listitem" data-id="${esc(it.id)}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
     <div class="av av-${esc(it.category)}" aria-hidden="true">${esc(initials(it.org))}</div>
     <div class="main"><h3>${esc(it.title)}</h3>
-      <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}</div></div>
+      <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}${tags.map((key) => `<span class="topic-tag">${esc(TOPICS[key])}</span>`).join("")}</div></div>
     <div class="right">
       <div class="badges">${it.brand ? '<span class="b brand" title="A big name in news, media, tech or international work">★ Big name</span>' : ""}${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
       <div class="sub">${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
@@ -167,7 +178,7 @@ function renderPills() {
   const spons = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: true, brand: false });
   const pt = count(state.items, { ...F, cat: "all", wfh: false, spons: false, pt: true, brand: false });
   const brands = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: false, brand: true });
-  const pills = [["all", "All", total], ["brands", "★ Big brands", brands], ["job", CAT.job.plural, c.job], ["sponsored", "Sponsorship leads", spons], ["part-time", "Part-time, 20h or less", pt],
+  const pills = [["all", "All", total], ["brands", "★ Big brands", brands], ["job", CAT.job.plural, c.job], ["sponsored", "Sponsorship leads", spons], ["part-time", "UK part-time leads", pt],
     ["internship", CAT.internship.plural, c.internship], ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship],
     ["phd", CAT.phd.plural, c.phd]];
   const tabbed = F.wfh || F.pt || F.spons || F.brand;
@@ -184,6 +195,20 @@ function renderWho() {
     all: "Every listing that fits your profile" };
   $("#who").innerHTML = `<span class="who-l">Who can apply</span>` + Object.entries(WHO).map(([k, w]) =>
     `<button role="radio" aria-checked="${F.who === k}" data-who="${k}" title="${esc(tip[k])}">${esc(w.label)} <small>${n(c[k])}</small></button>`).join("");
+}
+
+function renderFocus() {
+  const counts = facetCounts(state.items, "topic", (it) => it.topics || []);
+  const total = count(state.items, { ...F, topic: "any" });
+  $("#focusTopics").innerHTML = Object.entries(TOPICS).map(([key, label]) => {
+    const matches = key === "any" ? total : counts[key] || 0;
+    return `<button type="button" data-topic="${key}" aria-pressed="${F.topic === key}">${esc(label)} <small>${n(matches)}</small></button>`;
+  }).join("");
+  const evidence = $("#evidence");
+  evidence.replaceChildren(...Object.entries(EVIDENCE).map(([key, entry]) => {
+    const matches = count(state.items, { ...F, evidence: key });
+    return new Option(`${entry.label} (${n(matches)})`, key, false, key === F.evidence);
+  }));
 }
 
 function checks(name, values, counts, selected, label = (v) => v, hideZero = false) {

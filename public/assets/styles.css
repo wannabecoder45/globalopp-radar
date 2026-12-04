@@ -481,3 +481,58 @@ html{scroll-padding-top:136px}
   :root:not([data-theme=light]) .row.brand{background:color-mix(in srgb,#f5c542 9%,transparent)}
   :root:not([data-theme=light]) .b.brand{background:#3d3000;color:#ffd970;border-color:#7a5f00}
 }
+
+.focus-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 1rem;
+  padding: 0.5rem 0 0.65rem;
+}
+
+.focus-subject {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.focus-subject legend,
+.focus-evidence > span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.focus-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+}
+
+.focus-choices button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.focus-evidence {
+  display: grid;
+  gap: 0.3rem;
+  min-inline-size: min(100%, 14rem);
+}
+
+.focus-evidence select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.topic-tag {
+  color: var(--accent-ink);
+}
+
+@media (max-width: 720px) {
+  .focus-tools { padding-top: 0.25rem; }
+  .focus-evidence { flex: 1 1 12rem; }
+}

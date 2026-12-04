@@ -328,18 +328,42 @@ def test_empty_state_offers_ways_out(page):
 def test_remote_internships_and_work_hours(page):
     page.click('[data-cat="remote-intern"]')
     assert texts(page) and all("Intern" in t for t in texts(page))
-    assert "Remote Research Intern" in page.inner_text("#list") and "≤20h: fits visa" in page.inner_text("#list")
+    assert "≤20h stated" in row(page, "Remote Research Intern").inner_text()
     assert "wfh=1" in page.url
     page.click('[data-cat="internship"]')
     assert not page.locator('#chips .chip', has_text="Remote").count() and "wfh" not in page.url
     r = row(page, "Editorial Intern")
     assert "Full-time" in r.inner_text() and "Existing work rights required" in r.inner_text()
     page.check('input[name="hours"][value="fits"]')
-    assert texts(page) and all("Remote Research Intern" in t or "fits visa" in t for t in texts(page))
+    assert texts(page) and all("≤20h stated" in t or "Check weekly hours" in t for t in texts(page))
     page.click("#clearFilters")
     row(page, "Editorial Intern").click()
     d = page.locator("#drawer").text_content()
     assert "over the 20-hour term-time limit" in d and "existing work authorisation" in d
+
+
+def test_subject_and_eligibility_filters_and_shareable_urls(page):
+    page.click('[data-topic="osint"]')
+    assert row(page, "Snr Journalist Team Manager, BBC Verify").count() == 1
+    assert row(page, "Data Journalist").count() == 0
+    assert "topic=osint" in page.url
+    page.click('[data-topic="data-journalism"]')
+    assert "Licensed sponsor" in row(page, "Data Journalist").inner_text()
+    page.click('[data-topic="any"]')
+    page.select_option("#evidence", "offered")
+    assert "evidence=offered" in page.url
+    page.reload()
+    page.wait_for_selector(".row")
+    assert row(page, "Data Journalist").count() == 0
+    assert all("Advert offers sponsorship" in t for t in texts(page))
+    row(page, "Software Engineer, Payments").click()
+    assert "We offer visa sponsorship and relocation assistance for this role." in page.locator("#drawer").inner_text()
+    page.click("#drawer [data-close]")
+    page.select_option("#evidence", "uk-hours")
+    assert "≤20h stated" in row(page, "Remote Research Intern").inner_text()
+    assert all("≤20h stated" in t for t in texts(page))
+    page.click("#clearFilters")
+    assert rows(page).count() == N
 
 
 def test_fellowships_tab_and_collapsed_places(page):

@@ -41,11 +41,16 @@ function listingEvidence(it) {
     if (checks.has("Advert states the PhD is funded") || has(/(?:stipend or salary|stipend or grant) amount given/i)) return EVIDENCE.funded;
     return it.badge === "Check Description" ? EVIDENCE.fundingUnknown : EVIDENCE.fundingLead;
   }
-  if (it.contradiction) return EVIDENCE.mixed;
+  const advertStatus = it.sponsorship?.status;
+  if (advertStatus === "unavailable") return EVIDENCE.noSponsor;
+  if (advertStatus === "existing-rights") return EVIDENCE.rights;
+  if (it.contradiction || advertStatus === "conflicting") return EVIDENCE.mixed;
+  if (advertStatus === "offered") return EVIDENCE.offer;
+  if (advertStatus === "mentioned") return EVIDENCE.mentions;
   if (it.visa_route || it.grad_only || it.badge === "No sponsorship") {
     return NO_SPONSOR.test(quotes) || it.badge === "No sponsorship" ? EVIDENCE.noSponsor : EVIDENCE.rights;
   }
-  if (checks.has("Advert states visa sponsorship")) {
+  if (!advertStatus && checks.has("Advert states visa sponsorship")) {
     if (it.visa_pay?.status === "below") return EVIDENCE.mixed;
     return OFFER.test(quotes) && !NO_SPONSOR.test(quotes) ? EVIDENCE.offer : EVIDENCE.mentions;
   }
@@ -59,7 +64,9 @@ export const badgeClass = (it) => listingEvidence(it)[1];
 export const badgeHelp = (it) => listingEvidence(it)[2];
 
 export function evidenceNotes(it) {
-  return (it.signals || []).filter((signal) => signal !== "Remote").map((signal) => {
+  const modelled = it.sponsorship?.status;
+  return (it.signals || []).filter((signal) => signal !== "Remote" &&
+    !(modelled && modelled !== "offered" && signal === "Advert states visa sponsorship")).map((signal) => {
     if (signal === "Job board flags the role as visa-sponsored") return "Found through a job-board sponsorship search";
     if (/open to you once|No sponsorship, but a Student or Graduate visa/i.test(signal)) return "Check the work-authorisation wording in the advert";
     return signal;

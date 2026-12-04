@@ -1,6 +1,6 @@
 // "Who to Approach": field-by-field decision makers, channels, timing and fill-in templates.
-import { $, $$, esc, fill, copy, store } from "./util.js?v=labels1";
-import { state } from "./store.js?v=labels1";
+import { $, $$, esc, fill, copy, store } from "./util.js?v=focus2";
+import { state } from "./store.js?v=focus2";
 
 let current = store.get("approach.field", "Data & Journalism");
 

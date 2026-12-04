@@ -518,6 +518,9 @@
    "slug": "thenewyorktimes",
    "org": "The New York Times",
    "sponsor_history": true,
+   "focus_source": true,
+   "domain": "nytimes.com",
+   "country": "US",
    "register_name": [
     "The New York Times",
     "New York Times"
@@ -534,6 +537,78 @@
    "_note": "Telegraph Media Group's own Workable board (newsroom, newsletters, video, audience).",
    "brand": true,
    "detail_limit": 60
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "every_hours": 6,
+   "detail_limit": 24,
+   "ats": "workable",
+   "org": "Centre for Information Resilience",
+   "slug": "centre-for-information-resilience",
+   "country": "GB"
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "every_hours": 6,
+   "detail_limit": 24,
+   "ats": "recruitee",
+   "org": "Institute for Strategic Dialogue",
+   "slug": "isdglobal"
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "every_hours": 6,
+   "detail_limit": 24,
+   "ats": "personio",
+   "org": "AlgorithmWatch",
+   "slug": "aw-algorithmwatch-ggmbh",
+   "country": "DE"
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "every_hours": 6,
+   "detail_limit": 24,
+   "ats": "personio",
+   "org": "CORRECTIV",
+   "slug": "correctiv",
+   "country": "DE"
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "every_hours": 6,
+   "detail_limit": 24,
+   "ats": "smartrecruiters",
+   "org": "Sportradar",
+   "slug": "Sportradar",
+   "max_items": 100,
+   "queries": [
+    "integrity",
+    "investigations",
+    "open source"
+   ]
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "every_hours": 6,
+   "detail_limit": 24,
+   "ats": "greenhouse",
+   "org": "Human Rights Watch",
+   "slug": "humanrightswatch"
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "every_hours": 6,
+   "detail_limit": 24,
+   "ats": "greenhouse",
+   "org": "NewsBreak",
+   "slug": "newsbreak"
   }
  ],
  "feeds": [
@@ -671,12 +746,15 @@
   },
   {
    "name": "Lund University vacancies (Varbi)",
-   "url": "https://lu.varbi.com/what:rssfeed/",
+   "url": "https://lu.varbi.com/en/what:rssfeed/",
    "org": "Lund University",
    "country": "SE",
    "category": "job",
    "salaried": true,
-   "every_hours": 12
+   "every_hours": 12,
+   "parser": "targeted_rss",
+   "focus_source": true,
+   "detail_limit": 16
   },
   {
    "name": "Uppsala University vacancies (Varbi)",
@@ -875,7 +953,10 @@
    "hour_offset": 7,
    "_note": "European Communication Research and Education Association job board (Wild Apricot blog feed).",
    "title_must": "ph\\.?d|doctor|studentship|candidate|position|vacanc|job|fellowship|assistant|researcher|research associate|lecturer|professor|post-?doc",
-   "max_items": 60
+   "max_items": 60,
+   "parser": "targeted_rss",
+   "focus_source": true,
+   "detail_limit": 14
   },
   {
    "name": "BBC Careers: latest jobs",
@@ -1129,6 +1210,156 @@
    "field": "Data & Journalism",
    "country": "",
    "domain": "bbc.co.uk"
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Associated Press jobs",
+   "parser": "targeted_rss",
+   "url": "https://careers.ap.org/services/rss/job/?locale=en_US",
+   "org": "Associated Press",
+   "country": "",
+   "category": "job",
+   "title_must": "reporter|journalis|newsroom|editor|graphics|investigat|osint|fact.check|data",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": true,
+   "org_from_text": false
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "GFMD investigative and newsroom vacancies",
+   "parser": "targeted_rss",
+   "url": "https://gfmd.info/type_career/employment/feed/",
+   "org": "",
+   "country": "",
+   "category": "job",
+   "title_must": "reporter|journalis|newsroom|editor|graphics|investigat|osint|fact.check|data",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": false,
+   "org_from_text": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "GFMD media funding calls",
+   "parser": "targeted_rss",
+   "url": "https://gfmd.info/fundings/feed/",
+   "org": "",
+   "country": "",
+   "category": "fellowship",
+   "title_must": "fellowships?|grants?|visiting researcher",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": false,
+   "org_from_text": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "IJNet journalism fellowships and grants",
+   "parser": "targeted_rss",
+   "url": "https://ijnet.org/en/rss.xml",
+   "org": "",
+   "country": "",
+   "category": "fellowship",
+   "title_must": "fellowships?|grants?|visiting researcher",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": false,
+   "org_from_text": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Linköping University doctoral vacancies",
+   "parser": "targeted_rss",
+   "url": "https://liu.se/rss/liu-jobs-en.rss",
+   "org": "Linköping University",
+   "country": "SE",
+   "category": "phd",
+   "title_must": "\\b(?:ph\\.?d|doctoral|doktorand|stipendiat|studentship)\\b",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": false,
+   "org_from_text": false
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Örebro University job feed",
+   "parser": "targeted_rss",
+   "url": "https://site106.reachmee.com/Public/rssfeed/external.ashx?id=12&InstallationID=I003&CustomerName=oru&lang=UK",
+   "org": "Örebro University",
+   "country": "SE",
+   "category": "phd",
+   "title_must": "\\b(?:ph\\.?d|doctoral|doktorand|stipendiat|studentship)\\b",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": false,
+   "org_from_text": false
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "University of Helsinki doctoral vacancies",
+   "parser": "targeted_rss",
+   "url": "https://jobs.helsinki.fi/services/rss/job/?locale=en_GB&keywords=%28doctoral%29",
+   "org": "University of Helsinki",
+   "country": "FI",
+   "category": "phd",
+   "title_must": "\\b(?:ph\\.?d|doctoral|doktorand|stipendiat|studentship)\\b",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": false,
+   "org_from_text": false
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "EPFL doctoral vacancies",
+   "parser": "targeted_rss",
+   "url": "https://careers.epfl.ch/services/rss/job/?locale=en_US&keywords=%28doctoral%29",
+   "org": "EPFL",
+   "country": "CH",
+   "category": "phd",
+   "title_must": "\\b(?:ph\\.?d|doctoral|doktorand|stipendiat|studentship)\\b",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": false,
+   "org_from_text": false
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "KTH doctoral vacancies",
+   "parser": "targeted_rss",
+   "url": "https://kth.varbi.com/what:rssfeed/",
+   "org": "KTH Royal Institute of Technology",
+   "country": "SE",
+   "category": "phd",
+   "title_must": "\\b(?:ph\\.?d|doctoral|doktorand|stipendiat|studentship)\\b",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": false,
+   "org_from_text": false
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Stockholm School of Economics doctoral vacancies",
+   "parser": "targeted_rss",
+   "url": "https://hhs.varbi.com/what:rssfeed/",
+   "org": "Stockholm School of Economics",
+   "country": "SE",
+   "category": "phd",
+   "title_must": "\\b(?:ph\\.?d|doctoral|doktorand|stipendiat|studentship)\\b",
+   "every_hours": 12,
+   "detail_limit": 12,
+   "title_location": false,
+   "org_from_text": false
   }
  ],
  "pages": [
@@ -2859,6 +3090,332 @@
    "_note": "The Guardian's WordPress careers front end; applications go to its Oracle recruiting site.",
    "enabled": false,
    "off_reason": "the careers page loads its jobs with JavaScript; Guardian jobs reach the radar through Google for Jobs (JSearch) instead"
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Lund University English job board",
+   "url": "https://lu.varbi.com/en/",
+   "org": "Lund University",
+   "country": "SE",
+   "parser": "career_index",
+   "link_regex": "lu\\.varbi\\.com/en/what:job/jobID:\\d+",
+   "external_links": false,
+   "category": "job",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Oslo academic vacancies",
+   "url": "https://www.uio.no/english/about/vacancies/academic/",
+   "org": "University of Oslo",
+   "country": "NO",
+   "parser": "career_index",
+   "link_regex": "www\\.jobbnorge\\.no/en/available-jobs/job/\\d+",
+   "external_links": true,
+   "category": "job",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Utrecht research vacancies",
+   "url": "https://www.uu.nl/en/organisation/working-at-utrecht-university/jobs",
+   "org": "Utrecht University",
+   "country": "NL",
+   "parser": "career_index",
+   "link_regex": "uu\\.nl/en/organisation/working-at-utrecht-university/jobs/[^/?#]+",
+   "external_links": false,
+   "category": "job",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Radboud research vacancies",
+   "url": "https://www.ru.nl/en/working-at/job-opportunities",
+   "org": "Radboud University",
+   "country": "NL",
+   "parser": "career_index",
+   "link_regex": "ru\\.nl/en/working-at/job-opportunities/[^/?#]+",
+   "external_links": false,
+   "category": "job",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Vrije Universiteit Amsterdam research vacancies",
+   "url": "https://workingat.vu.nl/vacancies",
+   "org": "Vrije Universiteit Amsterdam",
+   "country": "NL",
+   "parser": "career_index",
+   "link_regex": "workingat\\.vu\\.nl/vacancies/[^/?#]+-\\d+",
+   "external_links": false,
+   "category": "job",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "ETH Zürich doctoral and research jobs",
+   "url": "https://jobs.ethz.ch/site/index",
+   "org": "ETH Zürich",
+   "country": "CH",
+   "parser": "career_index",
+   "link_regex": "jobs\\.ethz\\.ch/job/view/",
+   "external_links": false,
+   "category": "job",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "NewsGuard careers",
+   "url": "https://www.newsguardtech.com/careers/",
+   "org": "NewsGuard",
+   "country": "",
+   "parser": "career_index",
+   "link_regex": "newsguardtech\\.com/careers/[^/?#]+",
+   "external_links": false,
+   "category": "job",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Bellingcat vacancies",
+   "url": "https://www.bellingcat.com/about/careers/",
+   "org": "Bellingcat",
+   "country": "",
+   "parser": "career_index",
+   "link_regex": "bellingcat\\.com/.+(?:is-hiring|we-are-hiring|vacancy)|apply\\.workable\\.com/bellingcat/j/",
+   "external_links": true,
+   "category": "job",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Centre for Information Resilience vacancy index",
+   "url": "https://www.info-res.org/careers/current-openings/",
+   "org": "Centre for Information Resilience",
+   "country": "GB",
+   "parser": "career_index",
+   "link_regex": "apply\\.workable\\.com/centre-for-information-resilience/j/",
+   "external_links": true,
+   "category": "job",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "GovAI research and applied fellowships",
+   "url": "https://www.governance.ai/opportunities",
+   "org": "Centre for the Governance of AI",
+   "country": "",
+   "parser": "career_index",
+   "link_regex": "governance\\.ai/post/[^/?#]*fellowship",
+   "external_links": false,
+   "category": "fellowship",
+   "active_index": true,
+   "every_hours": 12,
+   "detail_limit": 12
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "AcademicTransfer topic searches",
+   "parser": "academictransfer",
+   "url": "https://www.academictransfer.com/en/jobs/",
+   "country": "NL",
+   "category": "job",
+   "every_hours": 12,
+   "detail_limit": 26,
+   "active_index": true,
+   "queries": [
+    "journalism",
+    "political communication",
+    "digital media",
+    "disinformation",
+    "algorithmic accountability",
+    "AI and society",
+    "computational communication"
+   ]
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Journalismfund Europe reporting grant rounds",
+   "parser": "journalismfund",
+   "url": "https://www.journalismfund.eu/grants",
+   "org": "Journalismfund Europe",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Fund for Investigative Journalism: Investigative Reporting Grants",
+   "org": "Fund for Investigative Journalism",
+   "title": "Investigative Reporting Grants",
+   "parser": "funding_call",
+   "url": "https://fij.org/apply-for-a-grant/",
+   "location": "Global",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Pulitzer Center: Data Journalism Reporting Grants",
+   "org": "Pulitzer Center",
+   "title": "Data Journalism Reporting Grants",
+   "parser": "funding_call",
+   "url": "https://pulitzercenter.org/grants-fellowships/opportunities-journalists/data-journalism-grants",
+   "location": "Global",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Pulitzer Center: Global Reporting Grants",
+   "org": "Pulitzer Center",
+   "title": "Global Reporting Grants",
+   "parser": "funding_call",
+   "url": "https://pulitzercenter.org/grants-fellowships/opportunities-journalists/global-reporting-grants",
+   "location": "Global",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Pulitzer Center: Transparency and Governance Reporting Grants",
+   "org": "Pulitzer Center",
+   "title": "Transparency and Governance Reporting Grants",
+   "parser": "funding_call",
+   "url": "https://pulitzercenter.org/transparency-governance-reporting-grants",
+   "location": "Global",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Free Press Unlimited: Grants for Investigations on the Impact of AI",
+   "org": "Free Press Unlimited",
+   "title": "Grants for Investigations on the Impact of AI",
+   "parser": "funding_call",
+   "url": "https://www.freepressunlimited.org/en/current/call-grants-investigations-impact-ai-or-development-ai-tools",
+   "location": "Europe",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Reynolds Journalism Institute: RJI Journalism Fellowships",
+   "org": "Reynolds Journalism Institute",
+   "title": "RJI Journalism Fellowships",
+   "parser": "funding_call",
+   "url": "https://rjionline.org/fellowships/",
+   "location": "United States",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Reuters Institute: Journalist Fellowships",
+   "org": "Reuters Institute",
+   "title": "Journalist Fellowships",
+   "parser": "funding_call",
+   "url": "https://reutersinstitute.politics.ox.ac.uk/how-apply-our-fellowship",
+   "location": "Oxford, UK",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Swansea University: PhD studentship: Journalism, Digital Media and Democracy",
+   "org": "Swansea University",
+   "title": "PhD studentship: Journalism, Digital Media and Democracy",
+   "parser": "funding_call",
+   "url": "https://www.swansea.ac.uk/postgraduate/scholarships/research/journalism-digital-media-esrc-wgsss-phd-2026-rs996.php",
+   "location": "Swansea, UK",
+   "category": "phd",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Our World in Data careers",
+   "org": "Our World in Data",
+   "country": "GB",
+   "url": "https://ourworldindata.org/jobs",
+   "parser": "career_index",
+   "category": "job",
+   "link_regex": "ourworldindata\\.org/[^/?#]*\\bhiring[-/]",
+   "every_hours": 6,
+   "detail_limit": 8,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "IJ4EU: Investigation Support Scheme",
+   "title": "Investigation Support Scheme",
+   "org": "Investigative Journalism for Europe",
+   "parser": "funding_call",
+   "url": "https://investigativejournalismforeu.net/grants/investigation-support-scheme/",
+   "location": "Europe",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "IJ4EU: Freelancer Support Scheme",
+   "title": "Freelancer Support Scheme",
+   "org": "Investigative Journalism for Europe",
+   "parser": "funding_call",
+   "url": "https://investigativejournalismforeu.net/grants/freelancer-support-scheme/",
+   "location": "Europe",
+   "category": "fellowship",
+   "every_hours": 12,
+   "active_index": true
   }
  ],
  "apis": [
@@ -3068,7 +3625,13 @@
     "visa sponsorship analyst",
     "sponsorship research assistant",
     "skilled worker research",
-    "skilled worker communications"
+    "skilled worker communications",
+    "open source investigator sponsorship",
+    "OSINT analyst visa sponsorship",
+    "data reporter sponsorship",
+    "digital investigations visa sponsorship",
+    "newsroom developer sponsorship",
+    "graphics journalist sponsorship"
    ],
    "pages": 1,
    "detail_limit": 80,
@@ -3200,6 +3763,38 @@
      {
       "q": "Sky News or ITN jobs",
       "pages": 2
+     }
+    ],
+    [
+     {
+      "q": "data journalist or graphics reporter visa sponsorship UK",
+      "pages": 1
+     },
+     {
+      "q": "open source investigator or OSINT visa sponsorship UK",
+      "pages": 1
+     },
+     {
+      "q": "data journalist or visual investigations H-1B",
+      "country": "us",
+      "pages": 1
+     }
+    ],
+    [
+     {
+      "q": "disinformation or information integrity investigator Europe",
+      "country": "nl",
+      "pages": 1
+     },
+     {
+      "q": "data journalist or newsroom developer visa sponsorship Germany",
+      "country": "de",
+      "pages": 1
+     },
+     {
+      "q": "part time data journalism or open source investigator UK",
+      "types": "PARTTIME",
+      "pages": 1
      }
     ]
    ],
@@ -3388,6 +3983,53 @@
     "data journalist"
    ],
    "_note": "Sweden's public employment service: open API, no key. Swedish PhD posts are paid jobs open to international applicants."
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "Jobbnorge Norwegian research vacancies",
+   "type": "jobbnorge",
+   "every_hours": 12,
+   "country": "NO",
+   "queries": [
+    "journalism",
+    "media and communication",
+    "political communication",
+    "disinformation",
+    "digital media"
+   ],
+   "detail_limit": 14
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "name": "SerpApi Google Jobs targeted search",
+   "type": "serpapi",
+   "every_hours": 24,
+   "hour_offset": 6,
+   "strict_schedule": true,
+   "queries": [
+    {
+     "q": "data journalist or graphics reporter visa sponsorship",
+     "location": "United Kingdom",
+     "gl": "uk"
+    },
+    {
+     "q": "OSINT open source investigator information integrity visa sponsorship",
+     "location": "United Kingdom",
+     "gl": "uk"
+    },
+    {
+     "q": "data journalist newsroom developer visa sponsorship",
+     "location": "Netherlands",
+     "gl": "nl"
+    },
+    {
+     "q": "visual investigations graphics reporter journalism visa sponsorship",
+     "location": "United States",
+     "gl": "us"
+    }
+   ]
   }
  ],
  "sites": [
@@ -3407,6 +4049,10 @@
    "_note": "Includes the Reuters News Internship Programme and Reuters newsroom jobs.",
    "detail_limit": 25,
    "searches": [
+    "graphics",
+    "data journalist",
+    "investigations",
+    "verification",
     "Reuters",
     "journalist",
     "reporter",
@@ -3418,7 +4064,8 @@
    "max_jobs": 60,
    "hour_offset": 0,
    "sponsor_history": true,
-   "strict_schedule": true
+   "strict_schedule": true,
+   "focus_source": true
   },
   {
    "name": "Dow Jones / WSJ careers (Workday)",
@@ -3432,6 +4079,10 @@
    "register_name": "Dow Jones",
    "detail_limit": 25,
    "searches": [
+    "graphics",
+    "data journalist",
+    "investigations",
+    "verification",
     "intern",
     "reporter",
     "editor",
@@ -3443,7 +4094,8 @@
    "max_jobs": 60,
    "hour_offset": 2,
    "sponsor_history": true,
-   "strict_schedule": true
+   "strict_schedule": true,
+   "focus_source": true
   },
   {
    "name": "Bloomberg careers (Avature)",
@@ -3451,6 +4103,10 @@
    "org": "Bloomberg",
    "base": "https://bloomberg.avature.net/careers",
    "searches": [
+    "graphics",
+    "data journalist",
+    "investigations",
+    "verification",
     "intern",
     "news",
     "journalist",
@@ -3469,7 +4125,8 @@
    "detail_limit": 40,
    "hour_offset": 3,
    "sponsor_history": true,
-   "strict_schedule": true
+   "strict_schedule": true,
+   "focus_source": true
   },
   {
    "name": "CNN / Warner Bros. Discovery careers (Workday)",
@@ -3479,6 +4136,10 @@
    "tenant": "warnerbros",
    "site": "global",
    "searches": [
+    "graphics",
+    "data journalist",
+    "investigations",
+    "verification",
     "CNN intern",
     "CNN",
     "news",
@@ -3496,7 +4157,8 @@
    "detail_limit": 25,
    "hour_offset": 4,
    "sponsor_history": true,
-   "strict_schedule": true
+   "strict_schedule": true,
+   "focus_source": true
   },
   {
    "name": "UNDP jobs (Oracle 'Quantum' careers site)",
@@ -3522,6 +4184,27 @@
    "sponsor_history": true,
    "strict_schedule": true,
    "_note": "UN Development Programme posts, including its information-integrity work on misinformation. International posts come with a UN visa; national posts are for citizens of the country and are dropped by the classifier."
+  },
+  {
+   "focus_source": true,
+   "focus_only": true,
+   "every_hours": 12,
+   "detail_limit": 16,
+   "name": "Washington Post newsroom vacancies",
+   "type": "workday",
+   "org": "The Washington Post",
+   "tenant": "washpost",
+   "host": "washpost.wd5.myworkdayjobs.com",
+   "site": "washingtonpostcareers",
+   "domain": "washingtonpost.com",
+   "searches": [
+    "graphics",
+    "data journalism",
+    "open source",
+    "visual investigations",
+    "newsroom"
+   ],
+   "max_jobs": 40
   }
  ]
 }

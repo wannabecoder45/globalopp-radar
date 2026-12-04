@@ -1,8 +1,8 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
-import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=labels1";
+import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=focus2";
 
-const DEFAULTS = { cat: "all", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
+const DEFAULTS = { cat: "all", topic: "any", evidence: "any", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
 
 // Who can apply.
@@ -10,12 +10,29 @@ const LISTS = ["loc", "roles", "visa", "hours"];
 //        their work rules), fellowships and PhDs whose funding is stated, and anything that says international applicants are welcome.
 //  confirmed: two or more independent checks agree (sponsorship for jobs, funding for fellowships and PhDs).
 //  Part-time UK work (20 hours a week or less) counts too: the Student visa allows it now.
-const isWork = (it) => it.category === "job" || it.category === "internship";
+const isWork = (it) => (it.category === "job" || it.category === "internship") && !it.fellowship;
+export const TOPICS = {
+  any: "All subjects",
+  "data-journalism": "Data journalism",
+  osint: "OSINT & verification",
+  "media-phd": "Media, AI & society PhDs",
+  "journalism-funding": "Reporting fellowships & grants",
+};
+export const EVIDENCE = {
+  any: { label: "All eligibility signals", test: () => true },
+  offered: { label: "Advert offers sponsorship", test: (it) => isWork(it) && it.sponsorship?.status === "offered" },
+  "uk-hours": { label: "UK roles stating 20h or less", test: (it) => isWork(it) && it.student_hours_stated === true },
+  international: { label: "International applicants welcomed", test: (it) => !!it.intl },
+};
 // work you can take now: a UK job or internship that is part-time or within 20 hours a week (the Student visa's term-time limit)
 export const partTimeOk = (it) => it.country === "GB" && isWork(it) && (it.hours?.status === "fits" || it.hours?.status === "check");
 // an employer that can sponsor a visa: the advert or job board says so, it is on a sponsor register, or it has sponsored before
-export const sponsoredOk = (it) => isWork(it) && (it.badge === "Verified" || it.badge === "Likely");
-export const intlOk = (it) => !it.grad_only && (it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") || !!it.intl || !!it.visa_route || partTimeOk(it));
+const restricted = (it) => ["unavailable", "existing-rights", "conflicting"].includes(it.sponsorship?.status);
+export const sponsoredOk = (it) => isWork(it) && !restricted(it) && (it.badge === "Verified" || it.badge === "Likely" || EVIDENCE.offered.test(it));
+export const intlOk = (it) => !it.grad_only && !it.targeted_lead &&
+  (!isWork(it) || !restricted(it) || (it.country === "GB" && (it.category === "internship" || partTimeOk(it)))) &&
+  (it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") ||
+   !!it.intl || !!it.visa_route || partTimeOk(it) || EVIDENCE.offered.test(it));
 export const WHO = {
   intl: { label: "International leads", test: intlOk },
   confirmed: { label: "Multiple signals", test: (it) => it.badge === "Verified" },
@@ -96,6 +113,10 @@ export const F = { ...DEFAULTS, ...saved, ...(fromURL() || {}) };
 for (const k of LISTS) if (!Array.isArray(F[k])) F[k] = [];
 if (!WHO[F.who]) F.who = "all";
 if (!SORTS[F.sort]) F.sort = "best";
+if (!Object.hasOwn(TOPICS, F.topic)) F.topic = "any";
+if (!Object.hasOwn(EVIDENCE, F.evidence)) F.evidence = "any";
+if (!Object.hasOwn(POSTED, F.posted)) F.posted = "any";
+if (!Object.hasOwn(CLOSING, F.closing)) F.closing = "any";
 if (!["all", "job", "internship", "fellowship", "phd"].includes(F.cat)) F.cat = "all";
 
 export function queryString(f = F) {
@@ -119,7 +140,7 @@ export function toggleIn(key, value) {
   set.has(value) ? set.delete(value) : set.add(value);
   setFilter({ [key]: [...set] });
 }
-export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + (F.wfh ? 1 : 0) + (F.posted !== "any") + (F.closing !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0);
+export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + (F.wfh ? 1 : 0) + (F.posted !== "any") + (F.closing !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0) + (F.topic !== "any") + (F.evidence !== "any");
 
 // ---------------------------------------------------------------- matching
 const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
@@ -132,6 +153,8 @@ export function matches(it, skip = "", now = Date.now(), f = F) {
   if (skip !== "cat" && f.spons && !sponsoredOk(it)) return false;      // the Visa sponsorship tab
   if (skip !== "cat" && f.brand && !it.brand) return false;             // the Big brands tab
   if (skip !== "who" && !WHO[f.who].test(it)) return false;
+  if (skip !== "topic" && f.topic !== "any" && !it.topics?.includes(f.topic)) return false;
+  if (skip !== "evidence" && !EVIDENCE[f.evidence].test(it)) return false;
   if (skip !== "loc" && f.loc.length && !locs(it).some((l) => f.loc.includes(l))) return false;
   if (skip !== "roles" && f.roles.length && !f.roles.includes(roleOf(it))) return false;
   if (skip !== "visa" && f.visa.length && !f.visa.includes(it.visa_pay?.status)) return false;
@@ -144,7 +167,7 @@ export function matches(it, skip = "", now = Date.now(), f = F) {
   if (skip !== "salary" && f.salary && !it.salary) return false;
   if (skip !== "strong" && f.strong && !((it.fit ?? 0) >= 60)) return false;
   if (skip !== "q" && f.q) {
-    const hay = `${it.title} ${it.org} ${it.location} ${it.role || ""} ${it.field} ${it.team || ""} ${it.summary || ""} ${(it.variants || []).map((v) => v.location).join(" ")}`.toLowerCase();
+    const hay = `${it.title} ${it.org} ${it.location} ${it.role || ""} ${it.field} ${it.team || ""} ${(it.topics || []).map((topic) => TOPICS[topic] || "").join(" ")} ${it.summary || ""} ${(it.variants || []).map((v) => v.location).join(" ")}`.toLowerCase();
     if (!terms(f.q).every((t) => hay.includes(t))) return false;
   }
   return true;
@@ -179,8 +202,10 @@ export function activeChips() {
   const chips = [];
   const label = { job: "Jobs", internship: "Internships", fellowship: "Fellowships", phd: "PhDs" };
   if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all", wfh: false } });
+  if (F.topic !== "any") chips.push({ text: TOPICS[F.topic], patch: { topic: "any" } });
+  if (F.evidence !== "any") chips.push({ text: EVIDENCE[F.evidence].label, patch: { evidence: "any" } });
   if (F.wfh) chips.push({ text: "Remote / WFH", patch: { wfh: false } });
-  if (F.pt) chips.push({ text: "Part-time, 20 hours or less", patch: { pt: false } });
+  if (F.pt) chips.push({ text: "UK part-time leads", patch: { pt: false } });
   if (F.spons) chips.push({ text: "Sponsorship leads", patch: { spons: false } });
   for (const v of F.loc) chips.push({ text: v, patch: { loc: F.loc.filter((x) => x !== v) } });
   for (const v of F.roles) chips.push({ text: v, patch: { roles: F.roles.filter((x) => x !== v) } });

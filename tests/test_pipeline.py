@@ -5,6 +5,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 import classifier
+import focus
 import geo
 import scoring
 
@@ -46,18 +47,54 @@ def test_sponsorship_badges():
     for rtw in ["Applicants must be authorized to work in the US.", "You must already have the right to work in the UK."]:
         n = item("Engineer", rtw)
         assert classifier.classify(n, {"sponsor_history": True}) == (False, "asks for existing right to work"), rtw
-    # an advert that offers sponsorship but also asks for existing right to work is contradictory: never confirmed
     x = item("Editor", "Visa sponsorship is available. You must have the right to work in the UK.")
     x["on_register"] = True
     assert classifier.classify(x, {"sponsor_history": True})[0] and x["badge"] == "Likely" and x["contradiction"]
     assert "Advert states visa sponsorship" not in x["checks"]
-    # UK internships: a Student or Graduate visa covers 'right to work' and 'no sponsorship' lines
     i = item("Editorial Intern", "We cannot offer visa sponsorship. You must have the right to work in the UK.")
     i["country"] = "GB"
     assert classifier.classify(i, {})[0] and i["visa_route"] and i["badge"] == "Check Description"
     j = item("Editorial Intern", "We cannot offer visa sponsorship.")
     j["country"] = "US"
     assert classifier.classify(j, {}) == (False, "advert rules out sponsorship")
+
+
+def test_explicit_offer_requires_advert_evidence():
+    cases = {
+        "We can provide visa sponsorship for this role.": "offered",
+        "Visa sponsorship may be considered for the right candidate.": "mentioned",
+        "This role does not qualify for Skilled Worker Visa sponsorship.": "unavailable",
+        "We offer visa sponsorship. Candidates must already hold an unrestricted right to work.": "conflicting",
+        "This role is eligible for a Skilled Worker visa.": "mentioned",
+        "Do you require visa sponsorship?": "mentioned",
+        "We provide immigration assistance and relocation tips.": "mentioned",
+        "Relocation expenses are provided.": "unstated",
+    }
+    for text, status in cases.items():
+        evidence = focus.sponsorship(text)
+        assert evidence["status"] == status
+        assert bool(evidence["quote"]) == (status != "unstated")
+
+
+def test_focused_topics_and_uk_hours_are_evidence_based():
+    assert focus.topics(item("Open Source Reporting, Graphics"), "") == ["osint"]
+    assert focus.topics(item("Integrity Investigator"), "You will oversee digital forensics.") == ["osint"]
+    assert focus.topics(item("Assistant Editor, Visuals"), "") == ["data-journalism"]
+    assert focus.topics(item("Video Producer"), "Our desk covers global news, and we produce visual investigations.") == []
+    assert focus.topics(item("Senior Data Journalist"), "Join our PR & Comms team.") == []
+    assert focus.topics(item("PhD in Media and Communication Studies", category="phd"), "") == ["media-phd"]
+    assert focus.topics(item("European Cross-border Grants", category="fellowship"), "Investigative reporting.") == ["journalism-funding"]
+    for country, title, text, expected in [
+        ("GB", "Data Journalism Intern", "Part-time. 16 to 20 hours per week.", True),
+        ("GB", "Data Journalism Intern", "Part-time. 15 to 22 hours per week.", False),
+        ("GB", "Data Journalism Intern", "Part-time. Two days a week.", False),
+        ("GB", "OSINT Analyst", "This is a freelance contract for 15 hours per week.", False),
+        ("GB", "Newsroom Intern", "Unpaid internship. 15 hours per week.", False),
+        ("US", "Data Journalism Intern", "15 hours per week.", False),
+    ]:
+        row = item(title, text, country=country, category="internship", hours_raw=classifier.hours_of(title, text))
+        focus.annotate(row, text)
+        assert row["student_hours_stated"] is expected
 
 
 def test_blue_card_and_h1b_signals():
@@ -215,7 +252,7 @@ def test_blocked_network_keeps_previous_data(pipeline, monkeypatch):
     pipeline.run()
     second, stats, _ = outputs(pipeline)
     assert len(second["items"]) == len(first["items"])
-    assert all(not s["ok"] for s in stats["sources"] if s["type"] != "register")   # register is cached per day
+    assert all(not s["ok"] for s in stats["sources"] if s["type"] != "register" and s["status"] != "disabled")
     assert any(s["error"] == "network blocked" for s in stats["sources"])
 
 
@@ -1065,7 +1102,8 @@ def test_more_countries_gulf_rule_and_himalayas(pipeline, monkeypatch):
     assert not keep("Sub-Editor", "DE")                                   # elsewhere a sign of sponsorship is still needed
     assert not keep("Editorial Intern", "AE", "internship")
     cfg = json.loads((REPO / "pipeline" / "sources.json").read_text())
-    assert all(s.get("sponsor_history") for s in cfg["sites"])            # Reuters, Dow Jones, Bloomberg, CNN have sponsored visas
+    assert all(s.get("sponsor_history") for s in cfg["sites"] if not s.get("focus_only"))
+    assert all(not s.get("sponsor_history") for s in cfg["sites"] if s.get("focus_only"))
     page = json.dumps({"jobs": [
         {"title": "Junior Editor", "companyName": "Newsy", "applicationLink": "https://himalayas.app/companies/newsy/jobs/junior-editor-1",
          "locationRestrictions": [], "description": "<p>Edit stories.</p>", "pubDate": 1764720000, "employmentType": "Full Time",
