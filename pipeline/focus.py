@@ -142,22 +142,35 @@ def topics(item, text):
     return tags
 
 
+def evidence_quote(parts, patterns, exclude=None):
+    for line in parts:
+        if exclude and exclude.search(line):
+            continue
+        for pattern in patterns:
+            match = pattern.search(line)
+            if not match:
+                continue
+            start = max(0, match.start() - 65)
+            end = min(len(line), max(match.end() + 100, start + 180))
+            quote = re.sub(r"\s+", " ", line[start:end]).strip()
+            return ("…" if start else "") + quote + ("…" if end < len(line) else "")
+    return ""
+
+
 def sponsorship(text):
     parts = sentences(text)
-    refusal = next((line for line in parts if REFUSAL.search(line) or classifier.NEG_RX.search(line)), "")
-    offer = next((line for line in parts if OFFER.search(line) and not UNCERTAIN.search(line)
-                  and not REFUSAL.search(line) and not classifier.NEG_RX.search(line)), "")
-    rights = next((line for line in parts if RIGHTS_REQUIRED.search(line) or classifier.RTW_RX.search(line)), "")
-    mentions = next((line for line in parts if classifier.POS_RX.search(line) and not REFUSAL.search(line)
-                     and not classifier.NEG_RX.search(line)), "")
+    refusal = evidence_quote(parts, (REFUSAL, classifier.NEG_RX))
     if refusal:
-        return {"status": "unavailable", "quote": classifier.clip([refusal], 1)[0]}
+        return {"status": "unavailable", "quote": refusal}
+    offer = evidence_quote(parts, (OFFER,), exclude=UNCERTAIN)
+    rights = evidence_quote(parts, (RIGHTS_REQUIRED, classifier.RTW_RX))
     if offer:
-        return {"status": "offered" if not rights else "conflicting", "quote": classifier.clip([offer], 1)[0]}
+        return {"status": "offered" if not rights else "conflicting", "quote": rights or offer}
     if rights:
-        return {"status": "existing-rights", "quote": classifier.clip([rights], 1)[0]}
+        return {"status": "existing-rights", "quote": rights}
+    mentions = evidence_quote(parts, (classifier.POS_RX,))
     if mentions:
-        return {"status": "mentioned", "quote": classifier.clip([mentions], 1)[0]}
+        return {"status": "mentioned", "quote": mentions}
     return {"status": "unstated", "quote": ""}
 
 

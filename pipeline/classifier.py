@@ -23,6 +23,7 @@ SPONSOR_NEG = [          # the employer refuses sponsorship outright
     r"not (in a position|able) to (offer|provide|support) (visa |any )?sponsorship", r"we do not (offer )?sponsor",
     r"(candidates|applicants) (who|that) (will )?require (visa )?sponsorship (will not|won't|cannot|can't) be considered",
     r"(does not qualify|doesn't qualify|not eligible|ineligible) for (?:[\w-]+ ){0,6}(?:visa )?sponsorship",
+    r"\b(?:visa )?sponsorship(?: available)?\s*[:?]\s*(?:no\b(?!\s+(?:restrictions|limits|conditions)\b)|not (?:available|offered|provided)\b)",
     r"unable to consider (candidates|applicants) (who|that) require (visa )?sponsorship",
 ]
 RIGHT_TO_WORK = [         # asks for existing work rights: a Student or Graduate visa can meet this in the UK

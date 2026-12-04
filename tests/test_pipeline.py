@@ -64,6 +64,8 @@ def test_explicit_offer_requires_advert_evidence():
         "We can provide visa sponsorship for this role.": "offered",
         "Visa sponsorship may be considered for the right candidate.": "mentioned",
         "This role does not qualify for Skilled Worker Visa sponsorship.": "unavailable",
+        "Visa Sponsorship Available: No Is a Shared Job: No": "unavailable",
+        "Sponsorship: Not available.": "unavailable",
         "We offer visa sponsorship. Candidates must already hold an unrestricted right to work.": "conflicting",
         "This role is eligible for a Skilled Worker visa.": "mentioned",
         "Do you require visa sponsorship?": "mentioned",
@@ -74,6 +76,8 @@ def test_explicit_offer_requires_advert_evidence():
         evidence = focus.sponsorship(text)
         assert evidence["status"] == status
         assert bool(evidence["quote"]) == (status != "unstated")
+    advert = "Part-time exam invigilator " * 20 + "Visa Sponsorship Available: No Is a Shared Job: No"
+    assert "Visa Sponsorship Available: No" in focus.sponsorship(advert)["quote"]
 
 
 def test_focused_topics_and_uk_hours_are_evidence_based():
