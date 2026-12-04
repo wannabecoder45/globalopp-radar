@@ -1,0 +1,44 @@
+name: Diagnose JSearch
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: One JSearch call, response shape only (never prints the key)
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          key = os.environ.get("RAPIDAPI_KEY", "")
+          print("key set:", bool(key), "length:", len(key))
+          h = {"X-RapidAPI-Key": key, "X-RapidAPI-Host": "jsearch.p.rapidapi.com"}
+          for ep in ("search-v2", "search"):
+              r = requests.get(f"https://jsearch.p.rapidapi.com/{ep}", headers=h, timeout=40,
+                               params={"query": "data journalist jobs in London", "num_pages": 1, "date_posted": "month", "country": "gb"})
+              rem = {k: v for k, v in r.headers.items() if "ratelimit" in k.lower()}
+              print(f"\n== /{ep}: HTTP {r.status_code}  {rem}")
+              try:
+                  d = r.json()
+              except Exception:
+                  print(r.text[:300]); continue
+              print("top keys:", list(d)[:10], "| status:", d.get("status"), "| message:", str(d.get("message"))[:200])
+              data = d.get("data")
+              rows = data.get("jobs") if isinstance(data, dict) else data
+              print("data type:", type(data).__name__, "| rows:", len(rows or []))
+              for j in (rows or [])[:10]:
+                  opts = [f"{o.get('publisher')}{'*' if o.get('is_direct') else ''}" for o in (j.get("apply_options") or [])]
+                  print(" -", (j.get("job_title") or "")[:60], "|", (j.get("employer_name") or "")[:28], "| via", j.get("job_publisher"),
+                        "| main:", (j.get("job_apply_link") or "")[:60], "*" if j.get("job_apply_is_direct") else "",
+                        "| google link:", bool(j.get("job_google_link")), "| options:", opts[:6])
+              if rows:
+                  print("fields of one row:", sorted(rows[0].keys()))
+                  break
+          PY
