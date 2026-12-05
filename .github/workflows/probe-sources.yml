@@ -59,110 +59,83 @@ jobs:
                   fn()
               except Exception:
                   print("  SECTION FAILED:", traceback.format_exc().splitlines()[-1][:200])
-          def workable():
-           section("workable search")
-           r = get("https://jobs.workable.com/api/v1/jobs?query=journalist&location=United%20Kingdom")
-           print("  headers:", {k: v for k, v in (r.headers.items() if r is not None else []) if "retry" in k.lower() or "rate" in k.lower()})
-           if r is not None and r.status_code == 200:
-              d = r.json(); print("  totalSize", d.get("totalSize"), "next", bool(d.get("nextPageToken")))
-              for j in d.get("jobs", [])[:2]:
-                  j = {k: v for k, v in j.items() if k not in ("description", "benefitsSection", "requirementsSection", "socialSharingDescription")}
-                  print("  ", json.dumps(j)[:900])
-           time.sleep(20)
-           r = get("https://jobs.workable.com/api/v1/jobs?query=intern&location=United%20Kingdom")
-           if r is not None and r.status_code == 200:
-              d = r.json(); print("  totalSize", d.get("totalSize"), [j["title"] for j in d.get("jobs", [])][:12])
-          safe(workable)
-
-          def sec1():
-           section("charityjob")
-           for u in ["https://www.charityjob.co.uk/jobs/data-journalist", "https://www.charityjob.co.uk/jobs?keywords=data%20journalist",
-                     "https://www.charityjob.co.uk/jobs/research"]:
-               r = get(u)
-               if r is not None:
-                   soup = BeautifulSoup(r.text, "html.parser")
-                   for f in soup.find_all("form")[:3]:
-                       print("  form", f.get("action"), f.get("method"), [i.get("name") for i in f.find_all(["input", "select"])][:12])
-                   m = re.search(r"([\d,]+)\s+Jobs", soup.get_text(" ")); print("  count text:", m.group(0) if m else None)
-                   links(r, r"charityjob\.co\.uk/jobs/[^/]+/[^/]+/\d+", 5, ctx=True)
-
-          safe(sec1)
-          def sec2():
-           section("press gazette")
-           r = get("https://pressgazette.co.uk/media-jobs/")
-           if r is not None:
-               soup = BeautifulSoup(r.text, "html.parser")
-               for a in soup.find_all("a", href=True)[:60]:
-                   t = " ".join(a.get_text(" ").split())
-                   if len(t) > 12: print("   ", a["href"][:110], "|", t[:80])
-
-          safe(sec2)
-          def sec3():
-           section("creative access next data")
-           r = get("https://opportunities.creativeaccess.org.uk/jobs/internship-traineeship")
-           if r is not None:
-               m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', r.text, re.S)
-               if m:
-                   d = json.loads(m.group(1)); pp = d.get("props", {}).get("pageProps", {})
-                   print("  pageProps keys", list(pp)[:20])
-                   def find_lists(x, path=""):
-                       if isinstance(x, dict):
-                           for k, v in x.items(): find_lists(v, path + "." + k)
-                       elif isinstance(x, list) and x and isinstance(x[0], dict) and any(k in x[0] for k in ("title", "jobTitle", "name")):
-                           print("  list at", path, len(x), "keys", list(x[0])[:30]); print("   sample", json.dumps(x[0])[:900])
-                   find_lists(pp)
-
-          safe(sec3)
-          def sec4():
-           section("news uk")
-           r = get("https://www.newscareers.co.uk/live-jobs.xml")
-           if r is not None: print(r.text[:1500])
-           r = get("https://www.newscareers.co.uk/vacancies/vacancy-search-results.aspx")
-           if r is not None: links(r, r"newscareers\.co\.uk/vacancies/\d+/", 6, ctx=True)
-
-          safe(sec4)
-          def sec5():
-           section("reliefweb rss")
-           r = get("https://reliefweb.int/jobs/rss.xml?search=OSINT")
-           if r is not None:
-               i = r.text.find("<item"); print(r.text[i:i + 2200])
-
-          safe(sec5)
-          def sec6():
-           section("amnesty")
-           r = get("https://careers.amnesty.org/vacancy/find/results/")
-           if r is not None: links(r, r"careers\.amnesty\.org/vacancy/(?!find)", 6, ctx=True)
-           r = get("https://www.amnesty.org.uk/about/who-we-are/work-with-us/vacancies/")
-           if r is not None: links(r, r"ciphr-irecruit\.com/applicants/vacancy/|work-with-us/vacancies/[a-z0-9-]{6,}", 8, ctx=True)
-
-          safe(sec6)
-          def sec7():
-           section("ap successfactors xml")
-           r = get("https://career8.successfactors.com/career?company=associated&career_ns=job_listing_summary&resultType=XML")
-           if r is not None: print(r.text[:1800])
-
-          safe(sec7)
-          def sec8():
-           section("which / ons / channel4 / pa / kroll / sky / guardian / graphika / fullfact")
-           for u, rx in [("https://careers.which.co.uk/jobs/search", r"/jobs?/[^/]+/?|vacanc"),
-                         ("https://careers.ons.gov.uk/", r"job|vacanc|civilservicejobs"),
-                         ("https://careers.channel4.com/", r"job|vacanc|role"),
-                         ("https://pressassociation.com/who-we-are/careers", r"job|vacanc|role|career"),
-                         ("https://careers.kroll.com/en", r"/job"),
-                         ("https://careers.sky.com/jobs", r"/jobs?/"),
-                         ("https://workwithus.theguardian.com/", r"job|vacanc|role|career|oracle"),
-                         ("https://www.graphika.com/careers", r"job|greenhouse|lever|ashby|workable"),
-                         ("https://fullfact.org/about/careers/", r"teamtailor|job"),
-                         ("https://www.newsguardtech.com/careers/", r"/careers/[a-z0-9-]+/?$"),
-                         ("https://demos.co.uk/jobs/", r"demos\.co\.uk/(jobs|vacanc|careers)/[a-z0-9-]+/?$"),
-                         ("https://www.lighthousereports.com/jobs/", r"lighthousereports\.com/(jobs|careers)/[a-z0-9-]+/?$"),
-                         ("https://www.bellingcat.com/about/careers/", r"bellingcat\.com/(about/careers|jobs)/[a-z0-9-]+/?$")]:
-               r = get(u)
-               if r is None: continue
-               links(r, rx, 8)
-               srcs = re.findall(r'(?:src|href)="([^"]+(?:api|jobs|vacanc|teamtailor|oracle|workday|greenhouse|lever|ashby)[^"]*)"', r.text, re.I)
-               print("  script/api refs:", sorted(set(srcs))[:10])
-               apis = re.findall(r'https?://[^"\'\s<>]+(?:api|graphql|search)[^"\'\s<>]{0,80}', r.text)
-               print("  api-looking urls:", sorted(set(apis))[:8])
-          safe(sec8)
+          def guardian():
+              section("guardian job search + script")
+              r = get("https://workwithus.theguardian.com/job-search")
+              if r is None: return
+              soup = BeautifulSoup(r.text, "html.parser")
+              for f in soup.find_all("form")[:3]: print("  form", f.get("action"), [i.get("name") for i in f.find_all(["input", "select"])][:10])
+              print("  data-attrs:", sorted({k for t in soup.find_all(True) for k in t.attrs if k.startswith("data-")})[:30])
+              js = re.findall(r'src="([^"]*jobSearch[^"]*)"', r.text)
+              print("  job links:", sorted({urljoin(r.url, a["href"]) for a in soup.find_all("a", href=True) if re.search(r"job|vacanc|requisition|oracle", a["href"], re.I)})[:10])
+              for j in js[:1]:
+                  rj = get(urljoin(r.url, j))
+                  if rj is not None:
+                      t = rj.text
+                      for m in re.finditer(r"(https?://[^\"'`\s]+|/[a-z0-9_\-/]*(?:api|ajax|json|search|jobs?)[a-z0-9_\-/.?=&]*)", t):
+                          print("   js ref:", m.group(0)[:160])
+                      for kw in ("fetch(", "axios", "ajax", "XMLHttpRequest", "oraclecloud", "recruitingCE", "wp-json", "admin-ajax"):
+                          i = t.find(kw)
+                          if i >= 0: print("   ctx", kw, ":", t[max(0, i - 120):i + 200].replace("\n", " ")[:320])
+          safe(guardian)
+          def sky():
+              section("sky jobs page data")
+              r = get("https://careers.sky.com/jobs")
+              if r is None: return
+              t = r.text
+              print("  R-ids:", sorted(set(re.findall(r"R00\d{5}", t)))[:10], "next_f:", t.count("self.__next_f.push"))
+              for m in re.finditer(r'(https?://[^"\'\s\\]+(?:api|search|jobs|graphql)[^"\'\s\\]{0,100})', t): print("   ref:", m.group(1)[:160])
+              chunks = re.findall(r'src="(/_next/static/chunks/app/jobs/[^"]+)"', t)
+              for c in chunks[:1]:
+                  rc = get(urljoin(r.url, c))
+                  if rc is not None:
+                      for m in re.finditer(r'(https?://[^"\'`\s]+|"/api/[^"]+")', rc.text): print("   chunk ref:", m.group(1)[:160])
+          safe(sky)
+          def channel4():
+              section("channel 4 jobs")
+              r = get("https://careers.channel4.com/4jobs")
+              if r is None: return
+              soup = BeautifulSoup(r.text, "html.parser")
+              print("  title:", soup.title.get_text(" ", strip=True) if soup.title else "")
+              for a in soup.find_all("a", href=True)[:80]:
+                  if re.search(r"job|vacanc|role|apply|workday|greenhouse|tal\.net|eploy", a["href"], re.I): print("   ", a["href"][:140], "|", " ".join(a.get_text(" ").split())[:60])
+              print("  scripts:", [x[:120] for x in re.findall(r'src="([^"]+)"', r.text)][:10])
+          safe(channel4)
+          def reliefweb():
+              section("reliefweb rss item")
+              r = get("https://reliefweb.int/jobs/rss.xml?search=communications")
+              if r is None: return
+              i = r.text.find("<item"); print(r.text[i:i + 2600])
+          safe(reliefweb)
+          def charityjob():
+              section("charityjob categories")
+              for c in ["policy-jobs", "campaigning-jobs", "campaigns-jobs", "communications-jobs", "media-jobs", "digital-jobs", "data-jobs",
+                        "human-rights-jobs", "international-development-jobs", "research-jobs", "graduate-jobs", "internship-jobs"]:
+                  r = get("https://www.charityjob.co.uk/" + c)
+                  if r is not None:
+                      n = len(set(re.findall(r"charityjob\.co\.uk/jobs/[^/\"]+/[^/\"]+/\d+|/jobs/[^/\"]+/[^/\"]+/\d+", r.text)))
+                      print("  ", c, r.status_code, "->", r.url, "job links", n)
+          safe(charityjob)
+          def fullfact():
+              section("full fact teamtailor")
+              r = get("https://fullfact.org/about/careers/")
+              if r is None: return
+              for m in re.finditer(r"<[^>]*teamtailor[^>]*>", r.text): print("  ", m.group(0)[:300])
+              for m in re.finditer(r"[a-z0-9-]+\.teamtailor\.com|career\.fullfact\.org|jobs\.fullfact\.org", r.text): print("   host:", m.group(0))
+          safe(fullfact)
+          def boards():
+              section("boards from the audit")
+              for u in ["https://jobs.80000hours.org/", "https://www.insidethenewsroom.co/jobs", "https://www.insidethenewsroom.co/",
+                        "https://www.charitycomms.org.uk/jobs", "https://www.smartthinking.org.uk/", "https://www.impactpool.org/search?q=research",
+                        "https://www.devex.com/jobs/search"]:
+                  r = get(u)
+                  if r is None: continue
+                  t = r.text; soup = BeautifulSoup(t, "html.parser")
+                  wall = re.search(r"Just a moment|cf-chl|captcha|Access denied", t[:20000], re.I)
+                  print("  ", r.status_code, u, "title:", (soup.title.get_text(" ", strip=True) if soup.title else "")[:70], "wall:", wall.group(0) if wall else "-",
+                        "links:", len(soup.find_all("a", href=True)))
+                  jl = [a["href"] for a in soup.find_all("a", href=True) if re.search(r"/jobs?/[^/?#]{4,}|/vacanc|/opportunit", a["href"])]
+                  print("     job-like links:", jl[:6])
+                  print("     algolia/api:", sorted(set(re.findall(r"algolia[a-z.]*|[A-Z0-9]{10}-dsn\.algolia\.net|/api/[a-z0-9/_-]+", t)))[:6])
+          safe(boards)
           PY
