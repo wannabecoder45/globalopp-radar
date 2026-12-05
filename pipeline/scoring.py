@@ -143,6 +143,8 @@ class Profile:
         # titles that rule a job out whatever else they say ('Warehouse Administrator & Data Reporter (4on/4off)'):
         # avoid_title only lowers the score, so a target role in the same title could outweigh it
         self.veto_title_rx = _words(self.data.get("veto_title", []))
+        # words that add to the score but never make a title match on their own ('Influencer Intern' isn't a target role)
+        self.title_neutral = {t.strip().lower() for t in self.data.get("title_neutral", []) if t.strip()}
         langs = self.data.get("languages", {})
         self.speaks = {l.lower() for l in langs.get("speaks", [])}
         self.lang_ok = self.speaks | {l.lower() for l in langs.get("also_ok", [])}
@@ -344,7 +346,7 @@ class Profile:
                 raw += weight * (2 if in_title else 1)
                 if weight > 0:
                     hits.append(term)
-                    title_hit = title_hit or in_title
+                    title_hit = title_hit or (in_title and term.lower() not in self.title_neutral)
         s = 100 * (1 - math.exp(-max(raw, 0) / 18))
         s += self.categories.get(item.get("category", ""), 0)
         cc = item.get("country", "")
