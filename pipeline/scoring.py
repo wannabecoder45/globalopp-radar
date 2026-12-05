@@ -178,6 +178,7 @@ class Profile:
             return True, ""
         cat, cc = item.get("category"), item.get("country") or ""
         region = item.get("region") or region_of(cc)
+        item.pop("long_shot", None)
         if cat == "fellowship":
             return True, ""
         if cat == "phd":
@@ -190,10 +191,13 @@ class Profile:
         if item.get("remote") and (not cc or cc in self.job_countries
                                    or (self.remote_open_rx and self.remote_open_rx.search(item.get("location") or ""))):
             return True, ""
-        advert_only = cc in self.reach.get("advert_only_countries", [])
+        advert_only = cc in self.reach.get("advert_only_countries", []) or region in self.reach.get("advert_only_regions", [])
         if self.offers_sponsorship(item, advert_only):   # abroad, but the visa comes with the job
             return True, ""
         if cc in self.employer_sponsored and item.get("category") == "job":   # there, the employer sponsors every foreign hire
+            return True, ""
+        if cc in self.reach.get("long_shot_countries", []):
+            item["long_shot"] = True     # kept but ranked below UK roles: without a visa in the advert, an H-1B is a lottery
             return True, ""
         if advert_only and item.get("checks"):
             return False, "US job: only an advert that offers a visa counts there (H-1B visas are drawn by lottery)"
@@ -205,6 +209,8 @@ class Profile:
         government sponsor register, or it has sponsored visas before. Internships: only the advert or job board
         counts, because a sponsor licence or past visas for staff say nothing about interns."""
         checks = item.get("checks") or []
+        if (item.get("sponsorship") or {}).get("status") in ("unavailable", "existing-rights", "conflicting"):
+            return False                 # the advert itself rules sponsorship out, or asks for existing work rights there
         advert = item.get("intl") or any(c in ("Advert states visa sponsorship", "Job board flags the role as visa-sponsored") for c in checks)
         if item.get("category") == "internship" or advert_only:
             return bool(advert)

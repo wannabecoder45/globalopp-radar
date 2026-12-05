@@ -157,7 +157,7 @@ function rowHTML(it) {
       <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}${tags.map((key) => `<span class="topic-tag">${esc(TOPICS[key])}</span>`).join("")}</div></div>
     <div class="right">
       <div class="badges">${it.brand ? '<span class="b brand" title="A big name in news, media, tech or international work">★ Big name</span>' : ""}${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
-      <div class="sub">${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
+      <div class="sub">${it.long_shot ? '<span class="vchip muted" title="A US job whose advert doesn\'t offer a visa. Without sponsorship an H-1B is drawn by lottery, so this is a long shot.">US long shot</span>' : ""}${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
 }

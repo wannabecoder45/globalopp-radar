@@ -713,6 +713,149 @@ def fetch_fantastic(src):
     return "https://data.fantastic.jobs/v1/active-ats", out
 
 
+def fetch_workable_search(src):
+    """Workable's own cross-employer search (jobs.workable.com): every employer that hires through Workable, searched by
+    keyword and place. Each result links to that employer's Workable posting, where you apply. The search is rate limited
+    from shared servers, so it pauses between requests, stops at the first refusal, and carry_days keeps earlier finds."""
+    out, found, errors, first_error, seen = [], [], 0, "", set()
+    for q in src["queries"]:
+        params, token, n = {"query": q, "location": src.get("location", "United Kingdom")}, None, 0
+        for _page in range(int(src.get("pages", 2))):
+            if token:
+                params["pageToken"] = token
+            try:
+                r = polite_get("https://jobs.workable.com/api/v1/jobs", params=params)
+                d = r.json()
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception as e:
+                errors += 1
+                resp = getattr(e, "response", None)
+                first_error = first_error or (f"HTTP {resp.status_code}" if resp is not None else str(e)[:120])
+                break
+            for j in d.get("jobs") or []:
+                url = (j.get("url") or "").strip()
+                if not url.startswith("http") or url in seen or j.get("state", "published") != "published":
+                    continue
+                seen.add(url)
+                n += 1
+                comp = j.get("company")
+                org = (comp.get("title") or comp.get("name") or "") if isinstance(comp, dict) else (comp or "")
+                places = j.get("locations") or []
+                loc = places[0] if places and isinstance(places[0], str) else ""
+                if not loc and isinstance(j.get("location"), dict):
+                    l = j["location"]
+                    loc = ", ".join(x for x in (l.get("city"), l.get("region"), l.get("countryName") or l.get("country")) if x)
+                if (j.get("workplace") or "").lower() == "remote" and "remote" not in loc.lower():
+                    loc = f"{loc} (Remote)".strip()
+                text = text_of(" ".join(str(j.get(k) or "") for k in ("description", "requirementsSection", "benefitsSection")))
+                it = new_item(src, j.get("title"), url, org=org, location=loc, text=text, posted=j.get("created") or j.get("updated"),
+                              team=j.get("department") or "", default_country="GB")
+                if "part" in (j.get("employmentType") or "").lower():
+                    it["part_time_hint"] = True
+                out.append(it)
+            token = d.get("nextPageToken")
+            if not token:
+                break
+        found.append(f"{q} {n}")
+        if errors:                       # refused: stop asking for now; what was found earlier is kept (carry_days)
+            break
+    if errors and not out:
+        raise RuntimeError(f"Workable's search refused every request ({first_error}); earlier listings are kept")
+    src["_diag"] = "searches (jobs found): " + ", ".join(found) + (f"; stopped after a refusal ({first_error})" if errors else "")
+    return "https://jobs.workable.com/", out
+
+
+def fetch_sitemap(src):
+    """A careers site's sitemap of live vacancies (News UK's live-jobs.xml): every open job's address, then the advert
+    page for each one whose title (read from its address) could fit, for the full text, department, place and closing date."""
+    url = src["url"]
+    if not robots_ok(url):
+        raise RuntimeError("robots.txt disallows this page")
+    locs = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", polite_get(url).text)
+    rx = re.compile(src.get("link_regex", "."))
+    out, budget = [], src.get("detail_limit", 60)
+    for loc in locs:
+        if not rx.search(loc):
+            continue
+        if src.get("rewrite_host"):          # the sitemap names the ATS host; the careers site serves the same paths
+            loc = urlunparse(urlparse(loc)._replace(netloc=src["rewrite_host"]))
+        slug = urlparse(loc).path.rstrip("/").split("/")[-1].removesuffix(".html")
+        guess = re.sub(r"-+", " ", slug).strip().capitalize()
+        if budget <= 0 or not worth_reading(guess) or not robots_ok(loc):
+            continue
+        budget -= 1
+        try:
+            raw = polite_get(loc).text
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            continue
+        soup = BeautifulSoup(raw, "html.parser")
+        h = soup.find("h1")
+        title = one_line(h.get_text(" ") if h else guess, 180)
+        text = text_of(raw)
+        org = src.get("org", "")
+        if src.get("org_rx"):
+            m = re.search(src["org_rx"], text)
+            org = one_line(m.group(1), 80) if m else org
+        where = ""
+        if src.get("location_rx"):
+            m = re.search(src["location_rx"], text)
+            where = one_line(m.group(1), 80) if m else ""
+        it = new_item(src, title, loc, org=org, location=where, text=text[:SET.get("max_detail_chars", 5000)], default_country="GB")
+        dl = deadline_in(text)
+        if not dl and src.get("deadline_rx"):
+            m = re.search(src["deadline_rx"], text)
+            dl = deadline_in("closing date " + m.group(1)) if m else ""
+        if dl:
+            it["deadline"] = dl
+        out.append(it)
+    if not locs:
+        raise RuntimeError("the sitemap listed no vacancies: the address or format may have changed")
+    src["_diag"] = f"{len(locs)} live vacancies listed; {len(out)} read"
+    return url, out
+
+
+def fetch_creativeaccess(src):
+    """Creative Access's opportunities board: paid internships, traineeships and entry-level roles across UK media. Each
+    page carries its listings as JSON (Next.js), read here without a browser."""
+    out, seen = [], set()
+    for url in [src["url"]] + src.get("more_urls", []):
+        if not robots_ok(url):
+            continue
+        try:
+            page = polite_get(url).text
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            if url == src["url"]:
+                raise
+            continue
+        m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+        if not m:
+            continue
+        jobs = ((((json.loads(m.group(1)).get("props") or {}).get("pageProps") or {}).get("data") or {}).get("jobs") or {}).get("pages") or []
+        for j in jobs:
+            link = j.get("absoluteUrl") or urljoin(url, (j.get("url") or {}).get("path", "") if isinstance(j.get("url"), dict) else str(j.get("url") or ""))
+            if not j.get("title") or not link or link in seen:
+                continue
+            seen.add(link)
+            addr = j.get("address")
+            where = ", ".join(str(addr.get(k)) for k in ("locality", "administrativeArea") if isinstance(addr, dict) and addr.get(k)) if isinstance(addr, dict) else str(addr or "")
+            sal = j.get("salaryRange") or ""
+            it = new_item(src, j["title"], link, org=j.get("organization") or "", location=where or "United Kingdom",
+                          text=" ".join(str(x) for x in (j.get("occupationalField"), sal, j.get("duration")) if x),
+                          posted=j.get("published") or "", salary=sal if isinstance(sal, str) else "", default_country="GB")
+            exp = str(j.get("expiration") or "")
+            if re.match(r"\d{4}-\d{2}-\d{2}", exp):
+                it["deadline"] = exp[:10]
+            out.append(it)
+    if not out:
+        raise RuntimeError("no listings found in the page data: the layout may have changed")
+    return src["url"], out
+
+
 # ------------------------------------------------------------------------ more job-board platforms (December 2026)
 class NotABoard(Exception):
     """The address answered, but not with a job board (a redirect to a sales page, an empty template...)."""
@@ -1369,6 +1512,10 @@ def fetch_page(src):
         if src.get("location_rx"):
             m = re.search(src["location_rx"], ctx)
             where = one_line(m.group(1), 100) if m else where
+        if not org and src.get("org_from_path"):  # CharityJob: /jobs/<employer>/<title>/<id>
+            segs = [x for x in urlparse(href).path.split("/") if x]
+            if len(segs) > src["org_from_path"]:
+                org = segs[src["org_from_path"]].replace("-", " ").title()
         org = org or src.get("org", "")
         it = new_item(src, with_org(src, title, org), href, org=org, text=ctx, location=where)
         if dl:
@@ -1817,7 +1964,8 @@ FETCHERS = {"academictransfer": targeted(academictransfer.fetch), "jobbnorge": t
             "serpapi": targeted(serpapi.fetch), "targeted_rss": targeted(careers.rss), "career_index": targeted(careers.index),
             "funding_call": targeted(funding.fetch), "journalismfund": targeted(funding.journalismfund),
             "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
-            "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch, "fantastic": fetch_fantastic,
+            "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch, "fantastic": fetch_fantastic, "workable_search": fetch_workable_search,
+            "sitemap": fetch_sitemap, "creativeaccess": fetch_creativeaccess,
             "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
             "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes, "remote": fetch_remote,
             "workday": fetch_workday, "avature": fetch_avature, "wp_json": fetch_wp_json,
@@ -2599,6 +2747,7 @@ def rescore_carried(items, dropped):
         probe = dict(it, text=text)
         it["fit"], it["fit_terms"], title_hit = PROFILE.match(probe)
         ok, why = PROFILE.relevant(probe, it["fit"], title_hit)
+        it["long_shot"] = bool(probe.get("long_shot"))
         it["hours"] = PROFILE.hours_check(it)
         if ok or (sources.get(key, {}).get("focus_source") and focus.keep_as_targeted_lead(it, why)):
             it["targeted_lead"] = bool(not ok and focus.reach_unverified(why))
@@ -2612,7 +2761,7 @@ def rescore_carried(items, dropped):
 PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "role", "langs", "visa_route", "grad_only", "brand", "contradiction",
                  "variants", "also", "evidence", "hours", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
-                 "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "targeted_lead", "apply_url")
+                 "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "targeted_lead", "apply_url", "long_shot")
 
 
 def write_outputs(items, new_count, dropped):

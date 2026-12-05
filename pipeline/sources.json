@@ -609,6 +609,25 @@
    "ats": "greenhouse",
    "org": "NewsBreak",
    "slug": "newsbreak"
+  },
+  {
+   "ats": "workable",
+   "slug": "control-risks-6",
+   "org": "Control Risks",
+   "country": "GB",
+   "focus_source": true,
+   "every_hours": 6,
+   "detail_limit": 30,
+   "_note": "Corporate intelligence and investigations: analyst, OSINT and political risk roles, and graduate programmes (found on its careers page)."
+  },
+  {
+   "ats": "workable",
+   "slug": "dcthomson",
+   "org": "DC Thomson",
+   "country": "GB",
+   "every_hours": 6,
+   "detail_limit": 30,
+   "_note": "Scottish publisher (The Courier, The Press and Journal, The Sunday Post): newsroom and data roles (found on its careers page)."
   }
  ],
  "feeds": [
@@ -3057,26 +3076,6 @@
    "official_links": true
   },
   {
-   "name": "News UK careers (The Times, The Sunday Times, The Sun, Times Radio)",
-   "url": "https://www.newscareers.co.uk/",
-   "link_regex": "newscareers\\.co\\.uk/vacancies/\\d+/",
-   "category": "job",
-   "country": "GB",
-   "org": "News UK",
-   "details": true,
-   "detail_limit": 40,
-   "every_hours": 3,
-   "hour_offset": 1,
-   "register_name": [
-    "Times Media",
-    "News Group Newspapers",
-    "News UK"
-   ],
-   "_note": "News UK's own vacancy site; apply links from the NCTJ board point here.",
-   "enabled": false,
-   "off_reason": "its careers site shows vacancies only through JavaScript; News UK jobs come through the NCTJ board and Google for Jobs"
-  },
-  {
    "name": "The Guardian careers (Guardian News & Media)",
    "url": "https://workwithus.theguardian.com/",
    "link_regex": "oraclecloud\\.com/hcmUI/CandidateExperience/[^\\s\\\"']*/job/\\d+|workwithus\\.theguardian\\.com/(jobs?|vacanc[a-z]*|careers?|roles?)/[a-z0-9-]+",
@@ -3419,6 +3418,79 @@
    "category": "fellowship",
    "every_hours": 12,
    "active_index": true
+  },
+  {
+   "name": "CharityJob: research jobs",
+   "url": "https://www.charityjob.co.uk/research-jobs",
+   "more_urls": [
+    "https://www.charityjob.co.uk/research-jobs?page=2",
+    "https://www.charityjob.co.uk/research-jobs?page=3"
+   ],
+   "link_regex": "charityjob\\.co\\.uk/jobs/[^/]+/[^/]+/\\d+",
+   "category": "job",
+   "country": "GB",
+   "details": true,
+   "detail_limit": 30,
+   "official_links": true,
+   "every_hours": 6,
+   "hour_offset": 3,
+   "org": "",
+   "org_from_path": 1,
+   "min_title": 8,
+   "_note": "The UK's main charity job board; its research category (research officers and analysts at charities, campaigns and think tanks). Keyword searches there need JavaScript, so the category pages are read."
+  },
+  {
+   "name": "Which? careers",
+   "url": "https://careers.which.co.uk/jobs/search",
+   "link_regex": "careers\\.which\\.co\\.uk/jobs/(?!search)[a-z0-9-]{12,}",
+   "org": "Which?",
+   "country": "GB",
+   "category": "job",
+   "details": true,
+   "detail_limit": 20,
+   "min_title": 8,
+   "every_hours": 12,
+   "may_be_empty": true,
+   "_note": "Consumer research, investigations and data roles at Which?."
+  },
+  {
+   "name": "News UK careers (The Times, The Sunday Times, The Sun, Times Radio)",
+   "org": "News UK",
+   "url": "https://www.newscareers.co.uk/live-jobs.xml",
+   "link_regex": "/vacancies/\\d+/",
+   "rewrite_host": "www.newscareers.co.uk",
+   "detail_limit": 40,
+   "every_hours": 3,
+   "hour_offset": 1,
+   "country": "GB",
+   "focus_source": true,
+   "brand": true,
+   "register_name": [
+    "Times Media",
+    "News Group Newspapers",
+    "News UK"
+   ],
+   "org_rx": "Department\\s*:?\\s*(The Sunday Times|The Times|The Sun|Times Radio|talkSPORT|Virgin Radio|The TLS|Times Literary Supplement)",
+   "location_rx": "Location\\s*:?\\s*([A-Z][A-Za-z ,]{2,40}?)\\s+(?:Department|Salary)",
+   "deadline_rx": "Advertising End Date\\s*:?\\s*(\\d{1,2} \\w+ \\d{4})",
+   "_note": "News UK's own Eploy careers site. Its JavaScript homepage can't be read, but its sitemap of live jobs (live-jobs.xml) lists every open vacancy, and each advert page is plain HTML.",
+   "parser": "sitemap"
+  },
+  {
+   "name": "Creative Access: paid media internships and entry-level roles",
+   "org": "Creative Access",
+   "url": "https://opportunities.creativeaccess.org.uk/jobs",
+   "more_urls": [
+    "https://opportunities.creativeaccess.org.uk/jobs/internship-traineeship",
+    "https://opportunities.creativeaccess.org.uk/jobs/journalism",
+    "https://opportunities.creativeaccess.org.uk/jobs/comms-marketing-pr"
+   ],
+   "every_hours": 6,
+   "hour_offset": 2,
+   "country": "GB",
+   "focus_source": true,
+   "_note": "Paid internships, traineeships and junior roles across UK media (BBC, Sky, publishers, agencies). Each advert says who it is open to: many are for people from groups under-represented in the creative industries.",
+   "parser": "creativeaccess"
   }
  ],
  "apis": [
@@ -4105,6 +4177,41 @@
      "gl": "us"
     }
    ]
+  },
+  {
+   "name": "Workable job search (UK: every employer hiring through Workable)",
+   "type": "workable_search",
+   "provider": "uk",
+   "location": "United Kingdom",
+   "every_hours": 12,
+   "hour_offset": 4,
+   "strict_schedule": true,
+   "focus_source": true,
+   "carry_days": 21,
+   "pages": 2,
+   "queries": [
+    "data journalist",
+    "journalist",
+    "reporter",
+    "editor",
+    "OSINT",
+    "open source intelligence",
+    "intelligence analyst",
+    "investigations",
+    "investigator",
+    "due diligence",
+    "political risk",
+    "research analyst",
+    "researcher",
+    "data analyst",
+    "fact checker",
+    "data visualisation",
+    "internship",
+    "intern",
+    "graduate",
+    "editorial"
+   ],
+   "_note": "Workable's own cross-employer search (jobs.workable.com): thousands of UK employers that hire through Workable (the Telegraph, CIR, Control Risks, Moody's, Future, Infopro and more), each linking to the employer's own posting. Rate limited from shared servers, so twice a day, with pauses, stopping at the first refusal; finds are kept for 21 days."
   }
  ],
  "sites": [

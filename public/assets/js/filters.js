@@ -32,7 +32,7 @@ export const partTimeOk = (it) => it.country === "GB" && isWork(it) && (it.hours
 // an employer that can sponsor a visa: the advert or job board says so, it is on a sponsor register, or it has sponsored before
 const restricted = (it) => ["unavailable", "existing-rights", "conflicting"].includes(it.sponsorship?.status);
 export const sponsoredOk = (it) => isWork(it) && !restricted(it) && (it.badge === "Verified" || it.badge === "Likely" || EVIDENCE.offered.test(it));
-export const intlOk = (it) => !it.grad_only && !it.targeted_lead &&
+export const intlOk = (it) => !it.grad_only && !it.targeted_lead && !it.long_shot &&
   (!isWork(it) || !restricted(it) || (it.country === "GB" && (it.category === "internship" || partTimeOk(it)))) &&
   (it.badge !== "Check Description" || (it.category === "internship" && it.country === "GB") ||
    !!it.intl || !!it.visa_route || partTimeOk(it) || EVIDENCE.offered.test(it));
@@ -190,6 +190,7 @@ export function rank(it, now = Date.now()) {
   if (it.on_register) r += 4;
   if (it.category === "internship") r += 4;
   if (it.targeted_lead) r -= 8;
+  if (it.long_shot) r -= 10;            // US, no visa in the advert: kept, but below everything workable from the UK
   const age = (now - when(it)) / 864e5;
   r += age <= 3 ? 6 : age <= 7 ? 3 : age > 21 ? -6 : 0;
   return Math.round(r);

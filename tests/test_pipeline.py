@@ -852,6 +852,92 @@ def test_fantastic_jobs_reads_employer_career_sites_within_its_quota(pipeline, m
         pipeline.fetch_fantastic(src)
 
 
+def test_us_jobs_without_a_visa_offer_stay_as_long_shots():
+    import scoring
+    p = scoring.Profile({"roles": ["data journalist"], "gate": {"min_score": 1},
+                         "reach": {"job_countries": ["GB"], "advert_only_countries": ["US"], "long_shot_countries": ["US"]}})
+    us = {"title": "Data Journalist", "category": "job", "country": "US", "region": "US", "text": "Data journalist on our desk.", "checks": []}
+    assert p.relevant(us)[0] and us["long_shot"]                     # kept, flagged, ranked low on the site
+    uk = {"title": "Data Journalist", "category": "job", "country": "GB", "text": "Data journalist on our desk."}
+    assert p.relevant(uk)[0] and not uk.get("long_shot")
+    de = {"title": "Data Journalist", "category": "job", "country": "DE", "region": "EU", "text": "Data journalist on our desk."}
+    assert not p.relevant(de)[0]                                      # elsewhere abroad with nothing about a visa: still left out
+
+
+def test_workable_search_news_uk_sitemap_creative_access_and_charityjob(pipeline, monkeypatch):
+    import requests
+    import types
+
+    class Reply:
+        def __init__(self, text="", data=None, status=200):
+            self.text, self.data, self.status_code = text, data, status
+
+        def json(self):
+            return self.data
+
+    # Workable's cross-employer search: employer, place, part-time flag; stops at the first refusal and keeps what it found
+    page1 = {"totalSize": 3, "nextPageToken": "abc", "jobs": [
+        {"id": "1", "title": "Project Manager - OSINT", "state": "published", "url": "https://jobs.workable.com/view/AAA/osint",
+         "locations": ["London, England, United Kingdom"], "company": {"title": "Centre for Information Resilience"}, "employmentType": "Full-time",
+         "workplace": "hybrid", "created": "2026-12-01T10:00:00Z", "description": "<p>Lead OSINT investigations.</p>", "department": "Projects"}]}
+    page2 = {"totalSize": 3, "jobs": [
+        {"id": "2", "title": "Research Intern", "state": "published", "url": "https://jobs.workable.com/view/BBB/intern",
+         "locations": ["Remote, United Kingdom"], "company": {"title": "Acme Research"}, "employmentType": "Part-time", "workplace": "remote",
+         "created": "2026-12-02T10:00:00Z", "description": "<p>Two days a week.</p>"}]}
+    calls = []
+
+    def workable(url, params=None, **kw):
+        calls.append(dict(params))
+        if params["query"] == "journalist":
+            raise requests.HTTPError(response=types.SimpleNamespace(status_code=429, text="slow down"))
+        return Reply(data=page2 if params.get("pageToken") else page1)
+    monkeypatch.setattr(pipeline, "polite_get", workable)
+    src = {"key": "api-workable_search-uk", "name": "Workable search", "type": "workable_search", "queries": ["OSINT", "journalist", "editor"], "pages": 2}
+    _, out = pipeline.fetch_workable_search(src)
+    t = {i["title"]: i for i in out}
+    assert t["Project Manager - OSINT"]["org"] == "Centre for Information Resilience" and t["Project Manager - OSINT"]["location"] == "London, England, United Kingdom"
+    assert t["Research Intern"]["location"] == "Remote, United Kingdom" and t["Research Intern"]["part_time_hint"]
+    assert calls[1]["pageToken"] == "abc" and [c["query"] for c in calls] == ["OSINT", "OSINT", "journalist"]     # stopped at the refusal
+    assert src["_diag"] == "searches (jobs found): OSINT 2, journalist 0; stopped after a refusal (HTTP 429)"
+
+    # News UK: the live-jobs sitemap, read on the careers site, with department, place and closing date from each advert
+    sitemap = """<urlset><url><loc>https://newsukweb.eploy.net/vacancies/4583/data-journalist-the-times.html</loc></url>
+      <url><loc>https://newsukweb.eploy.net/vacancies/4629/finance-manager.html</loc></url></urlset>"""
+    advert = """<html><body><h1>Data Journalist, The Times</h1><p>Location: London Department The Times Salary Range: Not Specified
+      Advertising End Date: 20 Dec 2026</p><p>Find stories in data.</p></body></html>"""
+    fetched = []
+    monkeypatch.setattr(pipeline, "robots_ok", lambda url: True)
+    monkeypatch.setattr(pipeline, "polite_get", lambda url, **kw: fetched.append(url) or Reply(text=sitemap if url.endswith(".xml") else advert))
+    src = {"key": "site-sitemap-news-uk", "name": "News UK", "type": "sitemap", "org": "News UK", "url": "https://www.newscareers.co.uk/live-jobs.xml",
+           "link_regex": "/vacancies/\\d+/", "rewrite_host": "www.newscareers.co.uk",
+           "org_rx": "Department\\s*:?\\s*(The Sunday Times|The Times|The Sun)", "location_rx": "Location\\s*:?\\s*([A-Z][A-Za-z ,]{2,40}?)\\s+(?:Department|Salary)",
+           "deadline_rx": "Advertising End Date\\s*:?\\s*(\\d{1,2} \\w+ \\d{4})"}
+    _, out = pipeline.fetch_sitemap(src)
+    [it] = out                                                                    # the finance manager advert isn't even opened
+    assert fetched[1] == "https://www.newscareers.co.uk/vacancies/4583/data-journalist-the-times.html" and len(fetched) == 2
+    assert (it["title"], it["org"], it["location"], it["deadline"]) == ("Data Journalist, The Times", "The Times", "London", "2026-12-20")
+
+    # Creative Access: listings from the page's own JSON
+    data = {"props": {"pageProps": {"data": {"jobs": {"pages": [
+        {"id": 49120, "title": "Editorial Assistant", "organization": "The Bookseller", "absoluteUrl": "https://opportunities.creativeaccess.org.uk/job/editorial-assistant-49126",
+         "expiration": "2026-12-19T23:59:00", "address": {"locality": "London", "administrativeArea": "England"}, "salaryRange": "£26,000 per year",
+         "published": "2026-12-01T09:00:00", "occupationalField": "Journalism"}]}}}}}
+    page = f'<html><script id="__NEXT_DATA__" type="application/json">{json.dumps(data)}</script></html>'
+    monkeypatch.setattr(pipeline, "polite_get", lambda url, **kw: Reply(text=page))
+    _, out = pipeline.fetch_creativeaccess({"key": "site-creativeaccess", "name": "Creative Access", "url": "https://opportunities.creativeaccess.org.uk/jobs"})
+    [it] = out
+    assert (it["title"], it["org"], it["location"], it["deadline"], it["salary"]) == ("Editorial Assistant", "The Bookseller", "London, England", "2026-12-19", "£26,000 per year")
+
+    # CharityJob: the employer comes from the advert's address
+    board = """<html><body><div class="job"><a href="https://www.charityjob.co.uk/jobs/the-runnymede-trust/research-and-policy-associate/1090720">
+      Research and Policy Associate</a></div></body></html>"""
+    monkeypatch.setattr(pipeline, "polite_get", lambda url, **kw: Reply(text=board))
+    _, out = pipeline.fetch_page({"key": "page-charityjob", "name": "CharityJob", "url": "https://www.charityjob.co.uk/research-jobs",
+                                  "link_regex": "charityjob\\.co\\.uk/jobs/[^/]+/[^/]+/\\d+", "org": "", "org_from_path": 1, "min_title": 8})
+    [it] = out
+    assert it["org"] == "The Runnymede Trust" and it["title"].startswith("Research and Policy Associate")
+
+
 def test_veto_title_rules_out_warehouse_data_reporters():
     import scoring
     p = scoring.Profile({"roles": ["data reporter"], "gate": {"min_score": 1}, "veto_title": ["warehouse administrator", "4on/4off"]})
@@ -970,9 +1056,10 @@ def test_reach_level_and_field_rules():
     # where you can work: the UK, remote work open to UK residents, a role in a language you speak, or abroad with sponsorship
     assert keep("Data Journalist") and not keep("Junior Data Analyst", "NL")
     assert keep("Junior Data Analyst", "NL", checks=["On the Dutch IND recognised sponsor register"])
-    assert not keep("Reporter", "HK") and not keep("Editorial Intern", "US", "internship")
+    assert not keep("Reporter", "HK")
+    assert keep("Editorial Intern", "US", "internship")                 # the US: kept as a long shot, ranked low
     assert keep("Content Writer", "", remote=True, location="Remote (Worldwide)")
-    assert not keep("Content Writer", "US", remote=True, location="Remote, USA")
+    assert keep("Content Writer", "US", remote=True, location="Remote, USA")
     assert keep("Broadcast Journalist, BBC Bangla", "IN", langs=["Bengali"])
     # level: management and academic staff posts go; 'senior' newsroom roles fit seven years in newsrooms, other 'senior'
     # roles are allowed but ranked lower
@@ -1184,13 +1271,17 @@ def test_sponsored_jobs_abroad_come_back():
         return prof.relevant(it, s, th)
     assert keep("Data Journalist", "DE", checks=["Job board flags the role as visa-sponsored"])[0]
     assert keep("Communications Officer", "NL", checks=["Employer has sponsored visas before"])[0]
-    # in the US only an advert that offers a visa counts: H-1B visas are drawn by lottery, so past sponsorship isn't enough
-    assert not keep("Communications Officer", "US", checks=["Employer has sponsored visas before"])[0]
-    assert keep("Communications Officer", "US", checks=["Advert states visa sponsorship"])[0]
+    # in the US only an advert that offers a visa makes a job workable (H-1B visas are drawn by lottery): without one it stays
+    # on the site as a long shot, ranked low
+    us = {"title": "Communications Officer", "category": "job", "country": "US", "text": "", "checks": ["Employer has sponsored visas before"], "badge": "Likely"}
+    assert prof.relevant(us, *[prof.match(us)[i] for i in (0, 2)])[0] and us["long_shot"]
+    offer = {"title": "Communications Officer", "category": "job", "country": "US", "text": "", "checks": ["Advert states visa sponsorship"], "badge": "Likely"}
+    assert prof.relevant(offer, *[prof.match(offer)[i] for i in (0, 2)])[0] and not offer.get("long_shot")
     assert keep("Research Analyst", "IE", intl=True)[0]
     assert keep("Data Journalist", "DE") == (False, "abroad, and nothing says the employer sponsors visas")
     # internships abroad need the advert itself to offer sponsorship: a licence or past staff visas say nothing about interns
-    assert not keep("Communications Intern", "US", "internship", checks=["Employer has sponsored visas before"])[0]
+    assert keep("Communications Intern", "US", "internship", checks=["Employer has sponsored visas before"])[0]   # a long shot
+    assert not keep("Communications Intern", "JP", "internship", checks=["Employer has sponsored visas before"])[0]
     assert keep("Communications Intern", "FR", "internship", checks=["Advert states visa sponsorship"])[0]
 
 
