@@ -3526,7 +3526,9 @@
    "hour_offset": 8,
    "org": "",
    "may_be_empty": true,
-   "_note": "UN agencies and international organisations. Most roles are abroad; the reach check keeps UK-based, remote and sponsored ones."
+   "_note": "UN agencies and international organisations. Most roles are abroad; the reach check keeps UK-based, remote and sponsored ones.",
+   "enabled": false,
+   "off_reason": "its listing cards don't give a readable place or employer, so every UN job looked like a UK-or-unknown one; needs its own parser (most roles are abroad anyway)"
   },
   {
    "name": "CharityComms: sector jobs (charity communications and media)",
@@ -3554,7 +3556,9 @@
    "every_hours": 12,
    "hour_offset": 10,
    "may_be_empty": true,
-   "_note": "Channel 4's own vacancy list (Salesforce)."
+   "_note": "Channel 4's own vacancy list (Salesforce).",
+   "enabled": false,
+   "off_reason": "the vacancy page's robots.txt asks automated readers to stay away; Channel 4 jobs reach the radar through the NCTJ board"
   }
  ],
  "apis": [

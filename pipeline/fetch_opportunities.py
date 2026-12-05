@@ -824,17 +824,21 @@ COUNTRY_NAMES = {"united kingdom": "GB", "united kingdom of great britain and no
 def fetch_reliefweb(src):
     """ReliefWeb's job feeds (UN OCHA), one search at a time. Each item states its country, organisation and closing date;
     the country decides where the job is, so field posts abroad drop out at the reach check and UK ones stay."""
-    out, seen = [], set()
+    out, seen, found, failed = [], set(), [], []
     for term in src.get("searches") or [""]:
         url = src["url"] + (f"?search={quote(term)}" if term else "")
         if not robots_ok(url):
+            failed.append(f"{term}: robots.txt")
             continue
         try:
             xml = polite_get(url).text
         except requests.exceptions.ProxyError:
             raise
-        except Exception:
+        except Exception as e:
+            resp = getattr(e, "response", None)
+            failed.append(f"{term}: " + (f"HTTP {resp.status_code}" if resp is not None else str(e)[:60]))
             continue
+        found.append(f"{term} {xml.count('<item')}")
         for item in re.findall(r"<item>(.*?)</item>", xml, re.S):
             link = (re.search(r"<link>\s*([^<\s]+)", item) or [None, ""])[1]
             title = html.unescape((re.search(r"<title>(.*?)</title>", item, re.S) or [None, ""])[1]).strip()
@@ -855,7 +859,8 @@ def fetch_reliefweb(src):
                 it["deadline"] = dl
             out.append(it)
     if not out:
-        raise RuntimeError("no listings in any ReliefWeb feed: the address or format may have changed")
+        raise RuntimeError("no listings in any ReliefWeb feed (" + "; ".join(failed[:4] or found[:4] or ["no searches"]) + ")")
+    src["_diag"] = "items per search: " + ", ".join(found) + (f"; failed: {', '.join(failed[:4])}" if failed else "")
     return src["url"], out
 
 
