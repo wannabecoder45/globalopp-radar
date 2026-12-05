@@ -16,12 +16,15 @@ TOPICS = {
 DATA = re.compile(
     r"\b(?:data(?:[- ]driven|[- ]led)?|computational|database|statistical|statistics|computer[- ]assisted) "
     r"(?:journalis[tm]s?|report(?:ers?|ing(?!\s+(?:analyst|manager|lead|officer)))|correspondents?|editors?|news|storytelling|stories|producers?)|"
-    r"\b(?:graphics(?:[/ ]multimedia)?|visuals?|interactive(?: graphics)?|data visuali[sz]ation) "
+    r"\b(?:graphics(?:[/ ]multimedia)?|interactives?(?: graphics)?|data visuali[sz]ation) "
     r"(?:reporters?|journalis[tm]s?|editors?|producers?|developers?|designers?|interns?(?:hips?)?)\b|"
+    r"\bvisuals? (?:reporters?|journalis[tm]s?|editors?|producers?|interns?(?:hips?)?)\b|"
     r"\b(?:reporters?|journalists?|editors?|producers?), (?:visuals|graphics)(?: intensive)?\b|"
     r"\b(?:newsroom|news apps?|news applications?|interactive news|editorial tools?) "
     r"(?:developers?|engineers?|development|programmers?|data scientists?|analytics)\b|\bvisual journalism\b|"
     r"\b(?:information|infographics?) designers?\b|\bdata (?:&|and) forensics\b|\bdata (?:desk|unit)\b|"
+    r"\bvisual (?:projects?|stories|storytelling|investigations?) (?:editors?|producers?|journalists?|reporters?)\b|"
+    r"\beditorial data (?:analysts?|scientists?|journalists?|editors?)\b|"
     r"\bdata scientists?\b.{0,24}\b(?:newsroom|editorial)\b", re.I,
 )
 OSINT = re.compile(

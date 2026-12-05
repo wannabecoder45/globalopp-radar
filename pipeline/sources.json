@@ -628,6 +628,113 @@
    "every_hours": 6,
    "detail_limit": 30,
    "_note": "Scottish publisher (The Courier, The Press and Journal, The Sunday Post): newsroom and data roles (found on its careers page)."
+  },
+  {
+   "org": "S-RM",
+   "ats": "greenhouse",
+   "slug": "srm",
+   "country": "GB",
+   "focus_source": true,
+   "_note": "Corporate intelligence, investigations and digital forensics consultancy in London."
+  },
+  {
+   "org": "Elliptic",
+   "ats": "ashby",
+   "slug": "elliptic",
+   "focus_only": true,
+   "_note": "Blockchain analytics: crypto threat and investigations analysts in London."
+  },
+  {
+   "org": "TRM Labs",
+   "ats": "ashby",
+   "slug": "trm-labs",
+   "focus_only": true,
+   "_note": "Blockchain intelligence: investigators and analysts, with a London office."
+  },
+  {
+   "org": "Kharon",
+   "ats": "pinpoint",
+   "slug": "kharon",
+   "focus_only": true,
+   "_note": "Sanctions and supply-chain risk research."
+  },
+  {
+   "org": "ComplyAdvantage",
+   "ats": "greenhouse",
+   "slug": "complyadvantage",
+   "focus_only": true,
+   "_note": "Financial crime data: research and intelligence analysts in London."
+  },
+  {
+   "org": "Kpler",
+   "ats": "lever",
+   "slug": "kpler",
+   "focus_only": true,
+   "_note": "Maritime and commodity intelligence: analysts in London."
+  },
+  {
+   "org": "Windward",
+   "ats": "ashby",
+   "slug": "windward",
+   "focus_only": true,
+   "_note": "Maritime intelligence analysts."
+  },
+  {
+   "org": "C4ADS",
+   "ats": "greenhouse",
+   "slug": "c4ads",
+   "_note": "Open-source investigations of illicit networks (Washington DC: a US long shot)."
+  },
+  {
+   "org": "ION Analytics (Mergermarket, Debtwire, Dealreporter)",
+   "ats": "lever",
+   "slug": "ion",
+   "field": "Data & Journalism",
+   "focus_source": true,
+   "_note": "Financial newswires in London: reporters, data journalists and research analysts."
+  },
+  {
+   "org": "Mintel",
+   "ats": "greenhouse",
+   "slug": "mintel",
+   "focus_only": true,
+   "_note": "Market research analysts in London."
+  },
+  {
+   "org": "Oxford Economics",
+   "ats": "pinpoint",
+   "slug": "oxfordeconomics",
+   "focus_only": true,
+   "field": "Finance & Econ",
+   "_note": "Economists, data analysts and UK placement and graduate programmes."
+  },
+  {
+   "org": "NatCen Social Research",
+   "ats": "pinpoint",
+   "slug": "natcen",
+   "country": "GB",
+   "_note": "Social research: researchers and part-time field interviewers across the UK."
+  },
+  {
+   "org": "Ember",
+   "ats": "teamtailor",
+   "slug": "ember",
+   "field": "Policy & Think Tanks",
+   "_note": "Energy think tank in London: data analysts and researchers."
+  },
+  {
+   "org": "Article 19",
+   "ats": "personio",
+   "slug": "article19",
+   "field": "Policy & Think Tanks",
+   "_note": "Free expression NGO in London."
+  },
+  {
+   "org": "Quantexa",
+   "ats": "ashby",
+   "slug": "quantexa",
+   "focus_only": true,
+   "_note": "Decision intelligence software in London: analyst roles only."
   }
  ],
  "feeds": [
@@ -1379,6 +1486,42 @@
    "detail_limit": 12,
    "title_location": false,
    "org_from_text": false
+  },
+  {
+   "name": "Times Higher Education unijobs: research assistant",
+   "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=research+assistant",
+   "title_org_prefix": true,
+   "location_last_line": true,
+   "category": "job",
+   "field": "Academia & PhDs",
+   "domain": "timeshighereducation.com"
+  },
+  {
+   "name": "Times Higher Education unijobs: data analyst",
+   "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=data+analyst",
+   "title_org_prefix": true,
+   "location_last_line": true,
+   "category": "job",
+   "field": "Academia & PhDs",
+   "domain": "timeshighereducation.com"
+  },
+  {
+   "name": "Times Higher Education unijobs: journalism",
+   "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=journalism",
+   "title_org_prefix": true,
+   "location_last_line": true,
+   "category": "job",
+   "field": "Academia & PhDs",
+   "domain": "timeshighereducation.com"
+  },
+  {
+   "name": "Times Higher Education unijobs: research associate",
+   "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=research+associate",
+   "title_org_prefix": true,
+   "location_last_line": true,
+   "category": "job",
+   "field": "Academia & PhDs",
+   "domain": "timeshighereducation.com"
   }
  ],
  "pages": [
@@ -3991,27 +4134,36 @@
    "carry_days": 30,
    "first_time_frame": "7d",
    "time_frame": "24h",
-   "max_jobs": 200,
+   "max_jobs": 260,
    "location": "\"United Kingdom\"",
    "searches": [
     {
      "label": "data journalism",
      "limit": 15,
      "first_limit": 40,
-     "title": "\"data journalist\" OR \"data journalism\" OR \"data reporter\" OR \"data editor\" OR \"data producer\" OR \"data desk\" OR \"data & forensics\" OR \"data and forensics\" OR \"visual journalist\" OR \"graphics journalist\" OR \"graphics reporter\" OR \"graphics editor\" OR \"data visualisation\" OR \"data visualization\" OR \"interactive journalist\" OR \"statistics correspondent\" OR \"visual investigations\" OR \"news analytics\" OR \"newsroom developer\""
+     "title": "\"data journalist\" OR \"data journalism\" OR \"data reporter\" OR \"data editor\" OR \"data producer\" OR \"data desk\" OR \"data & forensics\" OR \"data and forensics\" OR \"visual journalist\" OR \"visual data\" OR \"graphics journalist\" OR \"graphics reporter\" OR \"graphics editor\" OR \"news graphics\" OR \"data visualisation\" OR \"data visualization\" OR \"interactive journalist\" OR \"interactives journalist\" OR \"interactives editor\" OR \"infographic designer\" OR \"visual projects editor\" OR \"statistics correspondent\" OR \"visual investigations\" OR \"news analytics\" OR \"newsroom developer\" OR \"computational journalism\"",
+     "backfill": "6m",
+     "backfill_every_days": 7,
+     "backfill_limit": 60
     },
     {
      "label": "OSINT and investigations",
      "limit": 15,
      "first_limit": 40,
-     "title": "OSINT OR \"open source intelligence\" OR \"open-source intelligence\" OR \"open source investigator\" OR \"intelligence analyst\" OR \"intelligence researcher\" OR \"investigations analyst\" OR \"investigative researcher\" OR \"due diligence analyst\" OR \"fact checker\" OR verification"
+     "title": "OSINT OR \"open source intelligence\" OR \"open-source intelligence\" OR \"open source investigator\" OR \"open source researcher\" OR \"open source analyst\" OR \"intelligence analyst\" OR \"intelligence researcher\" OR \"investigations analyst\" OR \"investigative researcher\" OR \"due diligence analyst\" OR \"fact checker\" OR \"verification journalist\" OR \"verification reporter\" OR \"verification producer\" OR \"geolocation\" OR \"disinformation\"",
+     "backfill": "6m",
+     "backfill_every_days": 7,
+     "backfill_limit": 50
     },
     {
      "label": "internships",
      "limit": 15,
      "first_limit": 40,
      "ai_employment_type": "INTERN",
-     "title": "journalism OR journalist OR editorial OR newsroom OR data OR research OR investigations OR intelligence OR media OR reporter OR analyst"
+     "title": "journalism OR journalist OR editorial OR newsroom OR data OR research OR investigations OR intelligence OR media OR reporter OR analyst",
+     "backfill": "6m",
+     "backfill_every_days": 7,
+     "backfill_limit": 50
     },
     {
      "label": "part-time",
@@ -4028,7 +4180,8 @@
      "title": "\"data analyst\" OR \"insight analyst\" OR \"insights analyst\" OR \"research analyst\" OR \"business intelligence analyst\""
     }
    ],
-   "_note": "Fantastic.jobs reads jobs straight from employers' own career sites (Greenhouse, Workday, Lever, Ashby, iCIMS, SmartRecruiters and about 50 more applicant tracking systems), so every link is the employer's own advert. Plans count requests and jobs returned; the free trial allows 50 requests and 500 jobs a week for 7 days. So: five capped UK searches once a day at 06:00 UTC, the first run looking back 7 days and later runs asking only for jobs new in the past 24 hours (about 35 requests and at most 570 jobs in the first week, usually far fewer), with earlier finds kept for 30 days. On a paid plan, raise limit and max_jobs."
+   "_note": "Fantastic.jobs reads jobs straight from employers' own career sites (Greenhouse, Workday, Lever, Ashby, iCIMS, SmartRecruiters and about 50 more applicant tracking systems), so every link is the employer's own advert. Plans count requests and jobs returned; the free trial allows 50 requests and 500 jobs a week for 7 days. So: five capped UK searches once a day at 06:00 UTC, the first run looking back 7 days and later runs asking only for jobs new in the past 24 hours (about 35 requests and at most 570 jobs in the first week, usually far fewer), with earlier finds kept for 30 days. The data journalism, OSINT and internship searches also ask once a week for every job still open that was posted in the past six months (time_frame 6m), because these roles are rare and stay open for weeks; a job confirmed open in the past 8 days (recheck_days) stays listed however long ago it was posted. On a paid plan, raise limit and max_jobs.",
+   "recheck_days": 8
   },
   {
    "name": "Himalayas (remote jobs open to the UK)",
@@ -4295,6 +4448,141 @@
     "editorial"
    ],
    "_note": "Workable's own cross-employer search (jobs.workable.com): thousands of UK employers that hire through Workable (the Telegraph, CIR, Control Risks, Moody's, Future, Infopro and more), each linking to the employer's own posting. Rate limited from shared servers, so twice a day, with pauses, stopping at the first refusal; finds are kept for 21 days."
+  },
+  {
+   "name": "Media Contacts (media recruitment agency: journalism, data and research roles)",
+   "type": "wp_job_manager",
+   "provider": "media-contacts",
+   "base": "https://www.media-contacts.co.uk",
+   "org": "Media Contacts (recruitment agency)",
+   "agency": "Media Contacts",
+   "country": "GB",
+   "active_index": true,
+   "every_hours": 6,
+   "domain": "media-contacts.co.uk",
+   "field": "Data & Journalism",
+   "_note": "Media Contacts recruits for financial news, data and intelligence publishers (data journalists, reporters, editors) and PR agencies. Its WordPress job API lists every open vacancy; the client is unnamed, so the agency's own advert is the official page."
+  },
+  {
+   "name": "NHS Jobs (data, information and research roles)",
+   "type": "nhs_jobs",
+   "provider": "uk",
+   "every_hours": 12,
+   "carry_days": 30,
+   "searches": [
+    "data analyst",
+    "information analyst",
+    "data scientist",
+    "research assistant",
+    "insight analyst",
+    "intelligence analyst",
+    "communications officer"
+   ],
+   "max_pages": 2,
+   "detail_limit": 30,
+   "domain": "jobs.nhs.uk",
+   "sponsor_history": true,
+   "_note": "NHS Jobs' public XML search API (every NHS employer in England and Wales). The full advert is read for titles that fit, because NHS adverts say whether the employer can sponsor a Skilled Worker visa."
+  },
+  {
+   "name": "Amazon jobs (UK intelligence, investigations, research and data roles)",
+   "type": "amazon_jobs",
+   "provider": "uk",
+   "org": "Amazon",
+   "register_name": [
+    "Amazon UK Services",
+    "Amazon Development Centre",
+    "Amazon Web Services EMEA"
+   ],
+   "every_hours": 12,
+   "carry_days": 21,
+   "searches": [
+    "intelligence analyst",
+    "investigator",
+    "investigations specialist",
+    "trust and safety",
+    "risk analyst",
+    "data analyst",
+    "research analyst",
+    "editor",
+    "intern"
+   ],
+   "limit": 50,
+   "domain": "amazon.jobs",
+   "sponsor_history": true
+  },
+  {
+   "name": "Google careers (UK threat intelligence, trust and safety, research and data roles)",
+   "type": "google_careers",
+   "provider": "uk",
+   "org": "Google",
+   "register_name": [
+    "Google UK Limited"
+   ],
+   "every_hours": 24,
+   "carry_days": 21,
+   "location": "United Kingdom",
+   "searches": [
+    "intelligence",
+    "investigations",
+    "trust and safety",
+    "data analyst",
+    "researcher",
+    "policy",
+    "journalism",
+    "intern"
+   ],
+   "domain": "google.com",
+   "sponsor_history": true,
+   "_note": "Google's careers search page, first page of results per query only (its robots.txt asks crawlers not to page further)."
+  },
+  {
+   "name": "TikTok careers (London: trust and safety, risk, research, data and internships)",
+   "type": "tiktok_careers",
+   "provider": "london",
+   "org": "TikTok",
+   "register_name": [
+    "TikTok Information Technologies UK",
+    "TikTok Technology UK",
+    "Bytedance (UK)"
+   ],
+   "every_hours": 12,
+   "carry_days": 21,
+   "location_codes": [
+    "CT_93"
+   ],
+   "searches": [
+    "intelligence",
+    "investigation",
+    "trust and safety",
+    "risk analyst",
+    "data analyst",
+    "research",
+    "policy",
+    "editorial",
+    "intern"
+   ],
+   "limit": 50,
+   "domain": "lifeattiktok.com",
+   "sponsor_history": true
+  },
+  {
+   "name": "UN careers (Secretariat: public information, data and internships)",
+   "type": "un_careers",
+   "provider": "un",
+   "every_hours": 24,
+   "carry_days": 30,
+   "searches": [
+    "public information",
+    "information management",
+    "data",
+    "communication",
+    "research",
+    "intern"
+   ],
+   "limit": 40,
+   "domain": "careers.un.org",
+   "_note": "The UN Secretariat's careers API. Duty stations are mostly New York, Geneva, Vienna and Nairobi, so these are international long shots; the UN, not a visa sponsor, arranges the right to work."
   }
  ],
  "sites": [
@@ -4490,6 +4778,26 @@
    "max_jobs": 300,
    "detail_limit": 60,
    "_note": "The Guardian's own careers site runs on Oracle Recruiting Cloud; its job-search page (workwithus.theguardian.com) loads the same jobs with JavaScript, so the radar reads Oracle's public job API directly."
+  },
+  {
+   "name": "FactSet careers (Workday)",
+   "type": "workday",
+   "org": "FactSet",
+   "host": "factset.wd108.myworkdayjobs.com",
+   "tenant": "factset",
+   "site": "FactSetCareers",
+   "every_hours": 12,
+   "domain": "factset.com",
+   "focus_only": true,
+   "searches": [
+    "research analyst",
+    "data analyst",
+    "content analyst",
+    "data journalist"
+   ],
+   "max_jobs": 60,
+   "detail_limit": 15,
+   "_note": "Financial data company with a London office: research, content and data analyst roles."
   }
  ]
 }

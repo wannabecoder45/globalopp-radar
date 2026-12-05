@@ -1504,3 +1504,142 @@ def test_more_countries_gulf_rule_and_himalayas(pipeline, monkeypatch):
     jobs = pipeline.fetch_remote(src)[1]
     assert [j["title"] for j in jobs] == ["Junior Editor"]
     assert jobs[0]["url"].startswith("https://himalayas.app/") and jobs[0]["posted_at"].startswith("2025-12-03") and "30,000" in jobs[0]["salary"]
+
+
+# ---------------------------------------------------------------- December 2026: more official APIs
+class _Reply:
+    def __init__(self, data=None, text="", headers=None):
+        self.data, self.text, self.headers = data, text, headers or {}
+
+    def json(self):
+        return self.data
+
+
+def test_media_contacts_job_api_lists_open_vacancies_with_the_agency_as_advertiser(pipeline, monkeypatch):
+    rows = [{"date_gmt": "2025-11-07T13:37:26", "link": "https://www.media-contacts.co.uk/job/lead-data-journalist-ma/",
+             "title": {"rendered": "Lead Data Journalist, M&#038;A"}, "content": {"rendered": "<p>Ref: 35468</p><p>Build data visualisations.</p>"},
+             "meta": {"_job_location": "London", "_company_name": "Media Contacts Ltd", "_filled": 0, "_remote_position": 0,
+                      "_job_salary_display": "£50,000 - £80,000"}},
+            {"date_gmt": "2026-10-23T09:08:01", "link": "https://www.media-contacts.co.uk/job/filled/", "title": {"rendered": "Filled role"},
+             "content": {"rendered": ""}, "meta": {"_filled": 1}}]
+    monkeypatch.setattr(pipeline, "robots_ok", lambda url: True)
+    monkeypatch.setattr(pipeline, "polite_get", lambda url, params=None, **kw: _Reply(rows, headers={"X-WP-TotalPages": "1"}))
+    src = {"key": "api-wp_job_manager-media-contacts", "name": "Media Contacts", "base": "https://www.media-contacts.co.uk",
+           "org": "Media Contacts (recruitment agency)", "agency": "Media Contacts", "country": "GB"}
+    api, out = pipeline.fetch_wp_job_manager(src)
+    assert api == "https://www.media-contacts.co.uk/wp-json/wp/v2/job-listings"
+    [it] = out                                    # the filled vacancy is left out
+    assert it["title"] == "Lead Data Journalist, M&A" and it["org"] == "Media Contacts (recruitment agency)"
+    assert it["url"].startswith("https://www.media-contacts.co.uk/job/lead-data-journalist-ma")
+    assert it["location"] == "London" and it["salary"] == "£50,000 - £80,000" and it["posted_at"].startswith("2025-11-07")
+    assert "data visualisations" in it["text"] and it["default_country"] == "GB"
+
+
+def test_nhs_jobs_api_names_employer_place_salary_and_closing_date(pipeline, monkeypatch):
+    xml = ("<?xml version='1.0' encoding='UTF-8'?><nhsJobs><vacancyDetails><id>5768254</id><reference>C9196-26-00050</reference>"
+           "<title>Population Health Data Analyst</title><description>Band 7, part-time ...</description>"
+           "<employer>Guy's and St Thomas' NHS Foundation Trust</employer><type>Fixed-Term</type><salary>£58133.00 to £65261.00</salary>"
+           "<closeDate>2026-12-10</closeDate><postDate>2026-12-03T11:54:49.978783906</postDate>"
+           "<url>https://beta.jobs.nhs.uk/candidate/jobadvert/C9196-26-00050</url><locations><location>London, SE1 7NJ</location></locations>"
+           "</vacancyDetails><totalPages>1</totalPages></nhsJobs>")
+    seen = []
+
+    def fake(url, params=None, **kw):
+        seen.append(url)
+        if "search_xml" in url:
+            return _Reply(text=xml)
+        return _Reply(text="<html><body><h1>Population Health Data Analyst</h1><p>Applications from job seekers who require "
+                           "Skilled Worker sponsorship are welcome.</p></body></html>")
+    monkeypatch.setattr(pipeline, "polite_get", fake)
+    src = {"key": "api-nhs_jobs-uk", "name": "NHS Jobs", "searches": ["data analyst", "information analyst"], "max_pages": 2}
+    _, out = pipeline.fetch_nhs_jobs(src)
+    [it] = out                                    # the same vacancy from two searches is listed once
+    assert it["url"] == "https://www.jobs.nhs.uk/candidate/jobadvert/C9196-26-00050"
+    assert it["org"] == "Guy's and St Thomas' NHS Foundation Trust" and it["location"] == "London, SE1 7NJ"
+    assert it["salary"] == "£58133 to £65261" and it["deadline"] == "2026-12-10" and it["part_time_hint"]
+    assert "Skilled Worker sponsorship" in it["text"]          # the full advert was read
+    assert seen.count("https://www.jobs.nhs.uk/candidate/jobadvert/C9196-26-00050") == 1
+
+
+def test_amazon_google_tiktok_and_un_careers_apis(pipeline, monkeypatch):
+    amazon = {"jobs": [{"id_icims": "10618743", "title": "Intelligence Analyst, Europe, Global Security Intel",
+                        "job_path": "/en/jobs/10618743/intelligence-analyst", "normalized_location": "London, England, GBR", "country_code": "GBR",
+                        "posted_date": "December  2, 2026", "company_name": "Amazon UK Services Ltd.", "job_schedule_type": "full-time",
+                        "description": "Open-source research on threats.", "basic_qualifications": "- Degree", "preferred_qualifications": ""}]}
+    job = ["98316252388172486", "Tactical Intelligence Manager, Data Centers", "https://www.google.com/about/careers/applications/signin?jobId=x",
+           [None, "<ul><li>Run threat analysis.</li></ul>"], [None, "<p>Bachelor's degree.</p>"], "projects/x", None, "Google", "en-US",
+           [["London, UK", ["123 Buckingham Palace Rd"], "London", "SW1W 9SH", "England", "GB"], ["Dublin, Ireland", [], "Dublin", None, "D", "IE"]],
+           [None, "<p>Security is at the core.</p>"], [2], [1796342909, 632000000]]
+    page = ("<script>AF_initDataCallback({key: 'ds:1', hash: '2', data:" + json.dumps([[job], None, 62, 20]) + ", sideChannel: {}});</script>")
+    tiktok = {"data": {"count": 1, "job_post_list": [{"id": "7668572675920808197", "title": "Threat Intelligence Analyst, Trust and Safety",
+              "description": "Investigate coordinated networks.", "requirement": "Fluent English.",
+              "city_info": {"en_name": "London", "parent": {"en_name": "England", "parent": {"en_name": "United Kingdom"}}},
+              "recruit_type": {"en_name": "Intern"}, "job_category": {"en_name": "Trust & Safety"}}]}}
+    un = {"data": {"count": 1, "list": [{"jobId": 289640, "postingTitle": "Public Information Intern", "dutyStation": [{"description": "GENEVA"}],
+          "dept": {"name": "United Nations Information Service"}, "startDate": "2026-12-04T05:00:00.000Z", "endDate": "2027-01-04T04:59:59.000Z",
+          "jobDescription": "<p>Support press releases.</p>"}]}}
+
+    def get(url, params=None, **kw):
+        return _Reply(amazon) if "amazon.jobs" in url else _Reply(text=page)
+
+    def post(url, json=None, headers=None, **kw):
+        return _Reply(tiktok) if "lifeattiktok" in url else _Reply(un)
+    monkeypatch.setattr(pipeline, "polite_get", get)
+    monkeypatch.setattr(pipeline, "polite_post", post)
+    monkeypatch.setattr(pipeline, "robots_ok", lambda url: True)
+
+    _, [a] = pipeline.fetch_amazon_jobs({"key": "api-amazon_jobs-uk", "name": "Amazon", "org": "Amazon", "searches": ["intelligence analyst", "investigator"]})
+    assert a["url"] == "https://www.amazon.jobs/en/jobs/10618743/intelligence-analyst" and a["org"] == "Amazon"
+    assert a["posted_at"].startswith("2026-12-02") and a["default_country"] == "GB" and "Basic qualifications: - Degree" in a["text"]
+
+    _, [g] = pipeline.fetch_google_careers({"key": "api-google_careers-uk", "name": "Google", "searches": ["intelligence"]})
+    assert g["url"] == ("https://www.google.com/about/careers/applications/jobs/results/98316252388172486-"
+                        "tactical-intelligence-manager-data-centers")
+    assert g["location"] == "London, UK" and g["default_country"] == "GB" and g["posted_at"].startswith("2026-12-04")
+    assert "Run threat analysis." in g["text"] and "Security is at the core." in g["text"]
+
+    _, [t] = pipeline.fetch_tiktok_careers({"key": "api-tiktok_careers-london", "name": "TikTok", "searches": ["intelligence"]})
+    assert t["url"] == "https://lifeattiktok.com/search/7668572675920808197" and t["location"] == "London, United Kingdom"
+    assert t["default_country"] == "GB" and t["category_hint"] == "internship" and "Fluent English." in t["text"]
+
+    _, [u] = pipeline.fetch_un_careers({"key": "api-un_careers-un", "name": "UN careers", "searches": ["public information"]})
+    assert u["url"] == "https://careers.un.org/jobSearchDescription/289640?language=en" and u["location"] == "Geneva, Switzerland"
+    assert u["org"] == "United Nations (United Nations Information Service)" and u["deadline"] == "2027-01-04" and u["default_country"] == "CH"
+
+
+def test_times_higher_education_feed_splits_employer_from_title_and_reads_the_place(pipeline, monkeypatch):
+    rss = ("<rss><channel><item><title>LIVERPOOL JOHN MOORES UNIVERSITY: Research Assistant Education and Psychology</title>"
+           "<description>\r\nCompetitive salary:\r\n\r\nLIVERPOOL JOHN MOORES UNIVERSITY:\r\nWe seek a research assistant ...\r\nLiverpool, United Kingdom\r\n"
+           "</description><link>https://www.timeshighereducation.com/unijobs/listing/417999/research-assistant/</link>"
+           "<pubDate>Mon, 23 Nov 2026 07:16:00 +0000</pubDate></item></channel></rss>")
+    monkeypatch.setattr(pipeline, "polite_get", lambda url, **kw: _Reply(text=rss))
+    _, [it] = pipeline.fetch_feed({"key": "feed-the", "name": "THE", "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=x",
+                                   "title_org_prefix": True, "location_last_line": True})
+    assert it["title"] == "Research Assistant Education and Psychology" and it["org"] == "Liverpool John Moores University"
+    assert it["location"] == "Liverpool, United Kingdom"
+
+
+def test_fantastic_backfill_asks_weekly_for_every_open_job_in_rare_searches(pipeline, monkeypatch):
+    monkeypatch.setenv("FANTASTIC_JOBS_API_KEY", "zpka_test_secret")
+    calls = []
+
+    def fake(url, params=None, headers=None, **kw):
+        calls.append(dict(params))
+        return _Reply([{"title": "Data Journalist", "url": "https://jobs.lever.co/ion/abc", "organization": "ION Analytics",
+                        "date_posted": "2026-08-01T09:00:00", "locations_derived": ["London, England, United Kingdom"],
+                        "countries_derived": ["United Kingdom"]}] if "journalist" in params["title"] else [])
+    monkeypatch.setattr(pipeline, "polite_get", fake)
+    pipeline.DETAILS.mkdir(parents=True, exist_ok=True)
+    (pipeline.DETAILS / "api-fantastic-x.json").write_text("{}")          # not the first run
+    pipeline.FANTASTIC_STATE.unlink(missing_ok=True)
+    src = {"key": "api-fantastic-x", "name": "Fantastic.jobs", "type": "fantastic",
+           "searches": [{"label": "data journalism", "title": '"data journalist"', "limit": 15, "backfill": "6m", "backfill_limit": 60},
+                        {"label": "data analyst", "title": '"data analyst"', "limit": 10}]}
+    _, [it] = pipeline.fetch_fantastic(src)
+    assert calls[0]["time_frame"] == "6m" and calls[0]["limit"] == 60          # every open job posted in the past six months
+    assert calls[1]["time_frame"] == "24h" and calls[1]["limit"] == 10
+    assert it["checked_open_at"] == pipeline.NOW_ISO and "(every open job posted in the past 6m)" in src["_diag"]
+    assert json.loads(pipeline.FANTASTIC_STATE.read_text())["backfilled"]["data journalism"] == pipeline.NOW_ISO
+    calls.clear()
+    pipeline.fetch_fantastic(src)                                               # within the week: the daily window only
+    assert [c["time_frame"] for c in calls] == ["24h", "24h"]

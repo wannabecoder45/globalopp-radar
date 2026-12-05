@@ -668,6 +668,9 @@ def fetch_jsearch(src):
     return f"https://{host}/search", out
 
 
+FANTASTIC_STATE = DATA / "fantastic_state.json"     # when each Fantastic.jobs search last asked for every open job
+
+
 def fetch_fantastic(src):
     """Fantastic.jobs: jobs read straight from employers' own career sites (Greenhouse, Workday, Lever, Ashby, iCIMS,
     SmartRecruiters and about 50 more applicant tracking systems, polled hourly). Each job's url is the advert on the
@@ -681,11 +684,23 @@ def fetch_fantastic(src):
     window = src.get("first_time_frame", "7d") if first else src.get("time_frame", "24h")
     per = {"YEAR": "a year", "MONTH": "a month", "WEEK": "a week", "DAY": "a day", "HOUR": "an hour"}
     out, found, errors, first_error, budget = [], [], 0, "", int(src.get("max_jobs", 200))
+    try:
+        state = json.loads(FANTASTIC_STATE.read_text())
+    except (OSError, ValueError):
+        state = {}
+    backfilled = dict(state.get("backfilled") or {})
     for q in src["searches"]:
-        limit = min(int(q.get("first_limit" if first else "limit", q.get("limit", 25))), budget)
+        label = q.get("label") or q.get("title", "")[:40]
+        # rare roles stay open for weeks, longer than the daily window: a search with "backfill" asks, once a week,
+        # for every job still open that was posted in the past six months
+        every = float(q.get("backfill_every_days", 7))
+        stale = (NOW - dt.timedelta(days=every)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        refill = bool(q.get("backfill")) and backfilled.get(label, "") < stale
+        frame = q["backfill"] if refill else window
+        limit = min(int(q.get("backfill_limit" if refill else "first_limit" if first else "limit", q.get("limit", 25))), budget)
         if limit <= 0:
             break
-        params = {"time_frame": window, "limit": limit, "location": q.get("location", src.get("location", '"United Kingdom"')),
+        params = {"time_frame": frame, "limit": limit, "location": q.get("location", src.get("location", '"United Kingdom"')),
                   "description_format": "text"}
         for name in ("title", "description", "ai_employment_type", "ai_work_arrangement", "ai_experience_level", "exclude_source"):
             if q.get(name):
@@ -702,7 +717,9 @@ def fetch_fantastic(src):
             continue
         rows = rows if isinstance(rows, list) else (rows.get("jobs") or rows.get("data") or []) if isinstance(rows, dict) else []
         budget -= len(rows)
-        found.append(f"{q.get('label') or q.get('title', '')[:40]} {len(rows)}")
+        if refill:
+            backfilled[label] = NOW_ISO
+        found.append(f"{label} {len(rows)}" + (f" (every open job posted in the past {frame})" if refill else ""))
         for j in rows:
             url = (j.get("url") or "").strip() if isinstance(j, dict) else ""
             if not url.startswith("http") or WALLED.search(url):
@@ -722,7 +739,13 @@ def fetch_fantastic(src):
                 it["deadline"] = str(j["date_valid_through"])[:10]
             if "PART_TIME" in (j.get("ai_employment_type") or []):
                 it["part_time_hint"] = True
+            it["checked_open_at"] = NOW_ISO          # the API lists only jobs still open on the employer's site
             out.append(it)
+    state["backfilled"] = backfilled
+    try:
+        FANTASTIC_STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
+    except OSError:
+        pass
     if errors and not found:
         raise RuntimeError(f"every Fantastic.jobs request failed ({first_error})")
     src["_diag"] = (f"{'first run, past ' + window if first else 'new in the past ' + window}: " + ", ".join(found)
@@ -879,6 +902,217 @@ def fetch_reliefweb(src):
         raise RuntimeError("no listings in any ReliefWeb feed (" + "; ".join(failed[:4] or found[:4] or ["no searches"]) + ")")
     src["_diag"] = "items per search: " + ", ".join(found) + (f"; failed: {', '.join(failed[:4])}" if failed else "")
     return src["url"], out
+
+
+# ======================================================================== more official APIs (December 2026)
+def fetch_wp_job_manager(src):
+    """A WordPress site running WP Job Manager (Media Contacts, a media recruitment agency): its REST API lists every
+    open vacancy with place, salary and the full advert. Listings stay up while a role is open, so the source is an
+    index: a vacancy missing from a good read has been filled. The client is unnamed in agency adverts, so the agency is
+    shown as the advertiser and its advert is the official page."""
+    base = src["base"].rstrip("/")
+    api = f"{base}/wp-json/wp/v2/job-listings"
+    if not robots_ok(api):
+        raise RuntimeError("robots.txt disallows the job listings")
+    out, page, pages = [], 1, 1
+    while page <= min(pages, int(src.get("max_pages", 5))):
+        r = polite_get(api, params={"per_page": 100, "page": page})
+        pages = int(r.headers.get("X-WP-TotalPages") or 1)
+        for j in r.json():
+            meta = j.get("meta") or {}
+            if str(meta.get("_filled") or "0").lower() not in ("0", "", "false"):
+                continue
+            where = (meta.get("_job_location") or "").strip()
+            if str(meta.get("_remote_position") or "0") in ("1", "True", "true"):
+                where = f"{where} (Remote)".strip()
+            company = (meta.get("_company_name") or "").strip()
+            org = src.get("org", "") if not company or company.lower().startswith(src.get("agency", "\0").lower()) else company
+            posted = (j.get("date_gmt") or "") + "Z" if j.get("date_gmt") else ""
+            out.append(new_item(src, html.unescape((j.get("title") or {}).get("rendered") or ""), j.get("link") or "", org=org,
+                                location=where, text=text_of((j.get("content") or {}).get("rendered") or ""), posted=posted,
+                                salary=html.unescape(meta.get("_job_salary_display") or ""), default_country=src.get("country", "")))
+        page += 1
+    src["_diag"] = f"{len(out)} open vacancies listed"
+    return api, out
+
+
+def fetch_nhs_jobs(src):
+    """NHS Jobs' public search API (XML), where NHS employers in England and Wales advertise: one search per keyword,
+    the first pages of each. The API gives employer, place, salary and closing date; the full advert (which says whether
+    the employer can sponsor a visa) is read for titles that could fit."""
+    out, seen = [], set()
+    for q in src["searches"]:
+        for page in range(1, int(src.get("max_pages", 2)) + 1):
+            raw = polite_get("https://www.jobs.nhs.uk/api/v1/search_xml", params={"keyword": q, "page": page}).text
+            root = ET.fromstring(raw.encode("utf-8", "ignore"))
+            rows = root.findall(".//vacancyDetails")
+            for v in rows:
+                g = lambda tag: (v.findtext(tag) or "").strip()
+                vid = g("reference") or g("id")
+                if not vid or vid in seen:
+                    continue
+                seen.add(vid)
+                url = re.sub(r"^https?://beta\.jobs\.nhs\.uk", "https://www.jobs.nhs.uk", g("url"))
+                where = "; ".join(t for t in ((x.text or "").strip() for x in v.findall(".//location")) if t)
+                it = new_item(src, g("title"), url, org=g("employer"), location=where, text=g("description"),
+                              posted=g("postDate"), salary=re.sub(r"(\d)\.00\b", r"\1", g("salary")), default_country="GB")
+                if g("closeDate"):
+                    it["deadline"] = g("closeDate")[:10]
+                if re.search(r"part[- ]time", f"{g('type')} {g('description')}", re.I):
+                    it["part_time_hint"] = True
+                out.append(it)
+            pages = int((root.findtext(".//totalPages") or "0").strip() or 0)
+            if not rows or (pages and page >= pages):
+                break
+    budget = int(src.get("detail_limit", 25))
+    for it in out:
+        if budget <= 0:
+            break
+        if not worth_reading(it["title"]):
+            continue
+        budget -= 1
+        try:
+            it["text"] = text_of(polite_get(it["url"]).text)[: SET.get("max_detail_chars", 5000)]
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            continue
+    return "https://www.jobs.nhs.uk/api/v1/search_xml", out
+
+
+def fetch_amazon_jobs(src):
+    """Amazon's own job search (amazon.jobs/en/search.json): UK roles in security intelligence, investigations, trust and
+    safety, research and data analysis, each with the full advert and qualifications."""
+    out, seen = [], set()
+    for q in src["searches"]:
+        r = polite_get("https://www.amazon.jobs/en/search.json", params={"base_query": q, "loc_query": src.get("loc_query", "United Kingdom"),
+                       "country": src.get("country_code", "GBR"), "result_limit": int(src.get("limit", 50)), "offset": 0, "sort": "recent"})
+        for j in r.json().get("jobs", []):
+            jid = str(j.get("id_icims") or j.get("id") or "")
+            if not jid or jid in seen or not j.get("job_path"):
+                continue
+            seen.add(jid)
+            posted = ""
+            m = re.match(r"([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})", j.get("posted_date") or "")
+            if m:
+                try:
+                    posted = dt.datetime.strptime(" ".join(m.groups()), "%B %d %Y").strftime("%Y-%m-%d")
+                except ValueError:
+                    pass
+            parts = [(label, text_of(j.get(key) or "")) for label, key in (("", "description"), ("Basic qualifications", "basic_qualifications"),
+                                                                         ("Preferred qualifications", "preferred_qualifications"))]
+            text = "\n".join(f"{label}: {t}" if label else t for label, t in parts if t)
+            it = new_item(src, j.get("title"), "https://www.amazon.jobs" + j["job_path"], org=src.get("org", "Amazon"),
+                          location=j.get("normalized_location") or j.get("location") or "", text=text, posted=posted,
+                          team=j.get("company_name") or "", default_country="GB" if j.get("country_code") == "GBR" else "")
+            if (j.get("job_schedule_type") or "").lower().startswith("part"):
+                it["part_time_hint"] = True
+            out.append(it)
+    return "https://www.amazon.jobs/en/search.json", out
+
+
+GOOGLE_CAREERS = "https://www.google.com/about/careers/applications/jobs/results/"
+
+
+def google_jobs(raw):
+    """The job list Google's careers page carries in its 'ds:1' data block: [id, title, apply link, responsibilities,
+    qualifications, ..., locations, about the job, ..., created [seconds, nanos], ...]."""
+    m = re.search(r"AF_initDataCallback\(\{key: 'ds:1'.*?data:(.*?), sideChannel: \{\}\}\);", raw, re.S)
+    if not m:
+        return []
+    try:
+        data = json.loads(m.group(1))
+    except ValueError:
+        return []
+    jobs = []
+    for j in (data[0] or []) if data and isinstance(data[0], list) else []:
+        if not isinstance(j, list) or len(j) < 13 or not j[0] or not j[1]:
+            continue
+        locs = [x for x in (j[9] or []) if isinstance(x, list) and x]
+        uk = [x[0] for x in locs if len(x) > 5 and x[5] == "GB"]
+        block = lambda i: j[i][1] if isinstance(j[i], list) and len(j[i]) > 1 and j[i][1] else ""
+        created = j[12][0] if isinstance(j[12], list) and j[12] else ""
+        jobs.append({"id": str(j[0]), "title": j[1], "where": "; ".join((uk or [x[0] for x in locs])[:3]), "uk": bool(uk),
+                     "text": "\n".join(text_of(block(i)) for i in (10, 3, 4) if block(i)), "created": created})
+    return jobs
+
+
+def fetch_google_careers(src):
+    """Google's careers search: the first page of results for each query (robots.txt asks crawlers not to page further),
+    read from the data the page itself carries. Each job links to its advert on google.com/about/careers."""
+    out, seen = [], set()
+    for q in src["searches"]:
+        params = {"q": q, "location": src.get("location", "United Kingdom")}
+        if not robots_ok(f"{GOOGLE_CAREERS}?{urlencode(params)}"):
+            raise RuntimeError("robots.txt disallows Google's careers search")
+        for j in google_jobs(polite_get(GOOGLE_CAREERS, params=params).text):
+            if j["id"] in seen:
+                continue
+            seen.add(j["id"])
+            slug = re.sub(r"[^a-z0-9]+", "-", j["title"].lower()).strip("-")
+            out.append(new_item(src, j["title"], f"{GOOGLE_CAREERS}{j['id']}-{slug}", org="Google", location=j["where"], text=j["text"],
+                                posted=j["created"], default_country="GB" if j["uk"] else ""))
+    return GOOGLE_CAREERS, out
+
+
+def fetch_tiktok_careers(src):
+    """TikTok's careers search API (lifeattiktok.com), London roles: trust and safety, risk and threat intelligence,
+    policy, research and data, including internships and graduate schemes."""
+    api = "https://api.lifeattiktok.com/api/v1/public/supplier/search/job/posts"
+    hdrs = {"website-path": "tiktok", "Origin": "https://lifeattiktok.com", "Referer": "https://lifeattiktok.com/"}
+    out, seen = [], set()
+    for q in src["searches"]:
+        body = {"recruitment_id_list": [], "job_category_id_list": [], "subject_id_list": [],
+                "location_code_list": src.get("location_codes", ["CT_93"]), "keyword": q, "limit": int(src.get("limit", 50)), "offset": 0}
+        for j in ((polite_post(api, json=body, headers=hdrs).json().get("data") or {}).get("job_post_list") or []):
+            jid = str(j.get("id") or "")
+            if not jid or jid in seen:
+                continue
+            seen.add(jid)
+            city = j.get("city_info") or {}
+            country = ((city.get("parent") or {}).get("parent") or {}).get("en_name") or ""
+            where = ", ".join(x for x in (city.get("en_name") or "", country) if x)
+            text = "\n".join(x for x in (j.get("description") or "", "Requirements:\n" + j["requirement"] if j.get("requirement") else "") if x)
+            it = new_item(src, j.get("title"), f"https://lifeattiktok.com/search/{jid}", org="TikTok", location=where, text=text,
+                          team=(j.get("job_category") or {}).get("en_name") or "", default_country="GB" if country == "United Kingdom" else "")
+            if "intern" in ((j.get("recruit_type") or {}).get("en_name") or "").lower():
+                it["category_hint"] = "internship"
+            out.append(it)
+    return api, out
+
+
+UN_STATIONS = {"NEW YORK": ("US", "United States"), "GENEVA": ("CH", "Switzerland"), "VIENNA": ("AT", "Austria"), "NAIROBI": ("KE", "Kenya"),
+               "BANGKOK": ("TH", "Thailand"), "ADDIS ABABA": ("ET", "Ethiopia"), "SANTIAGO": ("CL", "Chile"), "BEIRUT": ("LB", "Lebanon"),
+               "THE HAGUE": ("NL", "Netherlands"), "BONN": ("DE", "Germany"), "LONDON": ("GB", "United Kingdom"), "BRUSSELS": ("BE", "Belgium"),
+               "ROME": ("IT", "Italy"), "PARIS": ("FR", "France"), "COPENHAGEN": ("DK", "Denmark"), "MADRID": ("ES", "Spain"),
+               "VALENCIA": ("ES", "Spain"), "BRINDISI": ("IT", "Italy"), "TURIN": ("IT", "Italy"), "ARUSHA": ("TZ", "Tanzania"),
+               "ENTEBBE": ("UG", "Uganda"), "AMMAN": ("JO", "Jordan"), "BAGHDAD": ("IQ", "Iraq"), "KABUL": ("AF", "Afghanistan"),
+               "JERUSALEM": ("", "Jerusalem"), "MEXICO CITY": ("MX", "Mexico"), "PANAMA CITY": ("PA", "Panama"), "DAKAR": ("SN", "Senegal")}
+
+
+def fetch_un_careers(src):
+    """The UN Secretariat's careers API (careers.un.org): one search per keyword, newest first. Duty stations are
+    mostly outside the UK, so these are international long shots; internships and public information roles fit best."""
+    api = "https://careers.un.org/api/public/opening/jo/list/filteredV2/en"
+    out, seen = [], set()
+    for q in src["searches"]:
+        body = {"filterConfig": {"keyword": q}, "pagination": {"page": 0, "itemPerPage": int(src.get("limit", 50)), "sortBy": "startDate", "sortDirection": -1}}
+        for j in ((polite_post(api, json=body).json().get("data") or {}).get("list") or []):
+            jid = str(j.get("jobId") or "")
+            if not jid or jid in seen:
+                continue
+            seen.add(jid)
+            station = next((d.get("description", "").strip() for d in j.get("dutyStation") or [] if d.get("description")), "")
+            cc, country = UN_STATIONS.get(station.upper(), ("", ""))
+            where = ", ".join([station.title()] + ([country] if country and country.lower() != station.lower() else [])) if station else ""
+            dept = (j.get("dept") or {}).get("name") or ""
+            it = new_item(src, j.get("postingTitle") or j.get("jobTitle"), f"https://careers.un.org/jobSearchDescription/{jid}?language=en",
+                          org=f"United Nations ({dept})" if dept else "United Nations", location=where, text=text_of(j.get("jobDescription") or ""),
+                          posted=j.get("startDate") or "", default_country=cc)
+            if j.get("endDate"):
+                it["deadline"] = str(j["endDate"])[:10]
+            out.append(it)
+    return api, out
 
 
 def fetch_creativeaccess(src):
@@ -1443,6 +1677,17 @@ def fetch_feed(src):
             link = le.get("href", "") if le is not None else ""
         text = text_of(e.findtext("c:encoded", namespaces=ns) or g("description") or g("summary") or g("content"))
         title, where = g("title"), src.get("location", "")
+        org_hint = ""
+        if src.get("title_org_prefix"):            # "UNIVERSITY OF LEEDS: Research Assistant"
+            m = re.match(r"^\s*([^:]{2,90}):\s+(.+)$", title)
+            if m:
+                org_hint, title = m.group(1).strip(), m.group(2).strip()
+                if org_hint.isupper():
+                    org_hint = " ".join(w if i and w in ("of", "and", "the", "for", "in", "at", "de") else w.capitalize()
+                                        for i, w in enumerate(org_hint.lower().split()))
+        if src.get("location_last_line") and not where:   # the feed's description ends with the place
+            lines = [x.strip() for x in re.split(r"[\r\n]+", html.unescape(re.sub(r"<[^>]+>", "\n", g("description")))) if x.strip()]
+            where = lines[-1][:80] if len(lines) > 1 else ""
         if src.get("title_location"):
             m = re.match(r"^(.*\S)\s*\(([^()]+)\)\s*$", title)
             if m:
@@ -1450,6 +1695,7 @@ def fetch_feed(src):
         if src.get("title_must") and not re.search(src["title_must"], title or "", re.I):
             continue                       # feeds that mix vacancies with news, events and calls for papers
         org, where = feed_org_place(src, text, where)
+        org = org or org_hint
         title = with_org(src, title, org)
         it = new_item(src, title, link, org=org, text=text, posted=g("pubDate") or g("published") or g("updated"), location=where)
         dl = deadline_in(text)
@@ -2351,6 +2597,8 @@ def fetch_probe(src):
 
 
 FETCHERS["probe"] = fetch_probe
+FETCHERS.update({"wp_job_manager": fetch_wp_job_manager, "nhs_jobs": fetch_nhs_jobs, "amazon_jobs": fetch_amazon_jobs,
+                 "google_careers": fetch_google_careers, "tiktok_careers": fetch_tiktok_careers, "un_careers": fetch_un_careers})
 
 
 def build_sources():
@@ -2535,6 +2783,8 @@ def run():
     # feed/page listings persist until pruned (feeds only show the latest items)
     by_id = {it["id"]: it for it in items}
     active_indexes = {src["key"] for src in sources if src.get("active_index")}
+    recheck = {src["key"]: (NOW - dt.timedelta(days=float(src["recheck_days"]))).isoformat(timespec="seconds").replace("+00:00", "Z")
+               for src in sources if src.get("recheck_days")}
     carry_days = {src["key"]: (NOW - dt.timedelta(days=int(src["carry_days"]))).isoformat(timespec="seconds").replace("+00:00", "Z")
                   for src in sources if src.get("carry_days")}
     off_keys = {src["key"] for src in sources if src.get("enabled") is False}
@@ -2552,7 +2802,8 @@ def run():
         kind = p.get("source_key", "").split("-")[0]
         if p.get("source_key") in carry_keys or (kind in ("feed", "page") and p.get("source_key") not in active_indexes):
             items.append(p)
-        elif p.get("source_key") in carry_days and (p.get("posted_at") or p.get("first_seen_at") or "") >= carry_days[p["source_key"]]:
+        elif p.get("source_key") in carry_days and ((p.get("posted_at") or p.get("first_seen_at") or "") >= carry_days[p["source_key"]]
+                                                    or (p.get("checked_open_at") or "") >= recheck.get(p["source_key"], "\uffff")):
             items.append(p)      # a search that rotates its queries (JSearch): missing today means not searched for today, not closed
         # board/API listings missing from a successful fetch were closed by the employer: dropped
 
@@ -2564,6 +2815,8 @@ def run():
     for it in items:
         when = it.get("posted_at") or it.get("first_seen_at") or NOW_ISO
         key = it.get("source_key", "")
+        if (it.get("checked_open_at") or "") >= recheck.get(key, "\uffff"):
+            when = max(when, it["checked_open_at"])   # posted months ago, but confirmed still open this week
         board = key.startswith(BOARD_KEYS) or (key in active_indexes and key not in carry_keys)
         if when < cutoff and not board and not it.get("source_key", "").startswith("prog-"):     # programme pages are re-read daily
             dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
@@ -2826,7 +3079,7 @@ def rescore_carried(items, dropped):
     return kept
 
 
-PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "role", "langs", "visa_route", "grad_only", "brand", "contradiction",
+PUBLIC_FIELDS = ("checked_open_at", "id", "title", "org", "category", "fellowship", "intl", "checks", "field", "role", "langs", "visa_route", "grad_only", "brand", "contradiction",
                  "variants", "also", "evidence", "hours", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
                  "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "targeted_lead", "apply_url", "long_shot")
