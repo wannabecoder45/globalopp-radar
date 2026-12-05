@@ -478,7 +478,8 @@ def fetch_reed(src):
             if len(full) > len(it["text"]):
                 it["text"] = full
             ext = (d.get("externalUrl") or "").strip()
-            it["apply_url"] = canonical(ext) if ext.startswith("http") and deep_link(ext) and not WALLED.search(ext) else ""
+            ok = ext.startswith("http") and deep_link(ext) and not WALLED.search(ext) and not same_site(ext, it["url"])
+            it["apply_url"] = canonical(ext) if ok else ""     # Reed sometimes gives its own advert as the "external" link
         except requests.exceptions.ProxyError:
             raise
         except Exception:

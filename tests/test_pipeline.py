@@ -735,7 +735,7 @@ def test_reed_keeps_the_employers_own_application_page(pipeline, monkeypatch, tm
                           {"jobId": 2, "jobTitle": "Data Reporter", "employerName": "Beta Media", "locationName": "London",
                            "jobDescription": "Short.", "jobUrl": "https://www.reed.co.uk/jobs/data-reporter/2"}]}
     details = {1: {"jobDescription": "A long advert about the data desk. " * 10, "externalUrl": "https://acme.workable.com/j/ABC123"},
-               2: {"jobDescription": "A long advert about reporting. " * 10, "externalUrl": None}}
+               2: {"jobDescription": "A long advert about reporting. " * 10, "externalUrl": "https://www.reed.co.uk/jobs/data-reporter/2"}}
 
     class Reply:
         def __init__(self, data):
