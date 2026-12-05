@@ -24,7 +24,7 @@ Optional job-search APIs widen coverage well beyond employer boards. Each one is
 
 Arbeitnow and Jobbnorge's public vacancy API need no key.
 
-**Not included, and why.** LinkedIn blocks automated access (it refuses scrapers outright, and its terms forbid them); JSearch, above, is the legitimate way to get LinkedIn listings, since Google for Jobs indexes them. Hold the Front Page, GIJN and the FT's careers site also refuse automated requests. Adzuna is built in but switched off: as of December 2026 new accounts get 25 test calls and full access needs a paid plan. Careerjet's free API requires a fixed, declared IP address, which GitHub's runners don't have. The government's Find a Job service has an official API, but DWP took it offline after a cyber incident in late 2026; it can be added when it returns.
+**Additional job boards.** JSearch can surface LinkedIn and Indeed listings indexed by Google for Jobs. Hold the Front Page and the FT's careers site decline automated requests. Adzuna is switched off because full access requires a paid plan. Careerjet's API requires a fixed IP address. The radar uses public listings directly where available.
 
 ### Cloudflare Pages instead
 
@@ -66,6 +66,8 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 
 **Focused sources.** The radar also reads investigative employers such as the Centre for Information Resilience and the Institute for Strategic Dialogue, specialist GFMD feeds, and research vacancies from Jobbnorge, AcademicTransfer and university careers sites. The funding adapters check Journalismfund Europe, IJ4EU, the Fund for Investigative Journalism and other funders' own pages for open rounds.
 
+UK newsroom and investigations coverage also includes ITV, PA Media, Independent Media, Full Fact, the GIJN and OSINT Jobs boards, and employers advertising through Human Rights Careers. Cardiff and Welsh roles come from the Senedd, Cardiff University, Cardiff Metropolitan University and Recruit3. Arts Jobs, Creative Access and Reed have targeted part-time, editorial and research searches.
+
 **Fellowships.** A fourth category. Fellowship programmes from `pipeline/watchlist.json` (Reuters Institute, Nieman, Tarbell, Pulitzer Center AI Accountability, JournalismAI, GovAI and more) are read once a day: while the official page shows applications are open, the programme appears as a listing; otherwise the Coming up tab shows its status, deadline and opening date as read from the page. Fellowships from job boards (titles with "Fellowship" or "Fellow") are picked up too. Funding is confirmed only by two checks: the page says fellows are paid or costs are covered, an amount is given, or a funder is named.
 
 **Filters.** Use the subject buttons to find data journalism, OSINT and verification, media and AI PhDs, or reporting fellowships and grants. Eligibility evidence can narrow any view to an explicit sponsorship offer, a UK role stating 20 hours or less, or a listing that welcomes international applicants. Filters appear as removable chips and are saved in the page address.
@@ -78,7 +80,7 @@ tests/                     pytest (pipeline) + Playwright (site), run on every p
 
 **PhDs worldwide.** PhDs are kept when the title or opening lines are in your fields (media and communication, journalism, politics, sociology, digital society, AI and society, linguistics and language technology, information science, law and regulation, and the dissertation topics, which rank first). Sources: jobs.ac.uk across ten subject areas and keyword searches; 15 Swedish universities (Varbi); Oslo, Bergen and NTNU (Norway), Copenhagen and DTU (Denmark), Helsinki and Aalto (Finland); AcademicTransfer (Netherlands); and scholarship rounds read daily from official pages in Australia (Melbourne, UNSW, ANU, Sydney, Monash, UQ), New Zealand (Auckland, Victoria, Otago, Canterbury) and Türkiye (Türkiye Scholarships, Koç, Sabancı), listed while a future deadline is shown.
 
-**Work hours (Student visa).** Internships and part-time roles are checked against the 20-hours-a-week term-time limit: stated hours, "3 days a week", full-time or part-time. Settings are in `profile.json` under `student_visa`.
+**Work hours (Student visa).** The part-time internships tab includes UK adverts stating weekly hours and part-time adverts with hours to check. Select **UK roles stating 20h or less** for listings with a weekly figure. A schedule stated in days requires confirmation of daily hours. **UK internships with hours to confirm** also includes adverts that give no schedule. The configured limit lives under `student_visa` in `profile.json`.
 
 **Cleaning.** Course sellers' "trainee" adverts are dropped (`blocked_orgs` plus wording such as "course fees"), roles that need a language you don't speak are dropped (`languages`), the same role posted in many towns is one row listing every place, and foreign bureaux are placed in the right country.
 

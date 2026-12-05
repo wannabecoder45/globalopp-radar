@@ -219,11 +219,12 @@ class Profile:
         return bool(advert or checks)
 
     def part_time_uk(self, item):
-        """A UK job or internship that is part-time or states 20 hours a week or less: the Student visa covers it."""
+        """A UK job or internship with evidence of a potentially suitable schedule."""
         h = item.get("hours_raw") or {}
         limit = (self.data.get("student_visa") or {}).get("term_time_hours", 20)
         return ((item.get("country") or "") == "GB" and item.get("category") in ("job", "internship")
-                and (bool(h.get("part_time")) or (h.get("per_week") is not None and h["per_week"] <= limit)))
+                and not item.get("student_work_restriction") and not h.get("full_time")
+                and (h.get("part_time") or (h.get("per_week") is not None and h["per_week"] <= limit)))
 
     def is_brand(self, org):
         """A big name: the site highlights it and ranks it first."""
@@ -314,17 +315,21 @@ class Profile:
         sv = self.data.get("student_visa") or {}
         limit = sv.get("term_time_hours", 20)
         h = item.get("hours_raw") or {}
-        if not (item.get("category") == "internship" or h.get("part_time") or (h.get("per_week") is not None and h["per_week"] <= limit)):
+        if not (item.get("category") == "internship" or h.get("part_time") or h.get("days")
+                or (h.get("per_week") is not None and h["per_week"] <= limit)):
             return None
         ends = sv.get("course_ends", "")
         after = f" or after your course ends ({ends})" if ends else " or after your course ends"
         pw = h.get("per_week")
-        if h.get("days") and limit < pw <= limit + 3:
-            return {"status": "check", "h": pw, "label": f"{h['days']} days a week: may be just over the {limit}-hour limit, so ask about daily hours"}
-        if pw is not None and pw <= limit:
-            return {"status": "fits", "h": pw, "label": f"{pw:g} hours a week: fits the Student visa limit of {limit}"}
+        if h.get("days"):
+            days = "1 day" if h["days"] == 1 else f"{h['days']} days"
+            return {"status": "check", "h": None, "label": f"{days} a week: confirm the contracted weekly hours"}
+        if h.get("minimum") and pw <= limit and not h.get("full_time"):
+            return {"status": "check", "h": None, "label": f"At least {pw:g} hours a week: confirm the maximum"}
+        if pw is not None and pw <= limit and not h.get("full_time"):
+            return {"status": "fits", "h": pw, "label": f"{pw:g} hours a week stated. Term-time limit: {limit}."}
         if pw is not None or h.get("full_time"):
-            what = f"{pw:g} hours a week" if pw is not None else "Full-time"
+            what = "Full-time" if h.get("full_time") else f"{pw:g} hours a week"
             return {"status": "full", "h": pw, "label": f"{what}: over the {limit}-hour term-time limit, so only in official vacations{after}"}
         if h.get("part_time"):
             return {"status": "check", "h": None, "label": f"Part-time, hours not given: ask whether it can stay within {limit} hours a week"}

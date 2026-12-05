@@ -136,8 +136,9 @@ function deadlineChip(it) {
   return `<span class="dl ${dl <= 14 ? "soon" : ""}" title="Deadline ${esc(it.deadline)}">${txt}</span>`;
 }
 
-const HOURS_CHIP = { fits: ["ok", "≤20h stated"], full: ["mid", "Full-time"], check: ["muted", "Ask about hours"], unknown: ["muted", "Hours not stated"] };
+const HOURS_CHIP = { fits: ["ok", "≤20h stated"], full: ["mid", "Full-time / over 20h"], check: ["muted", "Ask about hours"], unknown: ["muted", "Hours not stated"] };
 function hoursChip(it) {
+  if (it.student_work_restriction) return `<span class="vchip muted">${esc(it.student_work_restriction)}</span>`;
   const h = it.hours;
   if (!h) return "";
   const unverified = h.status === "fits" && it.student_hours_stated !== true;

@@ -87,7 +87,7 @@ export async function openDrawer(it) {
       <dl class="facts">
         <div><dt>Location</dt><dd>${flag(it.country)} ${esc(it.location || it.country || "Not stated")}${it.remote ? " · Remote" : ""}</dd></div>
         <div><dt>${it.category === "phd" || it.category === "fellowship" ? "Stipend / salary" : "Pay"}</dt><dd>${esc(it.salary || "Not listed")}</dd></div>
-        ${it.hours ? `<div class="wide"><dt>Work hours</dt><dd>${esc(it.hours.status === "fits" && it.student_hours_stated !== true ? "Check the stated weekly hours and where the work is based." : it.hours.label)}</dd></div>` : ""}
+        ${it.hours ? `<div class="wide"><dt>Work hours</dt><dd>${esc(it.student_work_restriction || (it.hours.status === "fits" && it.student_hours_stated !== true ? "Check the stated weekly hours and where the work is based." : it.hours.label))}</dd></div>` : ""}
         <div><dt>Posted</dt><dd>${esc(ago(time))}</dd></div>
         ${it.deadline ? `<div><dt>Deadline</dt><dd>${esc(fmtDate(it.deadline))}${dl !== null && dl >= 0 ? ` (${dl}d)` : ""}</dd></div>` : `<div><dt>Field</dt><dd>${esc(it.field)}</dd></div>`}
       </dl>

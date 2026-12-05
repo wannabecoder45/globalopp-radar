@@ -37,7 +37,18 @@ def _names(nodes, keys):
             yield ", ".join(node[key] for key in keys if isinstance(node.get(key), str))
 
 
-def advert(ctx, url):
+def with_schedule(text, employment):
+    """Keep an advert's structured contract type alongside its description."""
+    values = employment if isinstance(employment, list) else [employment]
+    schedules = {re.sub(r"[\s_-]+", "", value.lower()) for value in values if isinstance(value, str)}
+    schedules &= {"fulltime", "parttime"}
+    if len(schedules) == 1:
+        label = "Part-time" if "parttime" in schedules else "Full-time"
+        return f"Working pattern: {label}.\n\n{text}".rstrip()
+    return text
+
+
+def advert(ctx, url, *, apply_selector=""):
     if not url or urlsplit(url).scheme not in {"https", "http"} or not ctx.robots_ok(url):
         raise RuntimeError("public advert is unavailable or disallowed by robots.txt")
     response = ctx.polite_get(url, tries=2)
@@ -47,6 +58,9 @@ def advert(ctx, url):
         block.decompose()
     body = soup.select_one("main, [role=main], article") or soup.body or soup
     text = ctx.text_of(job.get("description") or "") or ctx.text_of(str(body))
+    if isinstance(job.get("workHours"), str):
+        text = f'Hours: {job["workHours"]}\n\n{text}'
+    text = with_schedule(text, job.get("employmentType"))
     location = ""
     places = job.get("jobLocation") or []
     addresses = [p.get("address") for p in places if isinstance(p, dict)] if isinstance(places, list) else [places.get("address")] if isinstance(places, dict) else []
@@ -54,19 +68,25 @@ def advert(ctx, url):
     if str(job.get("jobLocationType") or "").upper() == "TELECOMMUTE":
         restrictions = ", ".join(filter(None, _names(job.get("applicantLocationRequirements"), ("name",))))
         location = "Remote" + (f" ({restrictions or location})" if restrictions or location else "")
-    return {
+    detail = {
         "org": " ".join(_names(job.get("hiringOrganization"), ("name",))),
         "location": location,
         "text": text[:20000],
         "posted_at": ctx.iso(job.get("datePosted")),
         "deadline": ctx.iso(job.get("validThrough"))[:10] or ctx.deadline_in(text),
     }
+    if apply_selector:
+        apply = soup.select_one(apply_selector)
+        target = ctx.canonical(urljoin(url, apply["href"])) if apply and apply.get("href") else ""
+        if ctx.deep_link(target) and not ctx.same_site(url, target):
+            detail["apply_url"] = target
+    return detail
 
 
 def enrich(ctx, row, detail):
     if detail["text"]:
         row["text"] = detail["text"]
-    for key in ("org", "location", "posted_at", "deadline"):
+    for key in ("org", "location", "posted_at", "deadline", "apply_url"):
         if detail.get(key):
             row[key] = detail[key]
     if not row.get("org") or not row.get("location"):

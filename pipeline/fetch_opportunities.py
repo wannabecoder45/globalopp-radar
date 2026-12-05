@@ -40,7 +40,7 @@ sys.path.insert(0, str(HERE))
 import classifier  # noqa: E402
 import geo  # noqa: E402
 import focus  # noqa: E402
-from targeted_sources import academictransfer, careers, funding, jobbnorge, serpapi  # noqa: E402
+from targeted_sources import academictransfer, adverts, careers, funding, jobbnorge, serpapi  # noqa: E402
 import scoring  # noqa: E402
 
 ROOT = Path(os.getenv("GOR_ROOT", HERE.parent))
@@ -210,6 +210,8 @@ def one_line(t, n):
 GENERIC_PATHS = {"", "jobs", "job", "careers", "career", "vacancies", "vacancy", "postgraduate", "research", "phd", "phds", "study",
                  "opportunities", "work-with-us", "join-us", "en", "en-gb", "home", "index.html", "index.php", "apply", "about", "funding"}
 ID_PARAM = re.compile(r"(^|&)(gh_jid|jobid|job_id|jobId|id|ref|jk|vacancy|vacancyid|req|reqid|requisition|jid|pid|show|positionid|vacancyId)=", re.I)
+PA_VACANCY_HOST = "pamediagroup.livevacancies.co.uk"
+PA_VACANCY_ID = re.compile(r"/applicant/\d+/?$")
 
 
 def deep_link(url):
@@ -220,7 +222,7 @@ def deep_link(url):
         return False
     if not p.netloc:
         return False
-    if ID_PARAM.search(p.query or ""):
+    if ID_PARAM.search(p.query or "") or (p.hostname == PA_VACANCY_HOST and PA_VACANCY_ID.fullmatch(p.fragment)):
         return True
     segs = [s for s in (p.path or "").split("/") if s]
     return bool(segs) and not (len(segs) == 1 and segs[0].lower() in GENERIC_PATHS)
@@ -231,13 +233,14 @@ def canonical(url):
         return ""
     p = urlparse(url.strip())
     # drop tracking parameters only; ids such as ?ref=ENG422 or ?gh_jid=123 identify the listing
-    q = [(k, v) for k, v in parse_qsl(p.query) if not re.match(r"(utm_|gh_src$|lever-(source|origin)|fbclid$|gclid$|mc_cid$|mc_eid$)", k, re.I)]
+    q = [(k, v) for k, v in parse_qsl(p.query) if not re.match(r"(utm_|gh_src$|lever-(source|origin)|fbclid$|gclid$|mc_cid$|mc_eid$|srsltid$)", k, re.I)]
     host = p.netloc.lower()
     if host.endswith("indeed.com"):
         q = [(k, v) for k, v in q if k == "jk"]
     elif host.endswith("totaljobs.com"):
         q = []
-    return urlunparse(((p.scheme or "https").lower(), p.netloc.lower(), p.path.rstrip("/") or "/", "", urlencode(q), ""))
+    fragment = p.fragment.rstrip("/") if host == PA_VACANCY_HOST and PA_VACANCY_ID.fullmatch(p.fragment) else ""
+    return urlunparse(((p.scheme or "https").lower(), host, p.path.rstrip("/") or "/", "", urlencode(q), fragment))
 
 
 def iso(value):
@@ -493,6 +496,8 @@ def fetch_reed(src):
             full = text_of(d.get("jobDescription", ""))
             if len(full) > len(it["text"]):
                 it["text"] = full
+            if bool(d.get("partTime")) != bool(d.get("fullTime")):
+                it["text"] = adverts.with_schedule(it["text"], "Part-time" if d.get("partTime") else "Full-time")
             ext = (d.get("externalUrl") or "").strip()
             ok = ext.startswith("http") and deep_link(ext) and not WALLED.search(ext) and not same_site(ext, it["url"])
             it["apply_url"] = canonical(ext) if ok else ""     # Reed sometimes gives its own advert as the "external" link
@@ -1741,6 +1746,22 @@ def fetch_journoresources(src):
                 raise
             except Exception:
                 pass
+        elif budget > 0 and src.get("external_details") and not WALLED.search(href) and (
+            INTERNISH_RX.search(f"{title} {' '.join(tags)}") or focus.relevant_title(title)
+        ):
+            budget -= 1
+            try:
+                detail = adverts.advert(sys.modules[__name__], href)
+            except requests.exceptions.ProxyError:
+                raise
+            except (requests.RequestException, RuntimeError):
+                pass
+            else:
+                if detail["text"]:
+                    it["text"] = f'{detail["text"]}\n\n{listed}'
+                it["deadline"] = closes or detail["deadline"]
+                it["posted_at"] = it["posted_at"] or detail["posted_at"]
+                it["location"] = detail["location"] or it["location"]
         out.append(it)
     if not out:
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
@@ -2371,7 +2392,11 @@ def fetch_workday(src):
                 raise
             stopped = f"; the site refused more requests at the '{search}' search ({scrub(e)}), so the rest wait for the next run"
             break
-    rows.sort(key=lambda p: (not INTERNISH_RX.search(p.get("title") or ""), not focus.relevant_title(p.get("title") or "")))
+    rows.sort(key=lambda p: (
+        geo.parse_location(p.get("locationsText") or p.get("externalPath", "").replace("-", " "))[0] != "GB",
+        not INTERNISH_RX.search(p.get("title") or ""),
+        not focus.relevant_title(p.get("title") or ""),
+    ))
     out, budget, refused = [], src.get("detail_limit", 120), 0
     for p in rows:
         title, path = p.get("title") or "", p.get("externalPath") or ""
@@ -2384,8 +2409,12 @@ def fetch_workday(src):
             budget -= 1
             try:
                 info = polite_get(f"{api}{path}", headers=hdrs).json().get("jobPostingInfo") or {}
-                it["text"] = text_of(info.get("jobDescription") or "")
+                if info.get("posted") is False:
+                    continue
+                it["text"] = adverts.with_schedule(text_of(info.get("jobDescription") or ""), info.get("timeType"))
                 it["location"] = one_line(info.get("location") or it["location"], 120) + (" (Remote)" if "remote" in str(info.get("remoteType") or "").lower() else "")
+                it["posted_at"] = iso(info.get("startDate")) or it["posted_at"]
+                it["deadline"] = iso(info.get("endDate"))[:10]
             except requests.exceptions.ProxyError:
                 raise
             except Exception:
@@ -2446,6 +2475,7 @@ def targeted(adapter):
 
 FETCHERS = {"academictransfer": targeted(academictransfer.fetch), "jobbnorge": targeted(jobbnorge.fetch),
             "serpapi": targeted(serpapi.fetch), "targeted_rss": targeted(careers.rss), "career_index": targeted(careers.index),
+            "career_cards": targeted(careers.cards), "inline_opening": targeted(careers.inline_opening),
             "funding_call": targeted(funding.fetch), "journalismfund": targeted(funding.journalismfund),
             "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch, "fantastic": fetch_fantastic, "workable_search": fetch_workable_search,
@@ -2574,11 +2604,11 @@ REMOTE_TEXT_RX = re.compile(r"\b(fully remote|remote[- ]first|100% remote|work(i
 def normalise(item, src, registers):
     cc, region, remote = geo.parse_location(item["location"], item.pop("default_country", "") or src.get("country", ""))
     remote = remote or bool(REMOTE_TEXT_RX.search((item.get("text") or "")[:2500]))
-    if not src["key"].startswith("prog-") and not deep_link(item.get("url")) and not src.get("keep_all"):
+    if not src["key"].startswith("prog-") and not deep_link(item.get("url")) and not src.get("keep_all") and src["kind"] != "inline_opening":
         return False, "link goes to a homepage, not the opening"    # (a board kept whole keeps a link to the employer's careers page)
     item.update({"country": cc, "region": region, "remote": remote})
     if (src.get("part_time_hint") or item.pop("part_time_hint", False)) and not classifier.PT_RX.search(item.get("text") or ""):
-        item["text"] = (item.get("text") or "") + f"\n\nListed as part-time by {src['name'].split(' (')[0]}."
+        item["text"] = f"Listed as part-time by {src['name'].split(' (')[0]}.\n\n" + (item.get("text") or "")
     if not item.get("deadline"):
         dl = deadline_in((item.get("text") or "")[:6000])
         if dl:
@@ -3030,7 +3060,9 @@ QUALIFIERS = re.compile(r"\b(19|20)\d\d\b|\b(summer|winter|spring|autumn|fall)\b
 
 def evidence_priority(item):
     status = (item.get("sponsorship") or {}).get("status")
-    return (status in {"unavailable", "existing-rights", "conflicting"}, status == "offered")
+    hours = (item.get("hours") or {}).get("status")
+    return (status in {"unavailable", "existing-rights", "conflicting"}, status == "offered",
+            item.get("student_hours_stated") is True or hours == "full", hours == "check")
 
 
 def title_key(title):
@@ -3041,7 +3073,17 @@ def title_key(title):
 
 def link_key(url):
     p = urlparse(url or "")
-    return (p.netloc.lower().removeprefix("www."), (p.path or "/").rstrip("/").lower(), p.query)
+    host = p.netloc.lower().removeprefix("www.")
+    path = (p.path or "/").rstrip("/").lower()
+    if host == PA_VACANCY_HOST and PA_VACANCY_ID.fullmatch(p.fragment):
+        path = p.fragment.rstrip("/")
+    if host.endswith(".myworkdayjobs.com"):
+        path = re.sub(r"^/[a-z]{2}(?:-[a-z]{2})?/", "/", path)
+    if host in {"careers.wbd.com", "warnerbros.wd5.myworkdayjobs.com"}:
+        req = re.search(r"(?:wameglobalr|_r)(\d+)", path)
+        if req:
+            return ("careers.wbd.com", f"/requisition/{req[1]}", "")
+    return (host, path, p.query)
 
 
 def collapse(items, dropped):
@@ -3100,6 +3142,7 @@ def collapse(items, dropped):
             x.pop("also", None)
         if len(g) > 1:
             g.sort(key=lambda x: ((x.get("sponsorship") or {}).get("status") != "offered",
+                                  not (x.get("student_hours_stated") or (x.get("hours") or {}).get("status") == "full"),
                                   BADGE_RANK.get(x.get("badge"), 3), not x.get("source_key", "").startswith("prog-"),
                                   -(x.get("fit") or 0), x.get("posted_at") or ""))
             rep, seen = g[0], set()
@@ -3264,7 +3307,8 @@ def rescore_carried(items, dropped):
 PUBLIC_FIELDS = ("checked_open_at", "id", "title", "org", "category", "fellowship", "intl", "checks", "field", "role", "langs", "visa_route", "grad_only", "brand", "contradiction",
                  "variants", "also", "evidence", "hours", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
-                 "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "targeted_lead", "apply_url", "long_shot")
+                 "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "student_work_restriction",
+                 "targeted_lead", "apply_url", "long_shot")
 
 
 def write_outputs(items, new_count, dropped):

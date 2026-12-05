@@ -31,9 +31,9 @@ OSINT = re.compile(
     r"\b(?:osint|open[- ]source (?:intelligence|investigat\w+|verification|reporting)|"
     r"(?:digital|visual) investigat\w+|digital forensic\w*|information integrity|"
     r"(?:mis|dis)information|foreign information manipulation|coordinated inauthentic behavio[u]r|"
-    r"fact[- ]check\w*|(?:news|editorial|content) verification|BBC Verify|"
+    r"fact[- ]?check\w*|(?:news|editorial|content) verification|BBC Verify|"
     r"algorithmic accountability|AI accountability|algorithm(?:ic)? audits?|AI audits?|"
-    r"platform accountability|FOIA (?:reporter|editor|investigat\w+))\b", re.I,
+    r"platform accountability|investigative (?:reporters?|journalists?|reporting)|FOIA (?:reporter|editor|investigat\w+))\b", re.I,
 )
 ACADEMIC = re.compile(
     r"\b(?:political communication|digital media|digital democracy|digital politics|"
@@ -79,7 +79,8 @@ ROUTINE_FACT_CHECK = re.compile(
 DATA_ANALYST = re.compile(
     r"\b(?:(?:data|insights?|business intelligence|BI|analytics|reporting|statistical|audience|digital|research data|"
     r"performance|people data|product data)\s+analysts?|analysts?,? (?:data|insights?|analytics)|"
-    r"(?:data|analytics|data science) (?:intern(?:ship)?s?|graduates?|apprentice(?:ship)?s?|placements?))\b", re.I)
+    r"(?:data|analytics|data science) (?:intern(?:ship)?s?|graduates?|apprentice(?:ship)?s?|placements?)|"
+    r"data visuali[sz]ation (?:analyst|officer|specialist))\b", re.I)
 PR_ROLE = re.compile(
     r"\b(?:public relations|press officer|marketing|seo|communications officer|"
     r"brand strategist|social media manager|media relations|corporate communications)\b", re.I,
@@ -123,11 +124,12 @@ RIGHTS_REQUIRED = re.compile(
     r"\b(?:must (?:already )?(?:hold|have)|requires?) (?:an? |the )?(?:full |existing |unrestricted |current )"
     r"(?:right to work|work authori[sz]ation|work permit)\b", re.I,
 )
+FREELANCE_TITLE = re.compile(r"\b(?:freelance|(?:independent )?contractor|self[- ]employed)\b", re.I)
 FREELANCE = re.compile(
-    r"\b(?:self[- ]employed|independent contractor|freelance (?:position|role|opportunity|contract|"
-    r"reporter|journalist|editor)|this (?:is|will be) (?:an? )?(?:contractor|freelance)\b)\b", re.I,
+    r"\b(?:independent contractor agreement|on a self[- ]employed basis|freelance (?:position|role|contract)|"
+    r"this (?:is|will be) (?:an? )?(?:independent contractor|freelance)\b)\b", re.I,
 )
-UNPAID = re.compile(r"\b(?:unpaid (?:role|position|traineeship|internship)?|volunteer(?:ing)? (?:role|position|basis))\b", re.I)
+UNPAID = re.compile(r"\b(?:unpaid (?:role|position|traineeship|internship|placement)|volunteer(?:ing)? (?:role|position|basis)|expenses[- ](?:only|paid))\b", re.I)
 
 
 def sentences(text):
@@ -204,11 +206,16 @@ def annotate(item, text):
     if item.get("category") in {"job", "internship"} and not item.get("fellowship"):
         item["sponsorship"] = sponsorship(text)
         hours = item.get("hours_raw") or {}
+        title = item.get("title") or ""
+        restriction = ""
+        if FREELANCE_TITLE.search(title) or FREELANCE.search(text):
+            restriction = "Freelance or self-employed work"
+        elif UNPAID.search(f"{title}\n{text}") or (item.get("salary") or "").strip().lower() == "unpaid":
+            restriction = "Unpaid or expenses only"
+        item["student_work_restriction"] = restriction
         item["student_hours_stated"] = bool(
             item.get("country") == "GB" and hours.get("per_week") is not None and hours["per_week"] <= 20
-            and not hours.get("days") and not hours.get("full_time")
-            and not FREELANCE.search(f'{item.get("title", "")}\n{text}')
-            and not UNPAID.search(text)
+            and not hours.get("days") and not hours.get("full_time") and not hours.get("minimum") and not restriction
         )
 
 

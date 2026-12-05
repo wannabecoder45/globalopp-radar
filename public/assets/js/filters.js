@@ -25,10 +25,13 @@ export const EVIDENCE = {
   any: { label: "All eligibility signals", test: () => true },
   offered: { label: "Advert offers sponsorship", test: (it) => isWork(it) && it.sponsorship?.status === "offered" },
   "uk-hours": { label: "UK roles stating 20h or less", test: (it) => isWork(it) && it.student_hours_stated === true },
+  "uk-ask": { label: "UK internships with hours to confirm", test: (it) => it.category === "internship" && it.country === "GB"
+    && !it.student_work_restriction && (!it.hours || ["check", "unknown"].includes(it.hours.status)) },
   international: { label: "International applicants welcomed", test: (it) => !!it.intl },
 };
 // work you can take now: a UK job or internship that is part-time or within 20 hours a week (the Student visa's term-time limit)
-export const partTimeOk = (it) => it.country === "GB" && isWork(it) && (it.hours?.status === "fits" || it.hours?.status === "check");
+export const partTimeOk = (it) => it.country === "GB" && isWork(it) && !it.student_work_restriction
+  && (it.hours?.status === "fits" || it.hours?.status === "check");
 // an employer that can sponsor a visa: the advert or job board says so, it is on a sponsor register, or it has sponsored before
 const restricted = (it) => ["unavailable", "existing-rights", "conflicting"].includes(it.sponsorship?.status);
 export const sponsoredOk = (it) => isWork(it) && !restricted(it) && (it.badge === "Verified" || it.badge === "Likely" || EVIDENCE.offered.test(it));
@@ -78,7 +81,7 @@ export function locs(it) {
 export const ROLES = ["Journalism", "Comms & policy", "Data & research", "Academia & PhDs", "Tech & AI", "Other"];
 export const roleOf = (it) => it.role || (it.category === "phd" ? "Academia & PhDs" : "Other");
 export const VISA = { "meets": "Meets main threshold", "lower-rate": "Meets a lower rate", "depends": "Depends on offer", "below": "Below threshold", "unknown": "Pay not stated" };
-export const HOURS = { fits: "Fits 20 hours a week", full: "Full-time", check: "Ask about hours", unknown: "Hours not stated" };
+export const HOURS = { fits: "20 hours a week or less", full: "Full-time or over 20 hours", check: "Ask about hours", unknown: "Hours not stated" };
 export const POSTED = { any: ["Any time", Infinity], "1h": ["Last hour", 3600e3], "24h": ["Last 24 hours", 864e5], "7d": ["Last 7 days", 6048e5] };
 export const CLOSING = { any: ["Any time", Infinity], "7d": ["Within 7 days", 7], "30d": ["Within 30 days", 30] };
 export const SORTS = { best: "Best match", new: "Newest", closing: "Closing soon", conf: "Most confident", pay: "Pay listed first", org: "Organisation A–Z" };
@@ -189,6 +192,8 @@ export function rank(it, now = Date.now()) {
   if (offered) r += 6;
   if (it.on_register) r += 4;
   if (it.category === "internship") r += 4;
+  if (it.student_hours_stated) r += 16;
+  else if (partTimeOk(it)) r += 5;
   if (it.targeted_lead) r -= 8;
   if (it.long_shot) r -= 10;            // US, no visa in the advert: kept, but below everything workable from the UK
   const age = (now - when(it)) / 864e5;
@@ -225,7 +230,7 @@ export function facetCounts(items, facet, keyFn) {
 export function activeChips() {
   const chips = [];
   const label = { job: "Jobs", internship: "Internships", fellowship: "Fellowships", phd: "PhDs" };
-  if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all", wfh: false } });
+  if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all", wfh: false, pt: false } });
   if (F.topic !== "any") chips.push({ text: TOPICS[F.topic], patch: { topic: "any" } });
   if (F.evidence !== "any") chips.push({ text: EVIDENCE[F.evidence].label, patch: { evidence: "any" } });
   if (F.wfh) chips.push({ text: "Remote / WFH", patch: { wfh: false } });

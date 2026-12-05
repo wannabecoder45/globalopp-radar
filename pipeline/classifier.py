@@ -99,24 +99,37 @@ STOP = {"en": {"the", "and", "of", "to", "in", "for", "with", "you", "our", "we"
 OTHER_LANGS = ("fr", "de", "nl", "sv", "no", "da", "fi")
 
 
-HOURS_RX = re.compile(r"(\d{1,2}(?:\.\d{1,2})?)\s*(?:(?:-|–|to)\s*(\d{1,2}(?:\.\d{1,2})?)\s*)?(?:hours|hrs|hr|h)\b\s*(?:per|a|each|every|/)\s*week|"
-                      r"hours\W{0,4}(?:of\s+work\W{0,3})?(\d{1,2}(?:\.\d{1,2})?)\s*(?:per|a|/)\s*week|(?:working|work) week of (\d{1,2}(?:\.\d{1,2})?) hours", re.I)
+HOURS_RX = re.compile(r"\b(\d{1,2}(?:\.\d{1,2})?)\s*(?:(?:-|–|—|to)\s*(\d{1,2}(?:\.\d{1,2})?)\s*)?(?:working )?(?:hours|hrs|hr|h)\b\s*(?:(?:per|a|each|every|/)\s*(?:working )?week|p\.?w\.?\b)|"
+                      r"\bhours(?: of work)?\s*:?\s*(\d{1,2}(?:\.\d{1,2})?)\s*(?:per|a|/)\s*week|(?:working|work) week of (\d{1,2}(?:\.\d{1,2})?) hours", re.I)
+HOURS_LABEL_RX = re.compile(r"^[ \t]*(?:(?:contracted |working |paid )?weekly hours|hours per week|hours of work|contracted hours|hours)\s*:\s*(\d{1,2}(?:\.\d{1,2})?)"
+                            r"(?:\s*(?:[-–—]|to)\s*(\d{1,2}(?:\.\d{1,2})?))?[ \t]*(?:hours|hrs|h)?[ \t]*[.\]]?[ \t]*$", re.I | re.M)
+HOURS_MIN_RX = re.compile(r"\b(?:at least|minimum(?: of|:)?)\s*$", re.I)
 DAYS_RX = re.compile(r"\b([1-5]|one|two|three|four|five)\s*days?\s*(?:per|a|each|/)\s*week", re.I)
 WHERE_RX = re.compile(r"office|on[- ]?site|in[- ]person|hybrid|remote(ly)?|from home|\bwfh\b|home[- ]working|in the studio|commut|travel|campus|attend", re.I)
 FT_RX = re.compile(r"\bfull[- ]time\b", re.I)
 PT_RX = re.compile(r"\bpart[- ]time\b", re.I)
+SCHEDULE_RX = re.compile(r"^Working pattern: (full|part)[- ]time\.?$", re.I | re.M)
+FTE_RX = re.compile(r"\bfull[- ]time\b(?=[ -](?:equivalent|salary|rate)|\s+employees?\b)", re.I)
 WORDNUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
 
 
 def hours_of(title, text):
     """Weekly hours stated in the advert: {'per_week': float or None, 'full_time': bool, 'part_time': bool, 'phrase': str}."""
     blob = f"{title}\n{text}"
-    out = {"per_week": None, "full_time": bool(FT_RX.search(blob)), "part_time": bool(PT_RX.search(blob)), "phrase": ""}
-    m = HOURS_RX.search(blob)
-    if m:
-        nums = [float(g) for g in m.groups() if g]
-        if nums and 1 <= max(nums) <= 60:
-            out["per_week"], out["phrase"] = max(nums), one_phrase(m.group(0))
+    schedule = SCHEDULE_RX.search(blob)
+    out = {"per_week": None, "full_time": bool(FT_RX.search(FTE_RX.sub("", blob))), "part_time": bool(PT_RX.search(blob)), "phrase": ""}
+    if schedule:
+        out.update(full_time=schedule[1].lower() == "full", part_time=schedule[1].lower() == "part")
+    for pattern in (HOURS_RX, HOURS_LABEL_RX):
+        for match in pattern.finditer(blob):
+            hours = [float(number) for number in match.groups() if number]
+            maximum = max(hours)
+            if not 1 <= maximum <= 60:
+                continue
+            if len(hours) == 1 and HOURS_MIN_RX.search(blob[max(0, match.start() - 22):match.start()]):
+                out["minimum"] = True
+            if maximum > (out["per_week"] or 0):
+                out["per_week"], out["phrase"] = maximum, one_phrase(match.group())
     # 'N days a week' counts as working days only when it isn't about where you work ('2 days a week in the office' on a
     # hybrid full-time job), and never on an advert that says full-time without also saying part-time
     if out["per_week"] is None and not (out["full_time"] and not out["part_time"]):

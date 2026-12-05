@@ -640,7 +640,11 @@ def test_hours_rules():
     h = lambda text, cat="internship": prof.hours_check({"category": cat, "hours_raw": classifier.hours_of("Intern", text)})
     assert h("Paid internship, 37.5 hours per week")["status"] == "full" and "Sept 2027" in h("37.5 hours per week")["label"]
     assert h("Part-time, 16 hours a week")["status"] == "fits"
-    assert h("Two days per week")["status"] == "fits" and h("3 days a week")["status"] == "check"
+    assert h("Two days per week")["status"] == "check" and h("3 days a week")["status"] == "check"
+    assert h("Contracted weekly hours: 15–18\nSalary given as a full-time equivalent.")["h"] == 18
+    assert h("At least 15 hours a week.")["status"] == "check"
+    assert h("Working pattern: Full-time.\nYou will spend 10 hours a week writing briefs.")["status"] == "full"
+    assert h("15 hours a week in December and 25 hours a week thereafter.")["status"] == "full"
     assert h("Full-time summer internship")["status"] == "full" and h("Flexible")["status"] == "unknown"
     assert h("Full-time role", cat="job") is None and h("Part-time, 12 hours a week", cat="job")["status"] == "fits"
 
@@ -1492,7 +1496,7 @@ def test_more_countries_gulf_rule_and_himalayas(pipeline, monkeypatch):
     assert not keep("Sub-Editor", "DE")                                   # elsewhere a sign of sponsorship is still needed
     assert not keep("Editorial Intern", "AE", "internship")
     cfg = json.loads((REPO / "pipeline" / "sources.json").read_text())
-    assert all(s.get("sponsor_history") for s in cfg["sites"] if not s.get("focus_only"))
+    assert all(s.get("sponsor_history") or s.get("country") == "GB" for s in cfg["sites"] if not s.get("focus_only"))
     assert all(not s.get("sponsor_history") for s in cfg["sites"] if s.get("focus_only"))
     page = json.dumps({"jobs": [
         {"title": "Junior Editor", "companyName": "Newsy", "applicationLink": "https://himalayas.app/companies/newsy/jobs/junior-editor-1",
@@ -1660,3 +1664,10 @@ def test_fantastic_backfill_asks_weekly_for_every_open_job_in_rare_searches(pipe
     calls.clear()
     pipeline.fetch_fantastic(src)
     assert len(calls) == 2
+def test_employer_links_preserve_pa_vacancies_and_collapse_cnn_duplicates(pipeline):
+    pa = "https://pamediagroup.livevacancies.co.uk/#/applicant/"
+    first, second = (pipeline.canonical(pa + vac) for vac in ("1738", "1739"))
+    assert pipeline.deep_link(first) and pipeline.link_key(first) != pipeline.link_key(second)
+    wbd = "https://careers.wbd.com/global/en/job/WAMEGLOBALR000110066EXTERNALENGLOBAL/CNN-London-News-Desk-Reporting-Intern"
+    workday = "https://warnerbros.wd5.myworkdayjobs.com/global/job/London/CNN-London-News-Desk-Reporting-Intern_R000110066-1"
+    assert pipeline.link_key(wbd) == pipeline.link_key(workday)
