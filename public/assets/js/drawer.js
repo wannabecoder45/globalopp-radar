@@ -65,7 +65,9 @@ export async function openDrawer(it) {
   lastFocus = document.activeElement;
   openId = it.id;
   const d = $("#drawer");
-  const url = safeUrl(it.url);
+  const url = safeUrl(it.apply_url || it.url);
+  const board = it.apply_url ? safeUrl(it.url) : "";
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
   const field = state.outreach?.fields?.find((f) => f.name === it.field) || state.outreach?.fields?.[0];
   const me = { YourName: store.get("me.name", ""), YourBackground: store.get("me.bg", "") };
   const vars = { Role: it.title, Organization: it.org, Field: it.field, ...me };
@@ -90,7 +92,8 @@ export async function openDrawer(it) {
         ${it.deadline ? `<div><dt>Deadline</dt><dd>${esc(fmtDate(it.deadline))}${dl !== null && dl >= 0 ? ` (${dl}d)` : ""}</dd></div>` : `<div><dt>Field</dt><dd>${esc(it.field)}</dd></div>`}
       </dl>
       <div class="d-actions">
-        ${url ? `<a class="btn accent" href="${esc(url)}" target="_blank" rel="noopener">Apply now <svg><use href="#i-ext"/></svg></a>` : ""}
+        ${url ? `<a class="btn accent" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(host(url))}">${board ? "Apply on the employer's site" : "Apply now"} <svg><use href="#i-ext"/></svg></a>` : ""}
+        ${board ? `<a class="btn" href="${esc(board)}" target="_blank" rel="noopener">Listing on ${esc(host(board))}</a>` : ""}
         <select class="select" id="dStage" aria-label="Tracker stage"><option value="">Not saved</option>${STAGES.map((s) => `<option ${tr?.stage === s ? "selected" : ""}>${s}</option>`).join("")}</select>
       </div>
 

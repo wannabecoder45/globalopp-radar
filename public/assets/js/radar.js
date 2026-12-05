@@ -48,7 +48,7 @@ function onPillClick(e) {
   const b = e.target.closest("[data-cat]");
   if (!b) return;
   // the Remote / WFH, Visa sponsorship and Part-time tabs are their own switches, so none lingers after you pick another tab
-  const tab = { "remote-intern": { cat: "internship", wfh: true }, sponsored: { cat: "all", spons: true }, "part-time": { cat: "all", pt: true },
+  const tab = { "remote-intern": { cat: "internship", wfh: true }, "pt-intern": { cat: "internship", pt: true }, sponsored: { cat: "all", spons: true }, "part-time": { cat: "all", pt: true },
     brands: { cat: "all", brand: true } }[b.dataset.cat];
   setFilter({ wfh: false, pt: false, spons: false, brand: false, ...(tab || { cat: b.dataset.cat }) });
 }
@@ -175,16 +175,18 @@ function renderPills() {
   const c = facetCounts(state.items, "cat", (it) => it.category);   // tab counts ignore the WFH switch
   const total = Object.values(c).reduce((a, b) => a + b, 0);
   const remote = count(state.items, { ...F, cat: "internship", wfh: true, pt: false, spons: false, brand: false });
+  const ptIntern = count(state.items, { ...F, cat: "internship", wfh: false, pt: true, spons: false, brand: false });
   const spons = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: true, brand: false });
   const pt = count(state.items, { ...F, cat: "all", wfh: false, spons: false, pt: true, brand: false });
   const brands = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: false, brand: true });
   const pills = [["all", "All", total], ["brands", "★ Big brands", brands], ["job", CAT.job.plural, c.job], ["sponsored", "Sponsorship leads", spons], ["part-time", "UK part-time leads", pt],
-    ["internship", CAT.internship.plural, c.internship], ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship],
+    ["internship", CAT.internship.plural, c.internship], ["pt-intern", "Part-time internships", ptIntern], ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship],
     ["phd", CAT.phd.plural, c.phd]];
   const tabbed = F.wfh || F.pt || F.spons || F.brand;
-  const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : k === "sponsored" ? F.spons : k === "part-time" ? F.pt : k === "brands" ? F.brand : F.cat === k && !tabbed);
+  const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : k === "pt-intern" ? F.cat === "internship" && F.pt
+    : k === "sponsored" ? F.spons : k === "part-time" ? F.pt && F.cat !== "internship" : k === "brands" ? F.brand : F.cat === k && !tabbed);
   const dot = (k) => (CAT[k] ? `<i class="dot" style="background:${CAT[k].color}"></i>` : "");
-  $("#pills").innerHTML = pills.filter(([k, , x]) => x || on(k) || !["remote-intern", "sponsored", "part-time", "brands"].includes(k)).map(([k, l, x]) => `<button class="pill ${k === "remote-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""} ${k === "brands" ? "brand" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
+  $("#pills").innerHTML = pills.filter(([k, , x]) => x || on(k) || !["remote-intern", "sponsored", "part-time", "brands"].includes(k)).map(([k, l, x]) => `<button class="pill ${k === "remote-intern" || k === "pt-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""} ${k === "brands" ? "brand" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
 }
 
 function renderWho() {

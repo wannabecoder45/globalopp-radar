@@ -456,22 +456,29 @@ def fetch_reed(src):
         prev = json.loads((DETAILS / f"{src['key']}.json").read_text())
     except (OSError, ValueError):
         prev = {}
-    budget = src.get("detail_limit", 150)
+    budget, refresh = src.get("detail_limit", 150), src.get("refresh_limit", 30)
     for it in uniq:
         if budget <= 0 or not it.get("job_id"):
             continue
         if any(b in (it["org"] or "").lower() for b in PROFILE.blocked) or not PROFILE.match({"title": it["title"], "text": ""})[2]:
             continue
-        old = (prev.get(make_id(it["url"], it["title"], it["org"])) or {}).get("text", "")
-        if len(old) > len(it["text"]) + 50:
+        cached = prev.get(make_id(it["url"], it["title"], it["org"])) or {}
+        old = cached.get("text", "")
+        if len(old) > len(it["text"]) + 50 and ("apply_url" in cached or refresh <= 0):
             it["text"] = old
+            if "apply_url" in cached:        # '' means read before: applied for on Reed itself
+                it["apply_url"] = cached["apply_url"]
             continue
+        if len(old) > len(it["text"]) + 50:
+            refresh -= 1                     # read before Reed's external links were kept: read once more, a few a run
         budget -= 1
         try:
             d = polite_get(f"https://www.reed.co.uk/api/1.0/jobs/{it['job_id']}", auth=(key, "")).json()
             full = text_of(d.get("jobDescription", ""))
             if len(full) > len(it["text"]):
                 it["text"] = full
+            ext = (d.get("externalUrl") or "").strip()
+            it["apply_url"] = canonical(ext) if ext.startswith("http") and deep_link(ext) and not WALLED.search(ext) else ""
         except requests.exceptions.ProxyError:
             raise
         except Exception:
@@ -1031,7 +1038,7 @@ def fetch_journoresources(src):
         raise RuntimeError("robots.txt disallows this page")
     soup = BeautifulSoup(polite_get(url).text, "html.parser")
     rx = re.compile(src["link_regex"], re.I)
-    out, seen = [], set()
+    out, seen, budget = [], set(), src.get("detail_limit", 40)
     for a in soup.find_all("a", href=True):
         href = urljoin(url, a["href"]).split("#")[0]
         text = " ".join(a.get_text(" ").split())
@@ -1044,7 +1051,21 @@ def fetch_journoresources(src):
         title, org = (x.strip() for x in text.rsplit(",", 1))
         card = a.find_parent(["li", "article", "div", "p"])
         ctx = text_of(str(card))[:800] if card else ""
-        out.append(new_item(src, title, href, org=org, text=ctx, default_country="GB"))
+        it = new_item(src, title, href, org=org, text=ctx, default_country="GB")
+        if src.get("official_links") and "journoresources.org.uk/" in href and budget > 0 and worth_reading(title):
+            budget -= 1                      # its page about the job: the full text and the employer's own advert
+            try:
+                if robots_ok(href):
+                    raw = polite_get(href).text
+                    it["text"] = text_of(raw)[:SET.get("max_detail_chars", 5000)] or ctx
+                    apply = official_link(raw, href)
+                    if apply:
+                        it["apply_url"] = canonical(apply)
+            except requests.exceptions.ProxyError:
+                raise
+            except Exception:
+                pass
+        out.append(it)
     if not out:
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
     return url, out
@@ -1258,10 +1279,18 @@ def fetch_page(src):
         seen.add(href)
         ctx = text_of(str(card))[:1200] if card else ""
         dl = deadline_in(ctx)
+        apply = ""
         if src.get("details") and budget > 0 and (classifier.PHD_RX.search(title) or worth_reading(title)):
             budget -= 1                      # the full advert: its deadline, funding and topic
             try:
-                full = page_text(href)
+                if src.get("official_links"):    # and the employer's own advert, for the Apply button
+                    if not robots_ok(href):
+                        raise RuntimeError("robots.txt disallows this page")
+                    raw = polite_get(href).text
+                    PAGE_TEXT[href] = full = text_of(raw)
+                    apply = official_link(raw, href)
+                else:
+                    full = page_text(href)
                 ctx, dl = full[:SET.get("max_detail_chars", 5000)], dl or deadline_in(full)
             except requests.exceptions.ProxyError:
                 raise
@@ -1282,6 +1311,8 @@ def fetch_page(src):
         it = new_item(src, with_org(src, title, org), href, org=org, text=ctx, location=where)
         if dl:
             it["deadline"] = dl
+        if apply:
+            it["apply_url"] = canonical(apply)
         out.append(it)
     if not out and not src.get("may_be_empty"):
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
@@ -1360,6 +1391,37 @@ OPENS_RX = re.compile(rf"(applications?|the call|call for applications|nominatio
                       rf"(next|new|\d{{4}}) (round|intake|cohort|call|cycle))[^.\n]{{0,30}}?"
                       rf"(will |are expected to |is expected to )?(re-?open|open|launch)s?( again)?( on| in| from| around| by)?\s+"
                       rf"(?P<when>(?:early |mid-?|late )?(?:\d{{1,2}}\s+)?(?:{MONTHS})[a-z]*(?:\s+\d{{1,2}}(?:st|nd|rd|th)?)?,?(?:\s+\d{{4}})?)", re.I)
+
+
+# Where employers take applications: applicant tracking systems and careers sites. Used to pick the employer's own advert
+# out of a job board's page (NCTJ, Journo Resources), so "Apply" goes to the employer and not to the board.
+OFFICIAL_APPLY_RX = re.compile(r"greenhouse\.io/|lever\.co/|ashbyhq\.com/|workable\.com/|smartrecruiters\.com/|myworkdayjobs\.com/|"
+                               r"successfactors\.|teamtailor\.com/|recruitee\.com/|pinpointhq\.com/|bamboohr\.com/|icims\.com/|taleo\.net/|"
+                               r"jobvite\.com/|oraclecloud\.com/|avature\.net/|tal\.net/|eploy\.|hireful\.|applytojob\.com/|breezy\.hr/|"
+                               r"personio\.(?:de|com)/|dayforcehcm\.com/|cezanneondemand\.|hibob\.com/|jobs\.ac\.uk/job/|"
+                               r"//(?:careers?|jobs|apply|vacancies|recruitment)\.|/(?:careers?|jobs?|vacanc\w+|opportunities|join-us|work-for-us)/", re.I)
+NOT_APPLY_HOST_RX = re.compile(r"(?:^|\.)(?:facebook|twitter|x|linkedin|instagram|youtube|tiktok|whatsapp|pinterest|reddit|google|bit|t)\.(?:com|co|ly)$", re.I)
+
+
+def official_link(raw_html, page_url):
+    """The employer's own advert or application form linked from a job board's page about one job, or ''. A link
+    qualifies when it leaves the board's site, points at one opening (not a homepage), and is labelled as the way to
+    apply or goes to an applicant tracking system or careers site. Share buttons and sign-up-walled aggregators never do."""
+    board = urlparse(page_url).netloc.lower().removeprefix("www.")
+    soup = BeautifulSoup(raw_html or "", "html.parser")
+    labelled, ats = "", ""
+    for a in soup.find_all("a", href=True):
+        href = urljoin(page_url, a["href"]).split("#")[0]
+        host = urlparse(href).netloc.lower().removeprefix("www.")
+        if not href.startswith("http") or not host or host == board or host.endswith("." + board) or NOT_APPLY_HOST_RX.search(host) \
+                or WALLED.search(href) or not deep_link(href):
+            continue
+        label = one_line(a.get_text(" ") or a.get("aria-label") or a.get("title") or "", 80).lower()
+        if not labelled and re.search(r"\bapply\b|application|view (?:the )?(?:full )?(?:job|vacancy|advert|role)|job (?:advert|details)", label):
+            labelled = href
+        if not ats and OFFICIAL_APPLY_RX.search(href):
+            ats = href
+    return labelled or ats
 
 
 def page_text(url):
@@ -1782,6 +1844,17 @@ def on_hour(src):
     return every <= 1 or (NOW.hour - int(src.get("hour_offset", 0) or 0)) % every == 0
 
 
+def ran_lately(src, last_ran):
+    """A source on a strict schedule (a daily API quota) that already ran within three quarters of its interval, for
+    instance through a forced run, waits for its next turn instead of spending the quota twice."""
+    when = last_ran.get(src["name"], "")
+    try:
+        ago = (NOW - dt.datetime.fromisoformat(when.replace("Z", "+00:00"))).total_seconds() / 3600
+    except ValueError:
+        return False
+    return 0 <= ago < 0.75 * int(src.get("every_hours", 1) or 1)
+
+
 def due(src):
     """Sources with every_hours > 1 run only on matching hours, to stay inside free API quotas."""
     return os.getenv("GOR_RUN_ALL") == "1" or on_hour(src)
@@ -2067,7 +2140,7 @@ def run():
         never_ran = not any(p.get("source_key") == src["key"] for p in previous.values())
         ran_before = bool(last_ran.get(src["name"]))
         if (not due(src) and (ran_before or (src.get("discovered") and not src.get("probe")))) \
-                or (src.get("strict_schedule") and not never_ran and not on_hour(src)):
+                or (src.get("strict_schedule") and not never_ran and (not on_hour(src) or ran_lately(src, last_ran))):
             plan[src["key"]] = "scheduled"
             continue
         plan[src["key"]] = "run"
@@ -2286,12 +2359,13 @@ def collapse(items, dropped):
             else:
                 by_key[(tk, org)] = i
             by_org.setdefault(org, []).append((i, set(tk.split())))
-        lk = link_key(it.get("url"))
-        if lk[1] not in ("", "/"):
-            if lk in by_link:
-                union(i, by_link[lk])
-            else:
-                by_link[lk] = i
+        # the same link, counting the employer's own page a job board points to (NCTJ's copy of an FT job and the FT's own)
+        for lk in [link_key(it.get("url"))] + ([link_key(it["apply_url"])] if it.get("apply_url") else []):
+            if lk[1] not in ("", "/"):
+                if lk in by_link:
+                    union(i, by_link[lk])
+                else:
+                    by_link[lk] = i
     for org, lst in by_org.items():
         if len(lst) > 60:
             continue
@@ -2326,6 +2400,11 @@ def collapse(items, dropped):
                     seen.add((where, x["url"]))
                     rep["variants"].append({"location": where, "url": x["url"]})
             rep["variants"] = rep["variants"][:15]
+            if not rep.get("apply_url"):     # Apply goes to the employer's own page when any copy knows it
+                official = next((x["apply_url"] for x in g if x.get("apply_url")), "") or \
+                    next((x["url"] for x in g if x is not rep and OFFICIAL_APPLY_RX.search(x.get("url") or "")), "")
+                if official and official != rep["url"]:
+                    rep["apply_url"] = official
             rep["also"] = len(rep["variants"]) - 1
             if not rep["also"]:
                 rep.pop("variants")
@@ -2461,7 +2540,7 @@ def rescore_carried(items, dropped):
 PUBLIC_FIELDS = ("id", "title", "org", "category", "fellowship", "intl", "checks", "field", "role", "langs", "visa_route", "grad_only", "brand", "contradiction",
                  "variants", "also", "evidence", "hours", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
-                 "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "targeted_lead")
+                 "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "targeted_lead", "apply_url")
 
 
 def write_outputs(items, new_count, dropped):
@@ -2473,7 +2552,10 @@ def write_outputs(items, new_count, dropped):
     shards, carried = {}, {i["id"] for i in items if not i.get("text")}
     for it in items:
         if it.get("text"):
-            shards.setdefault(it["source_key"], {})[it["id"]] = {"text": it["text"][:max_chars]}
+            entry = {"text": it["text"][:max_chars]}
+            if "apply_url" in it:            # '' too: Reed read it and the job is applied for on Reed itself
+                entry["apply_url"] = it["apply_url"] or ""
+            shards.setdefault(it["source_key"], {})[it["id"]] = entry
     old_details = {p.stem for p in DETAILS.glob("*.json")}
     for key, content in shards.items():
         f = DETAILS / f"{key}.json"

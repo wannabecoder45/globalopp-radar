@@ -1370,7 +1370,9 @@
    "field": "Data & Journalism",
    "country": "GB",
    "category": "job",
-   "link_regex": "journoresources\\.org\\.uk/job/|totaljobs\\.com/job/|indeed\\.com/(viewjob|rc/clk)|workable\\.com/|lever\\.co/|greenhouse\\.io/|smartrecruiters\\.com/|myworkdayjobs\\.com/|ashbyhq\\.com/|teamtailor\\.com/|recruitee\\.com/|pinpointhq\\.com/|bamboohr\\.com/"
+   "link_regex": "journoresources\\.org\\.uk/job/|totaljobs\\.com/job/|indeed\\.com/(viewjob|rc/clk)|workable\\.com/|lever\\.co/|greenhouse\\.io/|smartrecruiters\\.com/|myworkdayjobs\\.com/|ashbyhq\\.com/|teamtailor\\.com/|recruitee\\.com/|pinpointhq\\.com/|bamboohr\\.com/",
+   "official_links": true,
+   "detail_limit": 40
   },
   {
    "name": "W4MP: parliament, politics and policy jobs",
@@ -3044,14 +3046,15 @@
    "org": "",
    "org_rx": "(?im)^\\s*(?:employer(?:'s name)?|company|organisation|recruiter)\\s*:?\\s*(?:\\n\\s*)?([^\\n:]{2,80})\\s*$",
    "location_rx": "(?im)^\\s*(?:location|address)\\s*:?\\s*(?:\\n\\s*)?([^\\n:]{2,80})\\s*$",
-   "_note": "The NCTJ's journalism jobs board carries The Times, The Sun, Sky News and many regional newsroom vacancies.",
+   "_note": "The NCTJ's journalism jobs board carries The Times, The Sun, Sky News and many regional newsroom vacancies. Each advert page is read for the employer's own advert, so Apply goes to the employer (apply_url) and NCTJ stays as the listing.",
    "more_urls": [
     "https://www.nctj.com/find-a-job/jobs-board/page/2/",
     "https://www.nctj.com/find-a-job/jobs-board/page/3/",
     "https://www.nctj.com/find-a-job/jobs-board/page/4/",
     "https://www.nctj.com/find-a-job/jobs-board/page/5/",
     "https://www.nctj.com/find-a-job/jobs-board/page/6/"
-   ]
+   ],
+   "official_links": true
   },
   {
    "name": "News UK careers (The Times, The Sunday Times, The Sun, Times Radio)",
@@ -3563,7 +3566,11 @@
     "analyst internship",
     "investigations researcher",
     "threat intelligence analyst",
-    "data journalism"
+    "data journalism",
+    "data journalism internship",
+    "editorial internship",
+    "newsroom internship",
+    "investigations internship"
    ],
    "max_items": 900,
    "_note": "Free key. 85 searches (two pages when the first is full) every 6 hours; only listings that fit your profile are kept. Runs on its own hours (strict_schedule) so the three Reed searches stay inside Reed's daily limit.",
@@ -3606,7 +3613,16 @@
     "copywriter",
     "digital content",
     "media",
-    "campaigns"
+    "campaigns",
+    "internship",
+    "intern",
+    "reporter",
+    "interviewer",
+    "intelligence analyst",
+    "investigator",
+    "fact checker",
+    "OSINT",
+    "data journalist"
    ],
    "params": {
     "partTime": "true"
@@ -3776,12 +3792,13 @@
     ],
     [
      {
-      "q": "graduate data analyst jobs in United Kingdom",
+      "q": "open source investigator jobs in United Kingdom",
       "pages": 10
      },
      {
-      "q": "research internship in London",
-      "pages": 10
+      "q": "part time research and journalism jobs in London",
+      "pages": 10,
+      "types": "PARTTIME"
      }
     ],
     [
@@ -3796,11 +3813,11 @@
     ],
     [
      {
-      "q": "open source investigator jobs in United Kingdom",
+      "q": "data journalism internship in United Kingdom",
       "pages": 10
      },
      {
-      "q": "fact checker jobs in United Kingdom",
+      "q": "OSINT and investigations internship in United Kingdom",
       "pages": 10
      }
     ]

@@ -345,6 +345,13 @@ def test_remote_internships_and_work_hours(page):
     page.check('input[name="hours"][value="fits"]')
     assert texts(page) and all("≤20h stated" in t or "Check weekly hours" in t for t in texts(page))
     page.click("#clearFilters")
+    # Part-time internships: UK internships whose hours fit the Student visa's 20 a week (or are part-time, hours to confirm)
+    page.click('[data-cat="pt-intern"]')
+    assert "pt=1" in page.url and page.get_attribute('[data-cat="pt-intern"]', "aria-selected") == "true"
+    assert page.get_attribute('[data-cat="part-time"]', "aria-selected") != "true"
+    assert texts(page) and all("Intern" in t and ("≤20h stated" in t or "Check weekly hours" in t or "Ask about hours" in t) for t in texts(page))
+    assert row(page, "Editorial Intern").count() == 0                     # full-time
+    page.click('[data-cat="all"]')
     row(page, "Editorial Intern").click()
     d = page.locator("#drawer").text_content()
     assert "over the 20-hour term-time limit" in d and "existing work authorisation" in d

@@ -712,6 +712,71 @@ def test_jsearch_leaves_out_aggregator_only_jobs_and_merges_copies(pipeline, mon
                             "1 left out: only on sign-up-walled aggregators, with no link to the employer's own page; 1 duplicate copies merged")
 
 
+def test_official_link_takes_the_employers_advert_from_a_job_board_page(pipeline):
+    page = """<html><body><nav><a href="/find-a-job/jobs-board/">Jobs board</a><a href="https://www.nctj.com/courses/">Courses</a></nav>
+      <h1>Data Journalist, Ignites and BoardIQ</h1><p>Employer: Financial Times</p>
+      <a href="https://twitter.com/intent/tweet?url=https://www.nctj.com/jobs/x">Share</a>
+      <a href="https://www.facebook.com/sharer.php?u=x">Share</a>
+      <a href="https://www.ft.com/">FT homepage</a>
+      <a href="https://uk.jobrapido.com/jobpreview/123">Also on Jobrapido</a>
+      <a class="button" href="https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5057317101">Apply for this job</a></body></html>"""
+    link = pipeline.official_link(page, "https://www.nctj.com/jobs/data-journalist-ignites-and-boardiq-3")
+    assert link == "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5057317101"
+    # no button labelled Apply: a link to an applicant tracking system still counts; share links and homepages never do
+    plain = page.replace("Apply for this job", "Financial Times careers")
+    assert pipeline.official_link(plain, "https://www.nctj.com/jobs/x") == "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5057317101"
+    assert pipeline.official_link(page.split('<a class="button"')[0], "https://www.nctj.com/jobs/x") == ""
+
+
+def test_reed_keeps_the_employers_own_application_page(pipeline, monkeypatch, tmp_path):
+    monkeypatch.setenv("REED_API_KEY", "reed-key")
+    search = {"results": [{"jobId": 1, "jobTitle": "Data Journalist", "employerName": "Acme News", "locationName": "London",
+                           "jobDescription": "Short.", "jobUrl": "https://www.reed.co.uk/jobs/data-journalist/1"},
+                          {"jobId": 2, "jobTitle": "Data Reporter", "employerName": "Beta Media", "locationName": "London",
+                           "jobDescription": "Short.", "jobUrl": "https://www.reed.co.uk/jobs/data-reporter/2"}]}
+    details = {1: {"jobDescription": "A long advert about the data desk. " * 10, "externalUrl": "https://acme.workable.com/j/ABC123"},
+               2: {"jobDescription": "A long advert about reporting. " * 10, "externalUrl": None}}
+
+    class Reply:
+        def __init__(self, data):
+            self.data = data
+
+        def json(self):
+            return self.data
+    monkeypatch.setattr(pipeline, "polite_get", lambda url, **kw: Reply(search if url.endswith("/search") else details[int(url.rsplit("/", 1)[1])]))
+    src = {"key": "api-reed-gb", "name": "Reed (UK)", "type": "reed", "terms": ["data journalist"]}
+    _, out = pipeline.fetch_reed(src)
+    t = {i["title"]: i for i in out}
+    assert t["Data Journalist"]["apply_url"] == "https://acme.workable.com/j/ABC123"
+    assert t["Data Journalist"]["url"] == "https://www.reed.co.uk/jobs/data-journalist/1"         # the listing keeps its id
+    assert t["Data Reporter"]["apply_url"] == ""                                                    # applied for on Reed itself
+    # next run: the cached advert carries the link, so Reed isn't asked again
+    pipeline.DETAILS.mkdir(parents=True, exist_ok=True)
+    (pipeline.DETAILS / "api-reed-gb.json").write_text(json.dumps({
+        pipeline.make_id(i["url"], i["title"], i["org"]): {"text": i["text"], "apply_url": i["apply_url"]} for i in out}))
+    monkeypatch.setattr(pipeline, "polite_get", lambda url, **kw: Reply(search) if url.endswith("/search") else 1 / 0)
+    _, again = pipeline.fetch_reed(src)
+    assert {i["title"]: i["apply_url"] for i in again} == {"Data Journalist": "https://acme.workable.com/j/ABC123", "Data Reporter": ""}
+
+
+def test_board_copy_and_employer_listing_become_one_row_with_the_employers_link(pipeline):
+    nctj = {"id": "a", "title": "Data Journalist, Ignites and BoardIQ", "org": "Financial Times", "location": "London", "country": "GB",
+            "url": "https://www.nctj.com/jobs/data-journalist-ignites", "apply_url": "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5",
+            "source_key": "page-nctj", "badge": "Likely", "fit": 90}
+    own = {"id": "b", "title": "Data Journalist (Ignites)", "org": "FT Specialist", "location": "London", "country": "GB",
+           "url": "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5", "source_key": "greenhouse-financialtimes33", "badge": "Likely", "fit": 80}
+    out = pipeline.collapse([nctj, own], {})
+    assert len(out) == 1 and out[0]["apply_url"] == "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5"
+
+
+def test_strict_sources_never_run_twice_in_their_interval(pipeline):
+    src = {"name": "JSearch (Google for Jobs)", "every_hours": 24}
+    ago = lambda h: (pipeline.NOW - pipeline.dt.timedelta(hours=h)).isoformat(timespec="seconds").replace("+00:00", "Z")
+    assert pipeline.ran_lately(src, {"JSearch (Google for Jobs)": ago(11)})        # forced last night: today's noon turn waits
+    assert not pipeline.ran_lately(src, {"JSearch (Google for Jobs)": ago(20)})
+    assert not pipeline.ran_lately(src, {})
+
+
 def test_veto_title_rules_out_warehouse_data_reporters():
     import scoring
     p = scoring.Profile({"roles": ["data reporter"], "gate": {"min_score": 1}, "veto_title": ["warehouse administrator", "4on/4off"]})
