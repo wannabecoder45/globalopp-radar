@@ -938,6 +938,32 @@ def test_workable_search_news_uk_sitemap_creative_access_and_charityjob(pipeline
     assert it["org"] == "The Runnymede Trust" and it["title"].startswith("Research and Policy Associate")
 
 
+def test_reliefweb_feed_items_name_their_country_organisation_and_closing_date(pipeline, monkeypatch):
+    feed = """<rss><channel><item>
+      <title>Research and Communications Officer</title>
+      <link>https://reliefweb.int/job/4241437/research-and-communications-officer</link>
+      <pubDate>Fri, 04 Dec 2026 15:55:42 +0000</pubDate>
+      <description>&lt;div class="tag country"&gt;Country: United Kingdom of Great Britain and Northern Ireland&lt;/div&gt;
+        &lt;div class="tag source"&gt;Organization: Sightsavers&lt;/div&gt;
+        &lt;div class="date closing"&gt;Closing date: 13 Dec 2026&lt;/div&gt;
+        &lt;p&gt;&lt;strong&gt;Location:&lt;/strong&gt; United Kingdom (Remote working within the UK)&lt;br&gt;&lt;strong&gt;Contract:&lt;/strong&gt; 12 months&lt;/p&gt;</description>
+      </item><item>
+      <title>Field Data Officer</title><link>https://reliefweb.int/job/2/field-data-officer</link><pubDate>Fri, 04 Dec 2026 10:00:00 +0000</pubDate>
+      <description>&lt;div&gt;Country: South Sudan&lt;/div&gt;&lt;div&gt;Organization: IOM&lt;/div&gt;</description></item></channel></rss>"""
+
+    class Reply:
+        text = feed
+    monkeypatch.setattr(pipeline, "robots_ok", lambda url: True)
+    monkeypatch.setattr(pipeline, "polite_get", lambda url, **kw: Reply())
+    _, out = pipeline.fetch_reliefweb({"key": "page-reliefweb", "name": "ReliefWeb", "url": "https://reliefweb.int/jobs/rss.xml", "searches": ["research", "data"]})
+    t = {i["title"]: i for i in out}
+    assert len(out) == 2                                                    # the same items from two searches count once
+    uk = t["Research and Communications Officer"]
+    assert (uk["org"], uk["default_country"], uk["deadline"]) == ("Sightsavers", "GB", "2026-12-13")
+    assert uk["location"].startswith("United Kingdom (Remote working within the UK)")
+    assert t["Field Data Officer"]["org"] == "IOM" and "South Sudan" in t["Field Data Officer"]["location"]
+
+
 def test_veto_title_rules_out_warehouse_data_reporters():
     import scoring
     p = scoring.Profile({"roles": ["data reporter"], "gate": {"min_score": 1}, "veto_title": ["warehouse administrator", "4on/4off"]})

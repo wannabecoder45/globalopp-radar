@@ -3076,24 +3076,6 @@
    "official_links": true
   },
   {
-   "name": "The Guardian careers (Guardian News & Media)",
-   "url": "https://workwithus.theguardian.com/",
-   "link_regex": "oraclecloud\\.com/hcmUI/CandidateExperience/[^\\s\\\"']*/job/\\d+|workwithus\\.theguardian\\.com/(jobs?|vacanc[a-z]*|careers?|roles?)/[a-z0-9-]+",
-   "org": "Guardian News & Media",
-   "country": "GB",
-   "category": "job",
-   "details": true,
-   "detail_limit": 30,
-   "every_hours": 3,
-   "hour_offset": 0,
-   "register_name": [
-    "Guardian News & Media"
-   ],
-   "_note": "The Guardian's WordPress careers front end; applications go to its Oracle recruiting site.",
-   "enabled": false,
-   "off_reason": "the careers page loads its jobs with JavaScript; Guardian jobs reach the radar through Google for Jobs (JSearch) instead"
-  },
-  {
    "focus_source": true,
    "focus_only": true,
    "name": "Lund University English job board",
@@ -3420,24 +3402,33 @@
    "active_index": true
   },
   {
-   "name": "CharityJob: research jobs",
+   "name": "CharityJob: research, data, policy, media and human-rights jobs",
    "url": "https://www.charityjob.co.uk/research-jobs",
    "more_urls": [
+    "https://www.charityjob.co.uk/data-jobs",
+    "https://www.charityjob.co.uk/policy-jobs",
+    "https://www.charityjob.co.uk/media-jobs",
+    "https://www.charityjob.co.uk/communications-jobs",
+    "https://www.charityjob.co.uk/digital-jobs",
+    "https://www.charityjob.co.uk/human-rights-jobs",
+    "https://www.charityjob.co.uk/international-development-jobs",
+    "https://www.charityjob.co.uk/campaigning-jobs",
+    "https://www.charityjob.co.uk/graduate-jobs",
     "https://www.charityjob.co.uk/research-jobs?page=2",
-    "https://www.charityjob.co.uk/research-jobs?page=3"
+    "https://www.charityjob.co.uk/data-jobs?page=2"
    ],
    "link_regex": "charityjob\\.co\\.uk/jobs/[^/]+/[^/]+/\\d+",
    "category": "job",
    "country": "GB",
    "details": true,
-   "detail_limit": 30,
+   "detail_limit": 40,
    "official_links": true,
    "every_hours": 6,
    "hour_offset": 3,
    "org": "",
    "org_from_path": 1,
    "min_title": 8,
-   "_note": "The UK's main charity job board; its research category (research officers and analysts at charities, campaigns and think tanks). Keyword searches there need JavaScript, so the category pages are read."
+   "_note": "The UK's main charity job board, read by category (research, data, policy, media, communications, digital, human rights, international development, campaigning, graduate). Keyword searches there need JavaScript; category pages don't."
   },
   {
    "name": "Which? careers",
@@ -3491,6 +3482,79 @@
    "focus_source": true,
    "_note": "Paid internships, traineeships and junior roles across UK media (BBC, Sky, publishers, agencies). Each advert says who it is open to: many are for people from groups under-represented in the creative industries.",
    "parser": "creativeaccess"
+  },
+  {
+   "name": "ReliefWeb jobs (humanitarian and human-rights organisations)",
+   "parser": "reliefweb",
+   "url": "https://reliefweb.int/jobs/rss.xml",
+   "searches": [
+    "investigation",
+    "open source",
+    "OSINT",
+    "research",
+    "data",
+    "information management",
+    "communications",
+    "media",
+    "monitoring",
+    "verification",
+    "analyst",
+    "intern"
+   ],
+   "every_hours": 12,
+   "hour_offset": 7,
+   "focus_source": true,
+   "_note": "ReliefWeb's RSS feeds (the API now needs a registered appname): each item names its country, organisation and closing date. Most jobs are abroad and drop out at the reach check; UK-based and UK-remote ones stay."
+  },
+  {
+   "name": "Impactpool (international organisations)",
+   "url": "https://www.impactpool.org/search?q=research",
+   "more_urls": [
+    "https://www.impactpool.org/search?q=data",
+    "https://www.impactpool.org/search?q=communications",
+    "https://www.impactpool.org/search?q=investigation",
+    "https://www.impactpool.org/search?q=journalism",
+    "https://www.impactpool.org/search?q=intern"
+   ],
+   "link_regex": "impactpool\\.org/jobs/\\d+",
+   "category": "job",
+   "details": true,
+   "detail_limit": 30,
+   "official_links": true,
+   "min_title": 8,
+   "every_hours": 12,
+   "hour_offset": 8,
+   "org": "",
+   "may_be_empty": true,
+   "_note": "UN agencies and international organisations. Most roles are abroad; the reach check keeps UK-based, remote and sponsored ones."
+  },
+  {
+   "name": "CharityComms: sector jobs (charity communications and media)",
+   "url": "https://www.charitycomms.org.uk/my-career/sector-jobs",
+   "link_regex": "livevacancies|cezanneondemand|intervieweb|tal\\.net|eploy|hireful|workable\\.com|greenhouse\\.io|lever\\.co|teamtailor|pinpointhq|bamboohr|recruitee|ciphr|/vacanc|/jobs?/",
+   "category": "job",
+   "country": "GB",
+   "min_title": 10,
+   "every_hours": 12,
+   "hour_offset": 9,
+   "org": "",
+   "may_be_empty": true,
+   "_note": "Charity communications and media jobs; each listing links straight to the charity's own application site."
+  },
+  {
+   "name": "Channel 4 jobs (4Jobs)",
+   "url": "https://4people.my.salesforce-sites.com/recruit/fRecruit__ApplyJobList?portal=4+Jobs",
+   "link_regex": "fRecruit__ApplyJob\\?",
+   "category": "job",
+   "country": "GB",
+   "org": "Channel 4",
+   "details": true,
+   "detail_limit": 20,
+   "min_title": 6,
+   "every_hours": 12,
+   "hour_offset": 10,
+   "may_be_empty": true,
+   "_note": "Channel 4's own vacancy list (Salesforce)."
   }
  ],
  "apis": [
@@ -4387,6 +4451,26 @@
     "newsroom"
    ],
    "max_jobs": 40
+  },
+  {
+   "name": "The Guardian careers (Oracle Recruiting Cloud)",
+   "type": "oracle_hcm",
+   "org": "Guardian News & Media",
+   "host": "fa-euxy-saasfaprod1.fa.ocs.oraclecloud.com",
+   "site": "CX_1",
+   "every_hours": 6,
+   "hour_offset": 5,
+   "country": "GB",
+   "brand": true,
+   "sponsor_history": true,
+   "focus_source": true,
+   "register_name": [
+    "Guardian News & Media",
+    "Guardian News and Media"
+   ],
+   "max_jobs": 300,
+   "detail_limit": 60,
+   "_note": "The Guardian's own careers site runs on Oracle Recruiting Cloud; its job-search page (workwithus.theguardian.com) loads the same jobs with JavaScript, so the radar reads Oracle's public job API directly."
   }
  ]
 }

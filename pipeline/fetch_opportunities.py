@@ -817,6 +817,48 @@ def fetch_sitemap(src):
     return url, out
 
 
+COUNTRY_NAMES = {"united kingdom": "GB", "united kingdom of great britain and northern ireland": "GB", "ireland": "IE", "netherlands": "NL",
+                 "united states of america": "US", "united states": "US", "germany": "DE", "france": "FR", "belgium": "BE", "switzerland": "CH"}
+
+
+def fetch_reliefweb(src):
+    """ReliefWeb's job feeds (UN OCHA), one search at a time. Each item states its country, organisation and closing date;
+    the country decides where the job is, so field posts abroad drop out at the reach check and UK ones stay."""
+    out, seen = [], set()
+    for term in src.get("searches") or [""]:
+        url = src["url"] + (f"?search={quote(term)}" if term else "")
+        if not robots_ok(url):
+            continue
+        try:
+            xml = polite_get(url).text
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            continue
+        for item in re.findall(r"<item>(.*?)</item>", xml, re.S):
+            link = (re.search(r"<link>\s*([^<\s]+)", item) or [None, ""])[1]
+            title = html.unescape((re.search(r"<title>(.*?)</title>", item, re.S) or [None, ""])[1]).strip()
+            if not link or link in seen or not title:
+                continue
+            seen.add(link)
+            desc = text_of(html.unescape((re.search(r"<description>(.*?)</description>", item, re.S) or [None, ""])[1]))
+            line = lambda label: (re.search(label + r":\s*([^\n]+)", desc) or [None, ""])[1].strip()     # one field per line
+            country, org = line("Country"), line("Organi[sz]ation")
+            where = line("Location")[:120] or country
+            cc = COUNTRY_NAMES.get(country.lower().split(",")[0].strip(), "")
+            it = new_item(src, title, link, org=org, location=where, text=desc[:SET.get("max_detail_chars", 5000)],
+                          posted=(re.search(r"<pubDate>(.*?)</pubDate>", item) or [None, ""])[1], default_country=cc)
+            if not cc and country:
+                it["location"] = f"{where} ({country})" if country not in where else where
+            dl = deadline_in("closing date " + ((re.search(r"Closing date:\s*(\d{1,2} \w+ \d{4})", desc) or [None, ""])[1]))
+            if dl:
+                it["deadline"] = dl
+            out.append(it)
+    if not out:
+        raise RuntimeError("no listings in any ReliefWeb feed: the address or format may have changed")
+    return src["url"], out
+
+
 def fetch_creativeaccess(src):
     """Creative Access's opportunities board: paid internships, traineeships and entry-level roles across UK media. Each
     page carries its listings as JSON (Next.js), read here without a browser."""
@@ -1965,7 +2007,7 @@ FETCHERS = {"academictransfer": targeted(academictransfer.fetch), "jobbnorge": t
             "funding_call": targeted(funding.fetch), "journalismfund": targeted(funding.journalismfund),
             "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
             "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch, "fantastic": fetch_fantastic, "workable_search": fetch_workable_search,
-            "sitemap": fetch_sitemap, "creativeaccess": fetch_creativeaccess,
+            "sitemap": fetch_sitemap, "creativeaccess": fetch_creativeaccess, "reliefweb": fetch_reliefweb,
             "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
             "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes, "remote": fetch_remote,
             "workday": fetch_workday, "avature": fetch_avature, "wp_json": fetch_wp_json,
