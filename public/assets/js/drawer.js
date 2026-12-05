@@ -40,7 +40,7 @@ const topicOf = (title) => title.replace(/\b(phd|studentship|fully[- ]funded|fun
 
 function finderLinks(it) {
   const g = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
-  const team = it.team && !/^Google Jobs/.test(it.team) ? ` "${it.team.split(",")[0]}"` : "";
+  const team = it.team ? ` "${it.team.split(",")[0]}"` : "";
   const titles = titleFor(it.field).map((t) => `"${t}"`).join(" OR ");
   const links = [
     ["Find hiring manager on LinkedIn", g(`site:linkedin.com/in/ "${it.org}"${team} (${titles})`), "i-user"],
@@ -66,8 +66,6 @@ export async function openDrawer(it) {
   openId = it.id;
   const d = $("#drawer");
   const url = safeUrl(it.url);
-  const viaGoogle = /^Google Jobs/.test(it.team || "");
-  const site = viaGoogle ? (it.team.match(/via (.+?)\)?$/) || [])[1] || "sign-up job boards" : "";
   const field = state.outreach?.fields?.find((f) => f.name === it.field) || state.outreach?.fields?.[0];
   const me = { YourName: store.get("me.name", ""), YourBackground: store.get("me.bg", "") };
   const vars = { Role: it.title, Organization: it.org, Field: it.field, ...me };
@@ -83,7 +81,7 @@ export async function openDrawer(it) {
     </div>
     <div class="d-body">
       <h2 id="dTitle">${esc(it.title)}</h2>
-      <p class="d-org"><b>${esc(it.org)}</b>${it.team && !viaGoogle ? ` · ${esc(it.team)}` : ""}</p>
+      <p class="d-org"><b>${esc(it.org)}</b>${it.team ? ` · ${esc(it.team)}` : ""}</p>
       <dl class="facts">
         <div><dt>Location</dt><dd>${flag(it.country)} ${esc(it.location || it.country || "Not stated")}${it.remote ? " · Remote" : ""}</dd></div>
         <div><dt>${it.category === "phd" || it.category === "fellowship" ? "Stipend / salary" : "Pay"}</dt><dd>${esc(it.salary || "Not listed")}</dd></div>
@@ -92,11 +90,10 @@ export async function openDrawer(it) {
         ${it.deadline ? `<div><dt>Deadline</dt><dd>${esc(fmtDate(it.deadline))}${dl !== null && dl >= 0 ? ` (${dl}d)` : ""}</dd></div>` : `<div><dt>Field</dt><dd>${esc(it.field)}</dd></div>`}
       </dl>
       <div class="d-actions">
-        ${url ? `<a class="btn accent" href="${esc(url)}" target="_blank" rel="noopener">${viaGoogle ? "Open on Google Jobs" : "Apply now"} <svg><use href="#i-ext"/></svg></a>` : ""}
+        ${url ? `<a class="btn accent" href="${esc(url)}" target="_blank" rel="noopener">Apply now <svg><use href="#i-ext"/></svg></a>` : ""}
         <select class="select" id="dStage" aria-label="Tracker stage"><option value="">Not saved</option>${STAGES.map((s) => `<option ${tr?.stage === s ? "selected" : ""}>${s}</option>`).join("")}</select>
       </div>
 
-      ${viaGoogle ? `<p class="hint gj">This job is only advertised on ${esc(site)}, which asks you to sign up before showing the advert. The button opens it on Google Jobs instead, where you can usually choose the employer's own page, Indeed or LinkedIn.</p>` : ""}
       ${(it.variants || []).length > 1 ? `<section class="sec"><h3>Posted in ${it.variants.length} places</h3>
         <ul class="places">${it.variants.map((v) => `<li><a href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">${esc(v.location || "Location not stated")}</a></li>`).join("")}</ul></section>` : ""}
       ${(it.langs || []).length ? `<section class="sec"><h3>Languages</h3><p class="hint" style="margin:0">This role needs ${esc(it.langs.join(", "))}.</p></section>` : ""}

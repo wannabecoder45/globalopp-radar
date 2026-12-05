@@ -681,9 +681,10 @@ def test_links_and_repeats(pipeline):
     assert len(out) == 2
 
 
-def test_jsearch_keeps_aggregator_only_jobs_via_google_jobs_and_merges_copies(pipeline, monkeypatch):
-    """Many newsroom jobs reach Google for Jobs only through JobLeads, Jobrapido or BeBee. They used to be dropped;
-    now they open on Google Jobs, and the reworded copies aggregators make of one advert become one listing."""
+def test_jsearch_leaves_out_aggregator_only_jobs_and_merges_copies(pipeline, monkeypatch):
+    """A job Google only knows through sign-up-walled aggregators (JobLeads, Jobrapido, BeBee) has no official page to send
+    anyone to, and those copies go stale: it is left out, never linked to a Google search. Reworded copies of one advert
+    with real links become one listing."""
     monkeypatch.setenv("RAPIDAPI_KEY", "k")
     desc = ("Join our newsroom as a data visualisation journalist, building interactive graphics, maps and charts "
             "that explain national news stories to millions of readers every day across print and digital.")
@@ -691,11 +692,12 @@ def test_jsearch_keeps_aggregator_only_jobs_via_google_jobs_and_merges_copies(pi
         {"job_title": "Data Visualisation Journalist", "employer_name": "News UK", "job_city": "London", "job_country": "GB",
          "job_publisher": "JobLeads", "job_apply_link": "https://www.jobleads.com/uk/job/1", "job_apply_is_direct": False,
          "apply_options": [{"publisher": "Jobrapido", "apply_link": "https://uk.jobrapido.com/1", "is_direct": False}], "job_description": desc},
-        {"job_title": "Data Viz Journalist: Build Interactive Stories", "employer_name": "News UK", "job_city": "London", "job_country": "GB",
-         "job_publisher": "BeBee", "job_apply_link": "https://uk.bebee.com/job/2", "apply_options": [], "job_description": desc},
         {"job_title": "Data Journalist", "employer_name": "Financial Times", "job_city": "London", "job_country": "GB",
          "job_publisher": "LinkedIn", "job_apply_link": "https://www.linkedin.com/jobs/view/9", "apply_options": [],
-         "job_description": "Report on fund management for Ignites Europe using data."},
+         "job_description": desc},
+        {"job_title": "Data Journalist: Build Interactive Stories", "employer_name": "Financial Times", "job_city": "London",
+         "job_country": "GB", "job_publisher": "FT careers", "job_apply_link": "https://ft.example.com/careers/9", "job_apply_is_direct": True,
+         "apply_options": [], "job_description": desc},
     ]
 
     class Reply:
@@ -704,14 +706,10 @@ def test_jsearch_keeps_aggregator_only_jobs_via_google_jobs_and_merges_copies(pi
     monkeypatch.setattr(pipeline, "polite_get", lambda *a, **k: Reply())
     src = {"key": "jsearch", "type": "jsearch", "name": "JSearch", "country": "gb", "queries": ["data journalist jobs in United Kingdom"]}
     _, out = pipeline.fetch_jsearch(src)
-    t = {i["title"]: i for i in out}
-    assert set(t) == {"Data Visualisation Journalist", "Data Journalist"}       # one copy of the News UK advert, the plainer title
-    g = t["Data Visualisation Journalist"]
-    assert g["url"] == "https://www.google.com/search?q=Data+Visualisation+Journalist+News+UK+London&ibp=htl%3Bjobs"
-    assert g["team"] == "Google Jobs (listed via JobLeads)" and g["org"] == "News UK"
-    assert t["Data Journalist"]["url"] == "https://www.linkedin.com/jobs/view/9"
+    assert [(i["title"], i["url"]) for i in out] == [("Data Journalist: Build Interactive Stories", "https://ft.example.com/careers/9")]   # the employer's own page wins
+    assert not any("google." in i["url"] for i in out)
     assert src["_diag"] == ('searches today (rows found): "data journalist jobs in United Kingdom" 3; '
-                            "1 only listed on sign-up-walled aggregators: they open on Google Jobs; 1 duplicate copies merged")
+                            "1 left out: only on sign-up-walled aggregators, with no link to the employer's own page; 1 duplicate copies merged")
 
 
 def test_veto_title_rules_out_warehouse_data_reporters():

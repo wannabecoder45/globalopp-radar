@@ -515,18 +515,11 @@ TRUSTED = re.compile(r"linkedin\.com|indeed\.|glassdoor\.|reed\.co\.uk|totaljobs
                      r"pinpointhq\.|careers\.|jobs\.", re.I)
 
 
-def google_jobs_link(j):
-    """A Google Jobs search for this one listing (title, employer, place). Google shows the advert with every way to apply,
-    including the employer's own page when it has one."""
-    where = j.get("job_city") or j.get("job_location") or ""
-    q = " ".join(x for x in (j.get("job_title"), j.get("employer_name"), where) if x)
-    return f"https://www.google.com/search?{urlencode({'q': q, 'ibp': 'htl;jobs'})}" if q else ""
-
-
 def jsearch_pick(j):
     """The best link for a Google for Jobs result and how good it is: 0 the employer's own page, 1 a trusted board,
-    2 another open site, 3 Google Jobs itself (when the only copies sit on sign-up-walled aggregators such as JobLeads,
-    Jobrapido or BeBee: many newsroom jobs reach Google only that way, so they open on Google Jobs instead of being lost)."""
+    2 another open site. A result that only sits on sign-up-walled aggregators (JobLeads, Jobrapido, BeBee) gets no link:
+    those copies are often out of date, and a search page is no substitute for the advert, so it is left out. The
+    employer's own careers site, scraped as a source of its own, is where such jobs should come from."""
     opts = [o for o in (j.get("apply_options") or []) if isinstance(o, dict) and o.get("apply_link")]
     main = j.get("job_apply_link") or ""
     if main and j.get("job_apply_is_direct") and not WALLED.search(main):
@@ -540,7 +533,7 @@ def jsearch_pick(j):
     for link in [main] + [o["apply_link"] for o in opts]:
         if link and not WALLED.search(link):
             return link, 2
-    return google_jobs_link(j), 3
+    return "", 3
 
 
 def jsearch_link(j):
@@ -569,7 +562,7 @@ def fetch_jsearch(src):
     host = "jsearch.p.rapidapi.com"
     per = {"year": "a year", "month": "a month", "week": "a week", "day": "a day", "hour": "an hour"}
     out, errors, first_error = [], 0, ""
-    kept_meta, via_google, merged = [], 0, 0      # one entry per kept listing, for merging aggregator copies
+    kept_meta, walled, merged = [], 0, 0          # one entry per kept listing, for merging aggregator copies
     searched = []                                  # rows each search returned, for the source health note
     # several sets of searches, one set a day in turn: more coverage for the same monthly quota
     if src.get("query_sets"):
@@ -615,6 +608,7 @@ def fetch_jsearch(src):
                 loc += " (Remote)"
             link, quality = jsearch_pick(j)
             if not link:
+                walled += 1       # only on sign-up-walled aggregators: no official or open page to send anyone to
                 continue
             meta = {"emp": re.sub(r"[^a-z]", "", (j.get("employer_name") or "").lower()), "quality": quality,
                     "words": set(_WORD_RX.findall((j.get("job_description") or "").lower())[:150]),
@@ -628,8 +622,6 @@ def fetch_jsearch(src):
                     continue      # the copy already kept has as good a link and a plainer title
             pt = q.get("types") == "PARTTIME" or (j.get("job_employment_type") or "").upper() == "PARTTIME"
             team = j.get("job_publisher", "")
-            if quality == 3:
-                team = f"Google Jobs (listed via {team})" if team else "Google Jobs"
             item = new_item(src, j.get("job_title"), link, org=j.get("employer_name", ""),
                             location=loc, text=j.get("job_description", ""), posted=j.get("job_posted_at_datetime_utc") or j.get("job_posted_at_timestamp"),
                             salary=sal, team=team, default_country=cc)
@@ -642,10 +634,9 @@ def fetch_jsearch(src):
                 kept_meta.append(meta)
     if errors == len(queries):
         raise RuntimeError(f"every JSearch request failed ({first_error})")
-    via_google = sum(1 for m in kept_meta if m["quality"] == 3)
     notes = [f"searches today (rows found): {', '.join(searched)}"] if searched else []
-    if via_google:
-        notes.append(f"{via_google} only listed on sign-up-walled aggregators: they open on Google Jobs")
+    if walled:
+        notes.append(f"{walled} left out: only on sign-up-walled aggregators, with no link to the employer's own page")
     if merged:
         notes.append(f"{merged} duplicate copies merged")
     if notes:
@@ -2203,6 +2194,9 @@ def run():
         it["first_seen_at"] = previous.get(it["id"], {}).get("first_seen_at") or NOW_ISO
     for pid, p in previous.items():
         if pid in by_id or p.get("source_key", "").startswith("preview-"):
+            continue
+        if (p.get("url") or "").startswith("https://www.google.com/search"):
+            dropped["no official link (Google Jobs search)"] = dropped.get("no official link (Google Jobs search)", 0) + 1
             continue
         kind = p.get("source_key", "").split("-")[0]
         if p.get("source_key") in carry_keys or (kind in ("feed", "page") and p.get("source_key") not in active_indexes):

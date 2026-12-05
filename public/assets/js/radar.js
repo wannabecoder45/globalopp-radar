@@ -150,7 +150,6 @@ function rowHTML(it) {
   const saved = tracker.has(it.id);
   const time = it.posted_at || it.first_seen_at;
   const tags = (it.topics || []).filter((key) => FOCUS_TOPICS.includes(key));
-  const viaGoogle = /^Google Jobs/.test(it.team || "");
   const place = `${it.country ? flag(it.country) + " " : it.remote ? "🌐 " : ""}${esc(it.location || it.country || (it.remote ? "Remote" : "Location not stated"))}${it.remote && !/remote/i.test(it.location || "") ? " · Remote" : ""}`;
   return `<article class="row${it.brand ? " brand" : ""}" role="listitem" data-id="${esc(it.id)}" data-rank="${it._rank ?? ""}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
     <div class="av av-${esc(it.category)}" aria-hidden="true">${esc(initials(it.org))}</div>
@@ -158,7 +157,7 @@ function rowHTML(it) {
       <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}${tags.map((key) => `<span class="topic-tag">${esc(TOPICS[key])}</span>`).join("")}</div></div>
     <div class="right">
       <div class="badges">${it.brand ? '<span class="b brand" title="A big name in news, media, tech or international work">★ Big name</span>' : ""}${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
-      <div class="sub">${viaGoogle ? '<span class="vchip muted" title="Only advertised on sign-up job boards, so the link opens it on Google Jobs">Via Google Jobs</span>' : ""}${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
+      <div class="sub">${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
 }
