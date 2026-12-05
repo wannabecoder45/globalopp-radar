@@ -1550,6 +1550,24 @@ JR_DATE = r"(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{
 JR_CLOSES_RX = re.compile(r"\b(?:clos(?:es|ing(?: date)?)|deadline)\b\s*:?\s*(?:on\s+)?" + JR_DATE, re.I)
 JR_POSTED_RX = re.compile(r"\bposted\b\s*:?\s*(?:on\s+)?" + JR_DATE, re.I)
 JR_LABEL_RX = re.compile(r"(?:closes|closing date|deadline|posted|location|where|salary(?: details)?|pay|rate|via)\s*:?", re.I)
+JR_LOCSAL_CLASS = re.compile(r"location.?salary", re.I)
+JR_LABELS_CLASS = re.compile(r"job.?labels?$|job.?tags?$", re.I)
+JR_DESC_CLASS = re.compile(r"^(?:description|excerpt|job.?summary)$", re.I)
+JR_SEP_RX = re.compile(r"\s+[-–—|]\s+")
+
+
+def _jr_place_pay(s):
+    """'London. Hybrid (2 days in the office) - £30,000-35,000pa' -> (place, pay): the split is the last ' - ' before the
+    pay starts, so ranges such as '£40,000 - £50,000' and places such as 'White City, London - 3 days a week' stay whole."""
+    s = re.sub(r"\s+", " ", s or "").strip()
+    m = JR_PAY_RX.search(s)
+    seps = list(JR_SEP_RX.finditer(s[: m.start()] if m else s))
+    if not seps:
+        return ("", s) if m else (s, "")
+    cut = seps[-1] if m else seps[0]
+    return s[: cut.start()].strip(" .,;"), s[cut.end():].strip()
+
+
 JR_SKIP_RX = re.compile(r"^(?:via\b|posted\b|apply\b|read more|find out more|view (?:job|role|details)|more info|share\b|save\b|"
                         r"show me jobs)", re.I)
 
@@ -1622,17 +1640,29 @@ def fetch_journoresources(src):
             while sib is not None and n < 8 and not listings_in(sib) and not heading_rx.match(sib.name or ""):
                 parts.append(sib)
                 sib, n = sib.find_next_sibling(), n + 1
-        lines = []
-        for x in parts:
-            for ln in x.get_text("\n").split("\n"):
-                ln = re.sub(r"\s+", " ", ln).strip(" •\u2022\t|,")
-                if not ln:
-                    continue
-                if lines and JR_LABEL_RX.fullmatch(lines[-1]):
-                    lines[-1] = lines[-1].rstrip(" :") + ": " + ln        # 'Closes' and its date in separate tags
-                else:
-                    lines.append(ln)
-        return lines
+        def classed(rx_):
+            return [el for x in parts for el in [x] + x.find_all(True) if any(rx_.search(c) for c in (el.get("class") or []))]
+
+        # Journo Resources marks its fields: 'locationSalary' holds 'Place - Pay', 'jr-job-labels' the tags, and
+        # 'description' a short summary of adverts it hosts. Pages without those classes fall back to reading lines.
+        locsal, labels, desc = classed(JR_LOCSAL_CLASS), classed(JR_LABELS_CLASS), classed(JR_DESC_CLASS)
+        def lines_of(els):
+            out_ = []
+            for x in els:
+                for ln in x.get_text("\n").split("\n"):
+                    ln = re.sub(r"\s+", " ", ln).strip(" •\u2022\t|,")
+                    if not ln:
+                        continue
+                    if out_ and JR_LABEL_RX.fullmatch(out_[-1]):
+                        out_[-1] = out_[-1].rstrip(" :") + ": " + ln          # 'Closes' and its date in separate tags
+                    else:
+                        out_.append(ln)
+            return out_
+        own = set(lines_of(locsal[:1] + desc))
+        return {"lines": [ln for ln in lines_of(parts) if ln not in own],
+                "locsal": " ".join(lines_of(locsal[:1])),
+                "tags": [t for t in lines_of([li for el in labels for li in el.find_all("li")] or labels) if len(t) <= 40],
+                "desc": " ".join(lines_of(desc))}
 
     out, seen, budget = [], set(), src.get("detail_limit", 40)
     for a, href in links:
@@ -1642,9 +1672,12 @@ def fetch_journoresources(src):
         seen.add(key)
         label = " ".join(a.get_text(" ").split())
         title, org = (x.strip() for x in label.rsplit(",", 1))
-        tags, pay, closes, place, posted = [], "", "", "", ""
-        for line in card_text(a):
-            if line in (label, title, org) or JR_LABEL_RX.fullmatch(line):
+        box = card_text(a)
+        tags, pay, closes, place, posted = list(dict.fromkeys(box["tags"])), "", "", "", ""
+        if box["locsal"]:
+            place, pay = _jr_place_pay(box["locsal"])
+        for line in box["lines"]:
+            if line in (label, title, org) or line in tags or JR_LABEL_RX.fullmatch(line):
                 continue
             for rx_, which in ((JR_CLOSES_RX, "closes"), (JR_POSTED_RX, "posted")):
                 m = rx_.search(line)
@@ -1667,15 +1700,18 @@ def fetch_journoresources(src):
                 else:
                     pay = pay or lab.group(2)
                 continue
-            if not pay and JR_PAY_RX.search(line) and len(line) <= 120:
-                pay = line
+            if box["locsal"]:
+                continue                     # place and pay already come from the marked field
+            if not pay and JR_PAY_RX.search(line) and len(line) <= 160:
+                place_, pay = _jr_place_pay(line)
+                place = place or place_
             elif not place and len(line) <= 80 and not re.search(r"[.!?]$", line):
                 place = line
         if any(re.match(r"remote", t, re.I) for t in tags) and "remote" not in place.lower():
             place = (place + " (Remote)").strip()
         listed = "\n".join(x for x in (label, ", ".join(tags) and "Listed on Journo Resources as: " + ", ".join(tags) + ".",
                                        place and f"Location: {place}", pay and f"Pay: {pay}",
-                                       closes and f"Closes: {closes}") if x)
+                                       closes and f"Closes: {closes}", box["desc"]) if x)
         it = new_item(src, title, href, org=org, location=place, text=listed, salary=pay, posted=posted, default_country="GB",
                       part_time_hint=any(re.match(r"part[- ]time", t, re.I) for t in tags))
         if closes:
@@ -2538,8 +2574,8 @@ REMOTE_TEXT_RX = re.compile(r"\b(fully remote|remote[- ]first|100% remote|work(i
 def normalise(item, src, registers):
     cc, region, remote = geo.parse_location(item["location"], item.pop("default_country", "") or src.get("country", ""))
     remote = remote or bool(REMOTE_TEXT_RX.search((item.get("text") or "")[:2500]))
-    if not src["key"].startswith("prog-") and not deep_link(item.get("url")):
-        return False, "link goes to a homepage, not the opening"
+    if not src["key"].startswith("prog-") and not deep_link(item.get("url")) and not src.get("keep_all"):
+        return False, "link goes to a homepage, not the opening"    # (a board kept whole keeps a link to the employer's careers page)
     item.update({"country": cc, "region": region, "remote": remote})
     if (src.get("part_time_hint") or item.pop("part_time_hint", False)) and not classifier.PT_RX.search(item.get("text") or ""):
         item["text"] = (item.get("text") or "") + f"\n\nListed as part-time by {src['name'].split(' (')[0]}."
