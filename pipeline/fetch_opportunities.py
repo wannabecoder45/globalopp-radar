@@ -365,7 +365,8 @@ def fetch_ashby(src):
 
 # ======================================================================== job-search APIs
 def fetch_arbeitnow(src):
-    base = src.get("base", "https://www.arbeitnow.com/api/job-board-api") + "?visa_sponsorship=true"
+    visa_only = src.get("visa_only", True)
+    base = src.get("base", "https://www.arbeitnow.com/api/job-board-api") + ("?visa_sponsorship=true" if visa_only else "?")
     out = []
     for page in range(1, src.get("pages", 3) + 1):
         data = polite_get(f"{base}&page={page}").json()
@@ -374,10 +375,25 @@ def fetch_arbeitnow(src):
             loc = (j.get("location") or "") + (" (Remote)" if j.get("remote") else "")
             out.append(new_item(src, j.get("title"), j.get("url"), org=j.get("company_name", ""), location=loc,
                                 text=text_of(j.get("description", "")), posted=j.get("created_at"),
-                                team=", ".join((j.get("tags") or [])[:3]), visa_feed=True,
+                                team=", ".join((j.get("tags") or [])[:3]), visa_feed=visa_only,
                                 job_types=", ".join(j.get("job_types") or []), default_country=src.get("country", "").upper()))
         if not rows or not (data.get("links") or {}).get("next"):
             break
+    budget = src.get("detail_limit", 40) if src.get("official_links") else 0
+    for it in out:                       # each advert page links to the employer's own system (SmartRecruiters, Teamtailor...)
+        if budget <= 0:
+            break
+        if not worth_reading(it["title"]) or not robots_ok(it["url"]):
+            continue
+        budget -= 1
+        try:
+            apply = official_link(polite_get(it["url"]).text, it["url"])
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception:
+            continue
+        if apply:
+            it["apply_url"] = canonical(apply)
     return base, out
 
 

@@ -991,6 +991,44 @@ def test_placement_staff_roles_are_jobs_and_conflict_research_internships_stay()
     assert p.relevant(hrw, s, th)[0]
 
 
+def test_more_newsroom_data_titles_count_as_data_journalism():
+    item = lambda t: {"title": t, "category": "job", "org": "News Org"}
+    for t in ["Senior Journalist, Data & Forensics", "Statistics Correspondent", "Data Desk Reporter", "Senior Data Producer",
+              "Data Visualisation Designer", "Information Designer", "Lead Data Scientist, Newsroom Analytics"]:
+        assert "data-journalism" in focus.topics(item(t), ""), t
+    for t in ["Data Team Lead", "Information Developer", "Statistical Reporting Analyst", "Data Engineer"]:
+        assert "data-journalism" not in focus.topics(item(t), ""), t
+
+
+def test_arbeitnow_whole_uk_feed_takes_the_employers_link_from_each_advert(pipeline, monkeypatch):
+    feed = {"data": [{"title": "Data Journalist", "url": "https://www.arbeitnow.co.uk/jobs/companies/acme/data-journalist-1", "company_name": "Acme News",
+                      "location": "London", "remote": False, "description": "<p>Find stories in data.</p>", "created_at": 1764900000,
+                      "tags": ["Media"], "job_types": ["full time"]},
+                     {"title": "Forklift Driver", "url": "https://www.arbeitnow.co.uk/jobs/companies/acme/forklift-2", "company_name": "Acme Logistics",
+                      "location": "Leeds", "remote": False, "description": "", "created_at": 1764900000, "tags": [], "job_types": []}],
+            "links": {"next": None}}
+    page = """<html><body><a href="https://www.arbeitnow.co.uk/jobs">All jobs</a>
+      <a class="btn" href="https://jobs.smartrecruiters.com/AcmeNews/744000098765-data-journalist">Apply now</a></body></html>"""
+    asked = []
+
+    class Reply:
+        def __init__(self, data=None, text=""):
+            self.data, self.text = data, text
+
+        def json(self):
+            return self.data
+    monkeypatch.setattr(pipeline, "robots_ok", lambda url: True)
+    monkeypatch.setattr(pipeline, "polite_get", lambda url, **kw: asked.append(url) or (Reply(data=feed) if "api/job-board-api" in url else Reply(text=page)))
+    src = {"key": "api-arbeitnow-uk-all", "name": "Arbeitnow UK (all)", "type": "arbeitnow", "base": "https://www.arbeitnow.co.uk/api/job-board-api",
+           "country": "gb", "visa_only": False, "pages": 1, "official_links": True}
+    _, out = pipeline.fetch_arbeitnow(src)
+    assert asked[0] == "https://www.arbeitnow.co.uk/api/job-board-api?&page=1"                      # no visa-only filter
+    t = {i["title"]: i for i in out}
+    assert t["Data Journalist"]["apply_url"] == "https://jobs.smartrecruiters.com/AcmeNews/744000098765-data-journalist"
+    assert not t["Data Journalist"].get("visa_feed") and "apply_url" not in t["Forklift Driver"]   # not worth opening
+    assert len(asked) == 2
+
+
 def test_veto_title_rules_out_warehouse_data_reporters():
     import scoring
     p = scoring.Profile({"roles": ["data reporter"], "gate": {"min_score": 1}, "veto_title": ["warehouse administrator", "4on/4off"]})

@@ -3829,6 +3829,21 @@
    "_note": "Free, no key. UK roles the employer marks as visa-sponsored. Credit: arbeitnow.co.uk"
   },
   {
+   "name": "Arbeitnow UK (all jobs from employers' own systems)",
+   "type": "arbeitnow",
+   "provider": "uk-all",
+   "base": "https://www.arbeitnow.co.uk/api/job-board-api",
+   "country": "gb",
+   "visa_only": false,
+   "pages": 15,
+   "every_hours": 6,
+   "hour_offset": 2,
+   "official_links": true,
+   "detail_limit": 40,
+   "focus_source": true,
+   "_note": "Free, no key. Every UK job Arbeitnow collects from employers' own hiring systems (SmartRecruiters, Teamtailor, Recruitee and others), not only visa-sponsored ones; the employer's own link is read from each advert page for Apply. Credit: arbeitnow.co.uk"
+  },
+  {
    "name": "Jooble (UK)",
    "type": "jooble",
    "host": "uk.jooble.org",
@@ -3983,7 +3998,7 @@
      "label": "data journalism",
      "limit": 15,
      "first_limit": 40,
-     "title": "\"data journalist\" OR \"data journalism\" OR \"data reporter\" OR \"visual journalist\" OR \"graphics journalist\" OR \"graphics reporter\" OR \"graphics editor\" OR \"data visualisation\" OR \"data visualization\" OR \"interactive journalist\" OR \"news analytics\""
+     "title": "\"data journalist\" OR \"data journalism\" OR \"data reporter\" OR \"data editor\" OR \"data producer\" OR \"data desk\" OR \"data & forensics\" OR \"data and forensics\" OR \"visual journalist\" OR \"graphics journalist\" OR \"graphics reporter\" OR \"graphics editor\" OR \"data visualisation\" OR \"data visualization\" OR \"interactive journalist\" OR \"statistics correspondent\" OR \"visual investigations\" OR \"news analytics\" OR \"newsroom developer\""
     },
     {
      "label": "OSINT and investigations",
