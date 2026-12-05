@@ -2520,6 +2520,7 @@ def run():
     active_indexes = {src["key"] for src in sources if src.get("active_index")}
     carry_days = {src["key"]: (NOW - dt.timedelta(days=int(src["carry_days"]))).isoformat(timespec="seconds").replace("+00:00", "Z")
                   for src in sources if src.get("carry_days")}
+    off_keys = {src["key"] for src in sources if src.get("enabled") is False}
     for it in items:
         it["first_seen_at"] = previous.get(it["id"], {}).get("first_seen_at") or NOW_ISO
     for pid, p in previous.items():
@@ -2527,6 +2528,9 @@ def run():
             continue
         if (p.get("url") or "").startswith("https://www.google.com/search"):
             dropped["no official link (Google Jobs search)"] = dropped.get("no official link (Google Jobs search)", 0) + 1
+            continue
+        if p.get("source_key") in off_keys:          # a source switched off takes its listings with it
+            dropped["source switched off"] = dropped.get("source switched off", 0) + 1
             continue
         kind = p.get("source_key", "").split("-")[0]
         if p.get("source_key") in carry_keys or (kind in ("feed", "page") and p.get("source_key") not in active_indexes):

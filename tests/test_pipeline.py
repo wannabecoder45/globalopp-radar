@@ -964,6 +964,22 @@ def test_reliefweb_feed_items_name_their_country_organisation_and_closing_date(p
     assert t["Field Data Officer"]["org"] == "IOM" and "South Sudan" in t["Field Data Officer"]["location"]
 
 
+def test_switching_a_source_off_removes_its_listings(pipeline, monkeypatch):
+    assert pipeline.run() == 0
+    first, _, _ = outputs(pipeline)
+    journo = [i for i in first["items"] if i["source_key"].startswith("page-journo")]
+    assert journo                                                    # page listings normally persist between runs
+    cfg = json.loads(json.dumps(pipeline.CFG))
+    for p in cfg["pages"]:
+        if p["name"].startswith("Journo Resources"):
+            p["enabled"] = False
+    monkeypatch.setattr(pipeline, "CFG", cfg)
+    pipeline.HEALTH.clear()
+    assert pipeline.run() == 0
+    second, stats, _ = outputs(pipeline)
+    assert not [i for i in second["items"] if i["source_key"].startswith("page-journo")]
+
+
 def test_veto_title_rules_out_warehouse_data_reporters():
     import scoring
     p = scoring.Profile({"roles": ["data reporter"], "gate": {"min_score": 1}, "veto_title": ["warehouse administrator", "4on/4off"]})
