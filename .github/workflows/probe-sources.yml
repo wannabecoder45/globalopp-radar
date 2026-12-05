@@ -11,7 +11,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install requests beautifulsoup4
-      - name: Probe each candidate (robots.txt first; nothing is fetched where it disallows)
+      - name: Look inside the readable candidates (robots.txt first; nothing is fetched where it disallows)
         run: |
           python - <<'PY'
           import json, re, time, urllib.robotparser
@@ -20,109 +20,123 @@ jobs:
           from bs4 import BeautifulSoup
           UA = "GlobalOppRadar/1.0 (personal opportunity tracker; respects robots.txt)"
           S = requests.Session(); S.headers["User-Agent"] = UA
-          ATS = re.compile(r"greenhouse\.io|lever\.co|workable\.com|ashbyhq\.com|smartrecruiters\.com|teamtailor\.com|pinpointhq\.com|"
-                           r"bamboohr\.com|recruitee\.com|myworkdayjobs\.com|oraclecloud\.com|successfactors|tal\.net|eploy|hireful|"
-                           r"applytojob\.com|breezy\.hr|personio\.|jobvite\.com|icims\.com|taleo\.net|rippling|hibob\.com|dayforcehcm|"
-                           r"cezanne|careers-page\.com|workforcenow|ultipro|paylocity|manatal|webitrent|tribepad|engageats|"
-                           r"jobs\.ac\.uk/job|charityjob\.co\.uk/jobs/|reliefweb\.int/job/|beapplied\.com|app\.beapplied|"
-                           r"jobtrain|networx|kallidus|cornerstoneondemand|avature\.net|jobs\.gov\.uk|civilservicejobs", re.I)
-          WALL = re.compile(r"Just a moment\.\.\.|cf-chl|challenge-platform|confirm you.re a real person|captcha|Access denied|"
-                            r"Attention Required|px-captcha|perimeterx|distil_r_captcha|Pardon Our Interruption", re.I)
           robots = {}
           def allowed(url):
               p = urlparse(url); base = f"{p.scheme}://{p.netloc}"
               if base not in robots:
                   rp = urllib.robotparser.RobotFileParser()
                   try:
-                      r = S.get(base + "/robots.txt", timeout=15)
-                      rp.parse(r.text.splitlines() if r.status_code == 200 else [])
+                      r = S.get(base + "/robots.txt", timeout=15); rp.parse(r.text.splitlines() if r.status_code == 200 else [])
                   except requests.RequestException:
                       rp.parse([])
                   robots[base] = rp
               return robots[base].can_fetch(UA, url)
-          C = [
-           ("workable-search", "https://jobs.workable.com/api/v1/jobs?query=data%20journalist&location=United%20Kingdom"),
-           ("workable-search", "https://jobs.workable.com/api/v1/jobs?query=OSINT&location=United%20Kingdom"),
-           ("workable-search", "https://jobs.workable.com/api/v1/jobs?query=intern&location=London"),
-           ("gijn", "https://gijn.org/jobs/"), ("gijn", "https://gijn.org/gijn/jobs/feed"), ("gijn", "https://gijn.org/jobs/feed/"),
-           ("gijn", "https://gijn.org/wp-json/wp/v2/types"),
-           ("charityjob", "https://www.charityjob.co.uk/jobs/data-journalist"), ("charityjob", "https://www.charityjob.co.uk/jobs/investigations"),
-           ("charityjob", "https://www.charityjob.co.uk/jobs/research-officer"),
-           ("reliefweb", "https://reliefweb.int/jobs/rss.xml"), ("reliefweb", "https://reliefweb.int/jobs/rss.xml?search=open%20source"),
-           ("reliefweb", "https://reliefweb.int/jobs?search=OSINT"),
-           ("creativeaccess", "https://opportunities.creativeaccess.org.uk/jobs"),
-           ("creativeaccess", "https://opportunities.creativeaccess.org.uk/jobs/internship-traineeship"),
-           ("sky", "https://careers.sky.com/jobs"), ("sky", "https://careers.sky.com/sitemap.xml"), ("sky", "https://careers.sky.com/jobs/t-R0047562"),
-           ("guardian", "https://workwithus.theguardian.com/"), ("guardian", "https://workwithus.theguardian.com/jobs/"),
-           ("newsuk", "https://www.newscareers.co.uk/vacancies/"), ("newsuk", "https://www.newscareers.co.uk/sitemap.xml"),
-           ("newsuk", "https://www.newscareers.co.uk/vacancies/4633/shopping-writer"),
-           ("pressgazette", "https://www.pressgazette.co.uk/jobs/"), ("ual", "https://creativeopportunities.arts.ac.uk/"),
-           ("isd", "https://www.isdglobal.org/careers/"), ("rusi", "https://www.rusi.org/careers"), ("rusi", "https://www.rusi.org/about-us/work-with-us"),
-           ("iiss", "https://www.iiss.org/careers/"), ("chatham", "https://www.chathamhouse.org/about-us/work-us"),
-           ("car", "https://www.conflictarm.com/careers/"), ("osc", "https://www.opensourcecentre.org/careers"),
-           ("privacyintl", "https://privacyinternational.org/jobs"), ("demos", "https://demos.co.uk/jobs/"),
-           ("ofcom", "https://www.ofcom.org.uk/about-ofcom/jobs"), ("storyful", "https://storyful.com/careers/"),
-           ("newsguard", "https://www.newsguardtech.com/careers/"), ("graphika", "https://graphika.com/careers"),
-           ("controlrisks", "https://www.controlrisks.com/careers"), ("kroll", "https://careers.kroll.com/"),
-           ("janes", "https://www.janes.com/about-us/careers"), ("itn", "https://www.itn.co.uk/careers"),
-           ("channel4", "https://careers.channel4.com/"), ("pamedia", "https://pa.media/careers/"),
-           ("dcthomson", "https://www.dcthomson.co.uk/careers/"), ("amnesty", "https://www.amnesty.org/en/careers/"),
-           ("amnestyuk", "https://www.amnesty.org.uk/jobs"), ("globalwitness", "https://www.globalwitness.org/en/about-us/jobs/"),
-           ("occrp", "https://www.occrp.org/en/careers"), ("tbij", "https://www.thebureauinvestigates.com/jobs"),
-           ("fullfact", "https://fullfact.org/about/jobs/"), ("airwars", "https://airwars.org/about/jobs/"),
-           ("forensicarch", "https://forensic-architecture.org/about/jobs"), ("tortoise", "https://www.tortoisemedia.com/careers"),
-           ("independent", "https://www.independent.co.uk/service/careers"), ("standard", "https://www.standard.co.uk/service/careers"),
-           ("nationalworld", "https://www.nationalworld.com/careers"), ("which", "https://www.which.co.uk/about-which/careers"),
-           ("transparencyuk", "https://www.transparency.org.uk/jobs"), ("spotlight", "https://www.spotlightcorruption.org/jobs"),
-           ("lighthouse", "https://www.lighthousereports.com/jobs/"), ("ap", "https://www.ap.org/careers/"),
-           ("afp", "https://www.afp.com/en/careers"), ("ion", "https://ionanalytics.com/careers/"),
-           ("bellingcat", "https://www.bellingcat.com/about/careers/"), ("financeuncovered", "https://www.financeuncovered.org/jobs"),
-           ("mysociety", "https://www.mysociety.org/about/jobs/"), ("ons", "https://careers.ons.gov.uk/"),
-          ]
-          for label, url in C:
-              out = {"label": label, "url": url}
+          def get(url):
+              if not allowed(url):
+                  print("ROBOTS DISALLOW", url); return None
+              time.sleep(1.2)
               try:
-                  if not allowed(url):
-                      out["robots"] = "DISALLOWED (not fetched)"; print(json.dumps(out)); continue
-                  r = S.get(url, timeout=25, allow_redirects=True)
-                  t = r.text or ""
-                  out.update(status=r.status_code, final=r.url if r.url != url else "", ctype=r.headers.get("content-type", "")[:40], bytes=len(t))
-                  if WALL.search(t[:20000]):
-                      out["wall"] = WALL.search(t[:20000]).group(0)
-                  ct = out["ctype"]
-                  if "json" in ct:
-                      try:
-                          d = r.json()
-                          if isinstance(d, dict):
-                              out["json_keys"] = list(d)[:12]
-                              for k, v in d.items():
-                                  if isinstance(v, list):
-                                      out[f"len_{k}"] = len(v)
-                                      if v and isinstance(v[0], dict):
-                                          out[f"item_keys_{k}"] = list(v[0])[:25]
-                                          out[f"sample_{k}"] = json.dumps(v[0])[:600]
-                          elif isinstance(d, list):
-                              out["json_list"] = len(d); out["sample"] = json.dumps(d[:1])[:600]
-                      except ValueError:
-                          out["json"] = "bad"
-                  elif "xml" in ct or t.lstrip().startswith("<?xml") or "<rss" in t[:500]:
-                      out["xml_items"] = len(re.findall(r"<item[\s>]|<url>|<entry[\s>]", t))
-                      out["xml_titles"] = re.findall(r"<title>(?:<!\[CDATA\[)?([^<\]]{3,90})", t)[:6]
-                      out["xml_locs"] = re.findall(r"<loc>([^<]{5,140})</loc>", t)[:8]
-                  else:
-                      soup = BeautifulSoup(t, "html.parser")
-                      out["title"] = (soup.title.get_text(" ", strip=True) if soup.title else "")[:90]
-                      links = sorted({urljoin(r.url, a["href"]) for a in soup.find_all("a", href=True)})
-                      out["n_links"] = len(links)
-                      ats = [l for l in links if ATS.search(l)]
-                      out["ats_links"] = ats[:10]
-                      out["job_links"] = [l for l in links if re.search(r"/(jobs?|vacanc\w*|careers?|opportunit\w*|positions?|roles?)/[^/?#]{3,}", l, re.I)][:10]
-                      out["next_data"] = "__NEXT_DATA__" in t
-                      scripts = re.findall(r"https?://[a-z0-9.-]*(?:oraclecloud|myworkdayjobs|successfactors|greenhouse|lever|workable|teamtailor|pinpointhq|smartrecruiters|ashbyhq|tal\.net|eploy|hireful|avature)[^\"'\s<>]{0,120}", t)
-                      out["ats_in_source"] = sorted(set(scripts))[:8]
-                      out["text_sample"] = re.sub(r"\s+", " ", soup.get_text(" "))[:300]
+                  r = S.get(url, timeout=25)
+                  print("GET", r.status_code, len(r.text), url, "->", r.url if r.url != url else "")
+                  return r
               except Exception as e:
-                  out["error"] = str(e)[:200]
-              print(json.dumps(out, ensure_ascii=False))
-              time.sleep(1.5)
+                  print("ERR", url, str(e)[:150]); return None
+          def links(r, rx, n=8, ctx=False):
+              soup = BeautifulSoup(r.text, "html.parser"); seen = []
+              for a in soup.find_all("a", href=True):
+                  u = urljoin(r.url, a["href"])
+                  if re.search(rx, u) and u not in [s[0] for s in seen]:
+                      card = a.find_parent(["li", "article", "tr", "div"]) if ctx else None
+                      seen.append((u, " ".join(a.get_text(" ").split())[:80], re.sub(r"\s+", " ", card.get_text(" "))[:260] if card is not None else ""))
+              print("  links matching", rx, len(seen))
+              for s in seen[:n]:
+                  print("   ", s)
+          def section(t): print("\n==========", t)
+
+          section("workable search")
+          r = get("https://jobs.workable.com/api/v1/jobs?query=journalist&location=United%20Kingdom")
+          if r is not None:
+              d = r.json(); print("  totalSize", d.get("totalSize"), "next", bool(d.get("nextPageToken")))
+              for j in d.get("jobs", [])[:2]:
+                  j = {k: v for k, v in j.items() if k not in ("description", "benefitsSection", "requirementsSection", "socialSharingDescription")}
+                  print("  ", json.dumps(j)[:900])
+          r = get("https://jobs.workable.com/api/v1/jobs?query=intern&location=United%20Kingdom&workplace=any")
+          if r is not None:
+              d = r.json(); print("  totalSize", d.get("totalSize"), [j["title"] for j in d.get("jobs", [])][:12])
+
+          section("charityjob")
+          for u in ["https://www.charityjob.co.uk/jobs/data-journalist", "https://www.charityjob.co.uk/jobs?keywords=data%20journalist",
+                    "https://www.charityjob.co.uk/jobs/research"]:
+              r = get(u)
+              if r is not None:
+                  soup = BeautifulSoup(r.text, "html.parser")
+                  for f in soup.find_all("form")[:3]:
+                      print("  form", f.get("action"), f.get("method"), [i.get("name") for i in f.find_all(["input", "select"])][:12])
+                  m = re.search(r"([\d,]+)\s+Jobs", soup.get_text(" ")); print("  count text:", m.group(0) if m else None)
+                  links(r, r"charityjob\.co\.uk/jobs/[^/]+/[^/]+/\d+", 5, ctx=True)
+
+          section("press gazette")
+          r = get("https://pressgazette.co.uk/media-jobs/")
+          if r is not None:
+              soup = BeautifulSoup(r.text, "html.parser")
+              for a in soup.find_all("a", href=True)[:60]:
+                  t = " ".join(a.get_text(" ").split())
+                  if len(t) > 12: print("   ", a["href"][:110], "|", t[:80])
+
+          section("creative access next data")
+          r = get("https://opportunities.creativeaccess.org.uk/jobs/internship-traineeship")
+          if r is not None:
+              m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', r.text, re.S)
+              if m:
+                  d = json.loads(m.group(1)); pp = d.get("props", {}).get("pageProps", {})
+                  print("  pageProps keys", list(pp)[:20])
+                  def find_lists(x, path=""):
+                      if isinstance(x, dict):
+                          for k, v in x.items(): find_lists(v, path + "." + k)
+                      elif isinstance(x, list) and x and isinstance(x[0], dict) and any(k in x[0] for k in ("title", "jobTitle", "name")):
+                          print("  list at", path, len(x), "keys", list(x[0])[:30]); print("   sample", json.dumps(x[0])[:900])
+                  find_lists(pp)
+
+          section("news uk")
+          r = get("https://www.newscareers.co.uk/live-jobs.xml")
+          if r is not None: print(r.text[:1500])
+          r = get("https://www.newscareers.co.uk/vacancies/vacancy-search-results.aspx")
+          if r is not None: links(r, r"newscareers\.co\.uk/vacancies/\d+/", 6, ctx=True)
+
+          section("reliefweb rss")
+          r = get("https://reliefweb.int/jobs/rss.xml?search=OSINT")
+          if r is not None:
+              i = r.text.find("<item"); print(r.text[i:i + 2200])
+
+          section("amnesty")
+          r = get("https://careers.amnesty.org/vacancy/find/results/")
+          if r is not None: links(r, r"careers\.amnesty\.org/vacancy/(?!find)", 6, ctx=True)
+          r = get("https://www.amnesty.org.uk/about/who-we-are/work-with-us/vacancies/")
+          if r is not None: links(r, r"ciphr-irecruit\.com/applicants/vacancy/|work-with-us/vacancies/[a-z0-9-]{6,}", 8, ctx=True)
+
+          section("ap successfactors xml")
+          r = get("https://career8.successfactors.com/career?company=associated&career_ns=job_listing_summary&resultType=XML")
+          if r is not None: print(r.text[:1800])
+
+          section("which / ons / channel4 / pa / kroll / sky / guardian / graphika / fullfact")
+          for u, rx in [("https://careers.which.co.uk/jobs/search", r"/jobs?/[^/]+/?|vacanc"),
+                        ("https://careers.ons.gov.uk/", r"job|vacanc|civilservicejobs"),
+                        ("https://careers.channel4.com/", r"job|vacanc|role"),
+                        ("https://pressassociation.com/who-we-are/careers", r"job|vacanc|role|career"),
+                        ("https://careers.kroll.com/en", r"/job"),
+                        ("https://careers.sky.com/jobs", r"/jobs?/"),
+                        ("https://workwithus.theguardian.com/", r"job|vacanc|role|career|oracle"),
+                        ("https://www.graphika.com/careers", r"job|greenhouse|lever|ashby|workable"),
+                        ("https://fullfact.org/about/careers/", r"teamtailor|job"),
+                        ("https://www.newsguardtech.com/careers/", r"/careers/[a-z0-9-]+/?$"),
+                        ("https://demos.co.uk/jobs/", r"demos\.co\.uk/(jobs|vacanc|careers)/[a-z0-9-]+/?$"),
+                        ("https://www.lighthousereports.com/jobs/", r"lighthousereports\.com/(jobs|careers)/[a-z0-9-]+/?$"),
+                        ("https://www.bellingcat.com/about/careers/", r"bellingcat\.com/(about/careers|jobs)/[a-z0-9-]+/?$")]:
+              r = get(u)
+              if r is None: continue
+              links(r, rx, 8)
+              srcs = re.findall(r'(?:src|href)="([^"]+(?:api|jobs|vacanc|teamtailor|oracle|workday|greenhouse|lever|ashby)[^"]*)"', r.text, re.I)
+              print("  script/api refs:", sorted(set(srcs))[:10])
+              apis = re.findall(r'https?://[^"\'\s<>]+(?:api|graphql|search)[^"\'\s<>]{0,80}', r.text)
+              print("  api-looking urls:", sorted(set(apis))[:8])
           PY
