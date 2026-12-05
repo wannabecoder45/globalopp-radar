@@ -88,7 +88,9 @@ def test_focused_topics_and_uk_hours_are_evidence_based():
     # checking your own copy is not verification work; checking other people's claims is
     assert focus.topics(item("Personal Finance Reporter"), "• Apply sound editorial judgement and rigorous fact-checking to ensure accuracy.") == []
     assert focus.topics(item("Reporter"), "You will fact-check viral claims and images circulating on social media.") == ["osint"]
-    assert focus.topics(item("Senior Data Journalist"), "Join our PR & Comms team.") == []
+    # a data journalist title counts even in a research company's comms team (GWI); other "journalist" roles there don't
+    assert focus.topics(item("Senior Data Journalist"), "Join our PR & Comms team.") == ["data-journalism"]
+    assert focus.topics(item("Content Journalist"), "Join our PR & Comms team.") == []
     assert focus.topics(item("PhD in Media and Communication Studies", category="phd"), "") == ["media-phd"]
     assert focus.topics(item("European Cross-border Grants", category="fellowship"), "Investigative reporting.") == ["journalism-funding"]
     for country, title, text, expected in [
@@ -1521,14 +1523,19 @@ def test_media_contacts_job_api_lists_open_vacancies_with_the_agency_as_advertis
              "meta": {"_job_location": "London", "_company_name": "Media Contacts Ltd", "_filled": 0, "_remote_position": 0,
                       "_job_salary_display": "£50,000 - £80,000"}},
             {"date_gmt": "2026-10-23T09:08:01", "link": "https://www.media-contacts.co.uk/job/filled/", "title": {"rendered": "Filled role"},
-             "content": {"rendered": ""}, "meta": {"_filled": 1}}]
+             "content": {"rendered": ""}, "meta": {"_filled": 1}},
+            {"date_gmt": "2026-10-23T09:08:01", "link": "https://www.media-contacts.co.uk/job/pr/", "title": {"rendered": "PR Account Manager"},
+             "content": {"rendered": ""}, "meta": {}},
+            {"date_gmt": "2024-01-02T09:08:01", "link": "https://www.media-contacts.co.uk/job/old/", "title": {"rendered": "Reporter"},
+             "content": {"rendered": ""}, "meta": {}}]
     monkeypatch.setattr(pipeline, "robots_ok", lambda url: True)
     monkeypatch.setattr(pipeline, "polite_get", lambda url, params=None, **kw: _Reply(rows, headers={"X-WP-TotalPages": "1"}))
     src = {"key": "api-wp_job_manager-media-contacts", "name": "Media Contacts", "base": "https://www.media-contacts.co.uk",
-           "org": "Media Contacts (recruitment agency)", "agency": "Media Contacts", "country": "GB"}
+           "org": "Media Contacts (recruitment agency)", "agency": "Media Contacts", "country": "GB",
+           "title_must": "journalis|reporter|editor|analyst|data", "max_age_days": 400}
     api, out = pipeline.fetch_wp_job_manager(src)
     assert api == "https://www.media-contacts.co.uk/wp-json/wp/v2/job-listings"
-    [it] = out                                    # the filled vacancy is left out
+    [it] = out                                    # the filled vacancy, the PR role and the stale listing are left out
     assert it["title"] == "Lead Data Journalist, M&A" and it["org"] == "Media Contacts (recruitment agency)"
     assert it["url"].startswith("https://www.media-contacts.co.uk/job/lead-data-journalist-ma")
     assert it["location"] == "London" and it["salary"] == "£50,000 - £80,000" and it["posted_at"].startswith("2025-11-07")
@@ -1537,7 +1544,7 @@ def test_media_contacts_job_api_lists_open_vacancies_with_the_agency_as_advertis
 
 def test_nhs_jobs_api_names_employer_place_salary_and_closing_date(pipeline, monkeypatch):
     xml = ("<?xml version='1.0' encoding='UTF-8'?><nhsJobs><vacancyDetails><id>5768254</id><reference>C9196-26-00050</reference>"
-           "<title>Population Health Data Analyst</title><description>Band 7, part-time ...</description>"
+           "<title>Population Health Data Analyst &amp;amp; Insight</title><description>Band 7, part-time ...</description>"
            "<employer>Guy's and St Thomas' NHS Foundation Trust</employer><type>Fixed-Term</type><salary>£58133.00 to £65261.00</salary>"
            "<closeDate>2026-12-10</closeDate><postDate>2026-12-03T11:54:49.978783906</postDate>"
            "<url>https://beta.jobs.nhs.uk/candidate/jobadvert/C9196-26-00050</url><locations><location>London, SE1 7NJ</location></locations>"
@@ -1554,7 +1561,7 @@ def test_nhs_jobs_api_names_employer_place_salary_and_closing_date(pipeline, mon
     src = {"key": "api-nhs_jobs-uk", "name": "NHS Jobs", "searches": ["data analyst", "information analyst"], "max_pages": 2}
     _, out = pipeline.fetch_nhs_jobs(src)
     [it] = out                                    # the same vacancy from two searches is listed once
-    assert it["url"] == "https://www.jobs.nhs.uk/candidate/jobadvert/C9196-26-00050"
+    assert it["url"] == "https://www.jobs.nhs.uk/candidate/jobadvert/C9196-26-00050" and it["title"] == "Population Health Data Analyst & Insight"
     assert it["org"] == "Guy's and St Thomas' NHS Foundation Trust" and it["location"] == "London, SE1 7NJ"
     assert it["salary"] == "£58133 to £65261" and it["deadline"] == "2026-12-10" and it["part_time_hint"]
     assert "Skilled Worker sponsorship" in it["text"]          # the full advert was read

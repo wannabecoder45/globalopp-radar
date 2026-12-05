@@ -4461,7 +4461,9 @@
    "every_hours": 6,
    "domain": "media-contacts.co.uk",
    "field": "Data & Journalism",
-   "_note": "Media Contacts recruits for financial news, data and intelligence publishers (data journalists, reporters, editors) and PR agencies. Its WordPress job API lists every open vacancy; the client is unnamed, so the agency's own advert is the official page."
+   "_note": "Media Contacts recruits for financial news, data and intelligence publishers (data journalists, reporters, editors) and PR agencies. Its WordPress job API lists every open vacancy; the client is unnamed, so the agency's own advert is the official page. Only editorial, research and data roles are read (the agency also recruits for PR firms), and listings posted more than about 13 months ago are skipped as likely stale.",
+   "title_must": "journalis|reporter|editor|correspondent|analyst|research|data|writer|news|investigat|fact",
+   "max_age_days": 400
   },
   {
    "name": "NHS Jobs (data, information and research roles)",
@@ -4475,8 +4477,7 @@
     "data scientist",
     "research assistant",
     "insight analyst",
-    "intelligence analyst",
-    "communications officer"
+    "intelligence analyst"
    ],
    "max_pages": 2,
    "detail_limit": 30,
@@ -4534,7 +4535,9 @@
    ],
    "domain": "google.com",
    "sponsor_history": true,
-   "_note": "Google's careers search page, first page of results per query only (its robots.txt asks crawlers not to page further)."
+   "_note": "Google's careers search page, first page of results per query only (its robots.txt asks crawlers not to page further).",
+   "enabled": false,
+   "off_reason": "the radar's robots.txt check reads Google's rules as asking automated readers to stay off its careers search, so it is left off"
   },
   {
    "name": "TikTok careers (London: trust and safety, risk, research, data and internships)",

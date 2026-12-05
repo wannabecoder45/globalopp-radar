@@ -915,12 +915,16 @@ def fetch_wp_job_manager(src):
     if not robots_ok(api):
         raise RuntimeError("robots.txt disallows the job listings")
     out, page, pages = [], 1, 1
+    keep = re.compile(src["title_must"], re.I) if src.get("title_must") else None
+    oldest = (NOW - dt.timedelta(days=int(src.get("max_age_days", 3650)))).strftime("%Y-%m-%d")
     while page <= min(pages, int(src.get("max_pages", 5))):
         r = polite_get(api, params={"per_page": 100, "page": page})
         pages = int(r.headers.get("X-WP-TotalPages") or 1)
         for j in r.json():
             meta = j.get("meta") or {}
-            if str(meta.get("_filled") or "0").lower() not in ("0", "", "false"):
+            title = html.unescape((j.get("title") or {}).get("rendered") or "")
+            if str(meta.get("_filled") or "0").lower() not in ("0", "", "false") or (keep and not keep.search(title)) \
+                    or (j.get("date_gmt") or "9")[:10] < oldest:
                 continue
             where = (meta.get("_job_location") or "").strip()
             if str(meta.get("_remote_position") or "0") in ("1", "True", "true"):
@@ -928,7 +932,7 @@ def fetch_wp_job_manager(src):
             company = (meta.get("_company_name") or "").strip()
             org = src.get("org", "") if not company or company.lower().startswith(src.get("agency", "\0").lower()) else company
             posted = (j.get("date_gmt") or "") + "Z" if j.get("date_gmt") else ""
-            out.append(new_item(src, html.unescape((j.get("title") or {}).get("rendered") or ""), j.get("link") or "", org=org,
+            out.append(new_item(src, title, j.get("link") or "", org=org,
                                 location=where, text=text_of((j.get("content") or {}).get("rendered") or ""), posted=posted,
                                 salary=html.unescape(meta.get("_job_salary_display") or ""), default_country=src.get("country", "")))
         page += 1
@@ -947,7 +951,7 @@ def fetch_nhs_jobs(src):
             root = ET.fromstring(raw.encode("utf-8", "ignore"))
             rows = root.findall(".//vacancyDetails")
             for v in rows:
-                g = lambda tag: (v.findtext(tag) or "").strip()
+                g = lambda tag: html.unescape(v.findtext(tag) or "").strip()      # titles arrive double-escaped ("&amp;amp;")
                 vid = g("reference") or g("id")
                 if not vid or vid in seen:
                     continue

@@ -151,7 +151,9 @@ def topics(item, text):
         if any(pattern.search(subject) for pattern in (REPORTING_FUND, DATA, OSINT, ACADEMIC)):
             tags.append("journalism-funding")
     is_programme = category in {"phd", "fellowship"}
-    if not is_programme and (PR_ROLE.search(title) or PR_DESK.search(text[:800])):
+    # a PR or comms desk is not a newsroom, unless the title itself is a data journalism one (a data journalist in a
+    # research company's comms team still does data journalism)
+    if not is_programme and (PR_ROLE.search(title) or (PR_DESK.search(text[:800]) and not DATA.search(title))):
         return tags
     duties = "\n".join(part for part in sentences(text[:7200]) if DUTY.search(part) and not OPTIONAL.search(part))
     if DATA.search(title) or (REPORTING_ROLE.search(title) and (DATA.search(duties) or DATA_DUTY.search(duties))):
