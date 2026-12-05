@@ -137,7 +137,7 @@ def polite_post(url, tries=3, **kw):
     return polite("POST", url, tries, **kw)
 
 
-SECRET_ENV = ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY", "SERPAPI_KEY")
+SECRET_ENV = ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "REED_API_KEY", "JOOBLE_API_KEY", "RAPIDAPI_KEY", "SERPAPI_KEY", "FANTASTIC_JOBS_API_KEY")
 
 
 def scrub(text):
@@ -467,7 +467,7 @@ def fetch_reed(src):
         if len(old) > len(it["text"]) + 50 and ("apply_url" in cached or refresh <= 0):
             it["text"] = old
             if "apply_url" in cached:        # '' means read before: applied for on Reed itself
-                it["apply_url"] = cached["apply_url"]
+                it["apply_url"] = "" if same_site(cached["apply_url"], it["url"]) else cached["apply_url"]
             continue
         if len(old) > len(it["text"]) + 50:
             refresh -= 1                     # read before Reed's external links were kept: read once more, a few a run
@@ -649,6 +649,68 @@ def fetch_jsearch(src):
     if notes:
         src["_diag"] = "; ".join(notes)
     return f"https://{host}/search", out
+
+
+def fetch_fantastic(src):
+    """Fantastic.jobs: jobs read straight from employers' own career sites (Greenhouse, Workday, Lever, Ashby, iCIMS,
+    SmartRecruiters and about 50 more applicant tracking systems, polled hourly). Each job's url is the advert on the
+    employer's own site. Plans count requests and jobs returned (the free trial: 50 requests and 500 jobs a week), so
+    the searches are few and capped: the first run looks back first_time_frame (7 days), later runs ask only for jobs
+    indexed since (time_frame, 24 hours), and carry_days keeps earlier finds listed."""
+    key = os.getenv("FANTASTIC_JOBS_API_KEY")
+    if not key:
+        raise NotConfigured("needs a key: add the FANTASTIC_JOBS_API_KEY secret (see README)")
+    first = not (DETAILS / f"{src['key']}.json").exists()
+    window = src.get("first_time_frame", "7d") if first else src.get("time_frame", "24h")
+    per = {"YEAR": "a year", "MONTH": "a month", "WEEK": "a week", "DAY": "a day", "HOUR": "an hour"}
+    out, found, errors, first_error, budget = [], [], 0, "", int(src.get("max_jobs", 200))
+    for q in src["searches"]:
+        limit = min(int(q.get("first_limit" if first else "limit", q.get("limit", 25))), budget)
+        if limit <= 0:
+            break
+        params = {"time_frame": window, "limit": limit, "location": q.get("location", src.get("location", '"United Kingdom"')),
+                  "description_format": "text"}
+        for name in ("title", "description", "ai_employment_type", "ai_work_arrangement", "ai_experience_level", "exclude_source"):
+            if q.get(name):
+                params[name] = q[name]
+        try:
+            r = polite_get("https://data.fantastic.jobs/v1/active-ats", params=params, headers={"Authorization": f"Bearer {key}"})
+            rows = r.json()
+        except requests.exceptions.ProxyError:
+            raise
+        except Exception as e:
+            errors += 1
+            resp = getattr(e, "response", None)
+            first_error = first_error or scrub(f"HTTP {resp.status_code}: {one_line(resp.text, 120)}" if resp is not None else str(e)[:160])
+            continue
+        rows = rows if isinstance(rows, list) else (rows.get("jobs") or rows.get("data") or []) if isinstance(rows, dict) else []
+        budget -= len(rows)
+        found.append(f"{q.get('label') or q.get('title', '')[:40]} {len(rows)}")
+        for j in rows:
+            url = (j.get("url") or "").strip() if isinstance(j, dict) else ""
+            if not url.startswith("http") or WALLED.search(url):
+                continue
+            places = j.get("locations_derived") or []
+            loc = places[0] if places else ""
+            remote = j.get("location_type") == "TELECOMMUTE" or (j.get("ai_work_arrangement") or "").startswith("Remote")
+            if remote and "remote" not in loc.lower():
+                loc = f"{loc} (Remote)".strip()
+            cur, lo, hi = j.get("ai_salary_currency") or "", j.get("ai_salary_min_value"), j.get("ai_salary_max_value")
+            lo = lo or j.get("ai_salary_value")
+            sal = money(cur, lo, hi, per.get((j.get("ai_salary_unit_text") or "").upper(), "")) if lo and cur else ""
+            it = new_item(src, j.get("title"), url, org=j.get("organization") or "", location=loc, text=j.get("description_text") or "",
+                          posted=j.get("date_posted") or j.get("date_created"), salary=sal,
+                          default_country="GB" if "United Kingdom" in (j.get("countries_derived") or []) else "")
+            if j.get("date_valid_through"):
+                it["deadline"] = str(j["date_valid_through"])[:10]
+            if "PART_TIME" in (j.get("ai_employment_type") or []):
+                it["part_time_hint"] = True
+            out.append(it)
+    if errors and not found:
+        raise RuntimeError(f"every Fantastic.jobs request failed ({first_error})")
+    src["_diag"] = (f"{'first run, past ' + window if first else 'new in the past ' + window}: " + ", ".join(found)
+                    + (f"; {errors} searches failed ({first_error})" if errors else ""))
+    return "https://data.fantastic.jobs/v1/active-ats", out
 
 
 # ------------------------------------------------------------------------ more job-board platforms (December 2026)
@@ -1755,7 +1817,7 @@ FETCHERS = {"academictransfer": targeted(academictransfer.fetch), "jobbnorge": t
             "serpapi": targeted(serpapi.fetch), "targeted_rss": targeted(careers.rss), "career_index": targeted(careers.index),
             "funding_call": targeted(funding.fetch), "journalismfund": targeted(funding.journalismfund),
             "greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "arbeitnow": fetch_arbeitnow,
-            "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch,
+            "adzuna": fetch_adzuna, "reed": fetch_reed, "jooble": fetch_jooble, "jsearch": fetch_jsearch, "fantastic": fetch_fantastic,
             "smartrecruiters": fetch_smartrecruiters, "journoresources": fetch_journoresources, "w4mp": fetch_w4mp,
             "rss": fetch_feed, "page": fetch_page, "programmes": fetch_programmes, "remote": fetch_remote,
             "workday": fetch_workday, "avature": fetch_avature, "wp_json": fetch_wp_json,
@@ -2400,11 +2462,6 @@ def collapse(items, dropped):
                     seen.add((where, x["url"]))
                     rep["variants"].append({"location": where, "url": x["url"]})
             rep["variants"] = rep["variants"][:15]
-            if not rep.get("apply_url"):     # Apply goes to the employer's own page when any copy knows it
-                official = next((x["apply_url"] for x in g if x.get("apply_url")), "") or \
-                    next((x["url"] for x in g if x is not rep and OFFICIAL_APPLY_RX.search(x.get("url") or "")), "")
-                if official and official != rep["url"]:
-                    rep["apply_url"] = official
             rep["also"] = len(rep["variants"]) - 1
             if not rep["also"]:
                 rep.pop("variants")
@@ -2492,6 +2549,20 @@ def watch():
     print(f"watchlist: {ok}/{len(result['visa']) + len(result['programmes'])} pages checked")
 
 
+def same_site(a, b):
+    host = lambda u: urlparse(u or "").netloc.lower().removeprefix("www.")
+    return bool(host(a)) and host(a) == host(b)
+
+
+def keep_apply_url(it, src):
+    """An employer's own link is only ever set by Reed (externalUrl) or by a job board page read for it (official_links),
+    and never sits on the board's own site. Anything else came from an earlier merge that lent one posting's link to
+    another, and goes."""
+    a = it.get("apply_url")
+    if a and (same_site(a, it.get("url")) or not (src.get("type") == "reed" or src.get("official_links"))):
+        it.pop("apply_url", None)
+
+
 def rescore_carried(items, dropped):
     """Listings carried over from earlier runs get today's profile score, gate and visa check, using their stored description."""
     shards, kept = {}, []
@@ -2503,6 +2574,7 @@ def rescore_carried(items, dropped):
             kept.append(it)
             continue
         key = it.get("source_key", "")
+        keep_apply_url(it, sources.get(key, {}))
         if key not in shards:
             f = DETAILS / f"{key}.json"
             try:

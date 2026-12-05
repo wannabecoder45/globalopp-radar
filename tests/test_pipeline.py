@@ -766,7 +766,29 @@ def test_board_copy_and_employer_listing_become_one_row_with_the_employers_link(
     own = {"id": "b", "title": "Data Journalist (Ignites)", "org": "FT Specialist", "location": "London", "country": "GB",
            "url": "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5", "source_key": "greenhouse-financialtimes33", "badge": "Likely", "fit": 80}
     out = pipeline.collapse([nctj, own], {})
-    assert len(out) == 1 and out[0]["apply_url"] == "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5"
+    assert len(out) == 1 and (out[0].get("apply_url") or out[0]["url"]) == "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5"
+    # two separate openings with the same title at one employer stay apart in their links: neither lends its link to the other
+    a = {"id": "c", "title": "Regional Editor", "org": "Newsquest", "location": "Glasgow", "country": "GB", "url": "https://careers.newsquest.co.uk/en/postings/1",
+         "source_key": "disc-pinpoint-newsquest", "badge": "Likely", "fit": 70}
+    b = dict(a, id="d", location="Bristol", url="https://careers.newsquest.co.uk/en/postings/2")
+    [row] = pipeline.collapse([a, b], {})
+    assert "apply_url" not in row and {v["url"] for v in row["variants"]} == {a["url"], b["url"]}
+
+
+def test_carried_listings_lose_links_lent_by_an_earlier_merge(pipeline):
+    reed = {"type": "reed"}
+    lent = {"url": "https://www.reed.co.uk/jobs/senior-press-officer/1", "apply_url": "https://www.reed.co.uk/jobs/senior-press-officer/2"}
+    pipeline.keep_apply_url(lent, reed)
+    assert "apply_url" not in lent                                            # another Reed posting, not the employer
+    own = {"url": "https://www.reed.co.uk/jobs/data-journalist/1", "apply_url": "https://acme.workable.com/j/ABC"}
+    pipeline.keep_apply_url(own, reed)
+    assert own["apply_url"] == "https://acme.workable.com/j/ABC"
+    other = {"url": "https://boards.greenhouse.io/x/jobs/1", "apply_url": "https://acme.workable.com/j/ABC"}
+    pipeline.keep_apply_url(other, {"type": "greenhouse"})                    # this source never sets one
+    assert "apply_url" not in other
+    nctj = {"url": "https://www.nctj.com/jobs/x", "apply_url": "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/5"}
+    pipeline.keep_apply_url(nctj, {"official_links": True})
+    assert nctj["apply_url"].startswith("https://job-boards")
 
 
 def test_strict_sources_never_run_twice_in_their_interval(pipeline):
@@ -775,6 +797,59 @@ def test_strict_sources_never_run_twice_in_their_interval(pipeline):
     assert pipeline.ran_lately(src, {"JSearch (Google for Jobs)": ago(11)})        # forced last night: today's noon turn waits
     assert not pipeline.ran_lately(src, {"JSearch (Google for Jobs)": ago(20)})
     assert not pipeline.ran_lately(src, {})
+
+
+def test_fantastic_jobs_reads_employer_career_sites_within_its_quota(pipeline, monkeypatch):
+    import pytest
+    import requests
+    import types
+    monkeypatch.setenv("FANTASTIC_JOBS_API_KEY", "zpka_test_secret")
+    job = {"id": 1, "title": "Data Visualisation Intern", "url": "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/123",
+           "source": "greenhouse", "source_type": "ats", "date_created": "2026-12-04T10:00:00", "date_posted": "2026-12-03T09:00:00",
+           "date_valid_through": "2026-12-20T23:59:00", "organization": "Financial Times", "locations_derived": ["London, England, United Kingdom"],
+           "countries_derived": ["United Kingdom"], "location_type": None, "ai_work_arrangement": "Hybrid", "ai_employment_type": ["INTERN", "PART_TIME"],
+           "ai_salary_currency": "GBP", "ai_salary_min_value": 35000, "ai_salary_max_value": 40000, "ai_salary_unit_text": "YEAR",
+           "description_text": "Help the data desk build charts and graphics."}
+    calls = []
+
+    class Reply:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def json(self):
+            return self.rows
+
+    def fake(url, params=None, headers=None, **kw):
+        calls.append((url, dict(params), dict(headers)))
+        return Reply([job] if "journalist" in params["title"] else [])
+    monkeypatch.setattr(pipeline, "polite_get", fake)
+    src = {"key": "api-fantastic-x", "name": "Fantastic.jobs", "type": "fantastic",
+           "searches": [{"label": "data journalism", "title": '"data journalist"', "limit": 15, "first_limit": 40},
+                        {"label": "internships", "title": "media", "ai_employment_type": "INTERN", "limit": 15, "first_limit": 40}]}
+    _, out = pipeline.fetch_fantastic(src)
+    url, params, headers = calls[0]
+    assert url == "https://data.fantastic.jobs/v1/active-ats" and headers == {"Authorization": "Bearer zpka_test_secret"}
+    assert params["time_frame"] == "7d" and params["limit"] == 40 and params["location"] == '"United Kingdom"'   # first run: a week back
+    assert calls[1][1]["ai_employment_type"] == "INTERN"
+    [it] = out
+    assert it["url"] == "https://job-boards.eu.greenhouse.io/financialtimes33/jobs/123" and it["org"] == "Financial Times"   # the employer's own advert
+    assert it["location"] == "London, England, United Kingdom" and it["salary"] == "£35,000–£40,000 a year" and it["deadline"] == "2026-12-20"
+    assert it["part_time_hint"] and src["_diag"] == "first run, past 7d: data journalism 1, internships 0"
+    # once its adverts are saved, runs ask only for jobs new in the past day, with the smaller caps
+    pipeline.DETAILS.mkdir(parents=True, exist_ok=True)
+    (pipeline.DETAILS / "api-fantastic-x.json").write_text("{}")
+    calls.clear()
+    pipeline.fetch_fantastic(src)
+    assert calls[0][1]["time_frame"] == "24h" and calls[0][1]["limit"] == 15
+    # a refused key: reported, with the key masked
+    def refuse(url, **kw):
+        raise requests.HTTPError(response=types.SimpleNamespace(status_code=401, text="invalid key zpka_test_secret"))
+    monkeypatch.setattr(pipeline, "polite_get", refuse)
+    with pytest.raises(RuntimeError, match=r"HTTP 401: invalid key \*\*\*"):
+        pipeline.fetch_fantastic(src)
+    monkeypatch.delenv("FANTASTIC_JOBS_API_KEY")
+    with pytest.raises(pipeline.NotConfigured):
+        pipeline.fetch_fantastic(src)
 
 
 def test_veto_title_rules_out_warehouse_data_reporters():

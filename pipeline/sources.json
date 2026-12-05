@@ -3827,6 +3827,55 @@
    "carry_days": 30
   },
   {
+   "name": "Fantastic.jobs (employers' own career sites)",
+   "type": "fantastic",
+   "every_hours": 24,
+   "hour_offset": 6,
+   "strict_schedule": true,
+   "focus_source": true,
+   "carry_days": 30,
+   "first_time_frame": "7d",
+   "time_frame": "24h",
+   "max_jobs": 200,
+   "location": "\"United Kingdom\"",
+   "searches": [
+    {
+     "label": "data journalism",
+     "limit": 15,
+     "first_limit": 40,
+     "title": "\"data journalist\" OR \"data journalism\" OR \"data reporter\" OR \"visual journalist\" OR \"graphics journalist\" OR \"graphics reporter\" OR \"graphics editor\" OR \"data visualisation\" OR \"data visualization\" OR \"interactive journalist\" OR \"news analytics\""
+    },
+    {
+     "label": "OSINT and investigations",
+     "limit": 15,
+     "first_limit": 40,
+     "title": "OSINT OR \"open source intelligence\" OR \"open-source intelligence\" OR \"open source investigator\" OR \"intelligence analyst\" OR \"intelligence researcher\" OR \"investigations analyst\" OR \"investigative researcher\" OR \"due diligence analyst\" OR \"fact checker\" OR verification"
+    },
+    {
+     "label": "internships",
+     "limit": 15,
+     "first_limit": 40,
+     "ai_employment_type": "INTERN",
+     "title": "journalism OR journalist OR editorial OR newsroom OR data OR research OR investigations OR intelligence OR media OR reporter OR analyst"
+    },
+    {
+     "label": "part-time",
+     "limit": 10,
+     "first_limit": 30,
+     "ai_employment_type": "PART_TIME",
+     "title": "journalist OR reporter OR editor OR researcher OR \"research assistant\" OR \"data analyst\" OR interviewer OR \"fact checker\" OR writer"
+    },
+    {
+     "label": "data analyst",
+     "limit": 10,
+     "first_limit": 30,
+     "ai_experience_level": "0-2,2-5",
+     "title": "\"data analyst\" OR \"insight analyst\" OR \"insights analyst\" OR \"research analyst\" OR \"business intelligence analyst\""
+    }
+   ],
+   "_note": "Fantastic.jobs reads jobs straight from employers' own career sites (Greenhouse, Workday, Lever, Ashby, iCIMS, SmartRecruiters and about 50 more applicant tracking systems), so every link is the employer's own advert. Plans count requests and jobs returned; the free trial allows 50 requests and 500 jobs a week for 7 days. So: five capped UK searches once a day at 06:00 UTC, the first run looking back 7 days and later runs asking only for jobs new in the past 24 hours (about 35 requests and at most 570 jobs in the first week, usually far fewer), with earlier finds kept for 30 days. On a paid plan, raise limit and max_jobs."
+  },
+  {
    "name": "Himalayas (remote jobs open to the UK)",
    "type": "remote",
    "provider": "himalayas",
