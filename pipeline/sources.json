@@ -1624,7 +1624,10 @@
    "category": "job",
    "link_regex": "journoresources\\.org\\.uk/job/|totaljobs\\.com/job/|indeed\\.com/(viewjob|rc/clk)|workable\\.com/|lever\\.co/|greenhouse\\.io/|smartrecruiters\\.com/|myworkdayjobs\\.com/|ashbyhq\\.com/|teamtailor\\.com/|recruitee\\.com/|pinpointhq\\.com/|bamboohr\\.com/",
    "official_links": true,
-   "detail_limit": 40
+   "detail_limit": 80,
+   "keep_all": true,
+   "max_items": 400,
+   "note": "Every listing on the board is kept (keep_all), whatever its match score and whatever site it links to; link_regex only adds links that sit outside a heading."
   },
   {
    "name": "W4MP: parliament, politics and policy jobs",

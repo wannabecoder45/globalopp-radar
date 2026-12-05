@@ -1540,36 +1540,167 @@ def fetch_smartrecruiters(src):
     return base, out
 
 
+JR_TAG_RX = re.compile(r"^(?:internships?|full[- ]time|part[- ]time|apprenticeships?|freelance(?: gigs?| work| roles?)?|next step jobs?|"
+                       r"senior jobs?|starting out|remote(?: working)?|hybrid(?: working)?|graduate schemes?|fellowships?|contract|"
+                       r"temporary|fixed[- ]term(?: contract)?|bursar(?:y|ies)|work experience|trainee(?:ships?)?|entry[- ]level|"
+                       r"staff jobs?|paid|volunteer(?:ing)?)$", re.I)
+JR_PAY_RX = re.compile(r"[£€$]\s?\d|\b\d[\d,.]*\s?k\b|\bp\.?a\.?\b|per (?:annum|year|hour|day|week|month)|\bday rate\b|freelance rate|"
+                       r"living wage|bursary|pro[- ]rata|\bsalary\b|stipend|\bhourly\b|\bunpaid\b", re.I)
+JR_DATE = r"(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\.?,?\s+\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})"
+JR_CLOSES_RX = re.compile(r"\b(?:clos(?:es|ing(?: date)?)|deadline)\b\s*:?\s*(?:on\s+)?" + JR_DATE, re.I)
+JR_POSTED_RX = re.compile(r"\bposted\b\s*:?\s*(?:on\s+)?" + JR_DATE, re.I)
+JR_LABEL_RX = re.compile(r"(?:closes|closing date|deadline|posted|location|where|salary(?: details)?|pay|rate|via)\s*:?", re.I)
+JR_SKIP_RX = re.compile(r"^(?:via\b|posted\b|apply\b|read more|find out more|view (?:job|role|details)|more info|share\b|save\b|"
+                        r"show me jobs)", re.I)
+
+
+def _jr_date(s):
+    """'01/01/2027' (UK order), '1.1.27' or '1 January 2027' / 'December 2, 2026' -> 'YYYY-MM-DD', or ''."""
+    m = re.search(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})", s or "")
+    if m:
+        d, mo, y = (int(x) for x in m.groups())
+        try:
+            return dt.date(y + 2000 if y < 100 else y, mo, d).isoformat()
+        except ValueError:
+            return ""
+    m = re.search(r"\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\.?,?\s+\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}", s or "")
+    d = parse_day(m.group(0)) if m else None
+    return d.isoformat() if d else ""
+
+
 def fetch_journoresources(src):
-    """Journo Resources' jobs and internships page: links read 'Title, Employer'."""
+    """Journo Resources' jobs board: every listing under 'Current Jobs'. Each listing is a heading link reading 'Title,
+    Employer' that goes straight to the employer's own advert (or, for adverts Journo Resources hosts, to its page about
+    the job, where the employer's link is read), followed by tags (Full-Time, Internship, Part-Time...), location, pay and
+    'Closes DD/MM/YYYY'. Any link target is accepted, not only known job sites, so no listing is lost to an unfamiliar
+    careers site; 'keep_all' in sources.json keeps every listing whatever its match score."""
     url = src["url"]
     if not robots_ok(url):
         raise RuntimeError("robots.txt disallows this page")
     soup = BeautifulSoup(polite_get(url).text, "html.parser")
-    rx = re.compile(src["link_regex"], re.I)
-    out, seen, budget = [], set(), src.get("detail_limit", 40)
-    for a in soup.find_all("a", href=True):
+    for junk in soup.find_all(["script", "style", "noscript", "nav", "footer"]):
+        junk.decompose()
+    board = urlparse(url).netloc.lower().removeprefix("www.")
+    rx = re.compile(src.get("link_regex") or r"(?!)", re.I)
+    heading_rx = re.compile(r"^h[2-6]$")
+    start = next((h for h in soup.find_all(re.compile(r"^h[1-6]$"))
+                  if re.fullmatch(r"\s*current (?:jobs|vacancies|opportunities|listings)\s*", h.get_text(" "), re.I)), None)
+
+    def listing_link(a):
         href = urljoin(url, a["href"]).split("#")[0]
-        text = " ".join(a.get_text(" ").split())
-        if not rx.search(href) or "," not in text or len(text) < 12 or text.lower().startswith(("read ", "apply")):
-            continue
+        p = urlparse(href)
+        host = p.netloc.lower().removeprefix("www.")
+        label = " ".join(a.get_text(" ").split())
+        if p.scheme not in ("http", "https") or not host or NOT_APPLY_HOST_RX.search(host):
+            return ""
+        if "," not in label or len(label) < 8 or JR_SKIP_RX.match(label):
+            return ""
+        if (host == board or host.endswith("." + board)) and "/job/" not in p.path:
+            return ""                                   # the site's own articles and guides
+        in_heading = a.find_parent(heading_rx) is not None or a.find(heading_rx) is not None
+        return href if in_heading or rx.search(href) else ""
+
+    links = [(a, listing_link(a)) for a in (start.find_all_next("a", href=True) if start else soup.find_all("a", href=True))]
+    links = [(a, h) for a, h in links if h]
+    if not links and start:                             # 'Current Jobs' found but the links sit elsewhere: read the whole page
+        links = [(a, h) for a, h in ((a, listing_link(a)) for a in soup.find_all("a", href=True)) if h]
+    keys = {id(a): canonical(h) for a, h in links}
+    stop = {"body", "html", "main", "[document]"}
+
+    def listings_in(el):
+        return len({keys[id(x)] for x in el.find_all("a", href=True) if id(x) in keys})
+
+    def card_text(a):
+        """The listing's own box: the largest element around the link that holds no other listing, plus, where the page
+        lays a listing out as loose siblings (heading, tags, details), the siblings up to the next listing."""
+        node = a
+        while node.parent is not None and node.parent.name not in stop and listings_in(node.parent) <= 1:
+            node = node.parent
+        parts = [node]
+        if not re.search(r"\bclos(?:es|ing)\b|[£€$]\s?\d", node.get_text(" "), re.I):
+            sib, n = node.find_next_sibling(), 0
+            while sib is not None and n < 8 and not listings_in(sib) and not heading_rx.match(sib.name or ""):
+                parts.append(sib)
+                sib, n = sib.find_next_sibling(), n + 1
+        lines = []
+        for x in parts:
+            for ln in x.get_text("\n").split("\n"):
+                ln = re.sub(r"\s+", " ", ln).strip(" •\u2022\t|,")
+                if not ln:
+                    continue
+                if lines and JR_LABEL_RX.fullmatch(lines[-1]):
+                    lines[-1] = lines[-1].rstrip(" :") + ": " + ln        # 'Closes' and its date in separate tags
+                else:
+                    lines.append(ln)
+        return lines
+
+    out, seen, budget = [], set(), src.get("detail_limit", 40)
+    for a, href in links:
         key = canonical(href)
         if key in seen:
             continue
         seen.add(key)
-        title, org = (x.strip() for x in text.rsplit(",", 1))
-        card = a.find_parent(["li", "article", "div", "p"])
-        ctx = text_of(str(card))[:800] if card else ""
-        it = new_item(src, title, href, org=org, text=ctx, default_country="GB")
-        if src.get("official_links") and "journoresources.org.uk/" in href and budget > 0 and worth_reading(title):
+        label = " ".join(a.get_text(" ").split())
+        title, org = (x.strip() for x in label.rsplit(",", 1))
+        tags, pay, closes, place, posted = [], "", "", "", ""
+        for line in card_text(a):
+            if line in (label, title, org) or JR_LABEL_RX.fullmatch(line):
+                continue
+            for rx_, which in ((JR_CLOSES_RX, "closes"), (JR_POSTED_RX, "posted")):
+                m = rx_.search(line)
+                if m and _jr_date(m.group(1)):
+                    if which == "closes":
+                        closes = closes or _jr_date(m.group(1))
+                    else:
+                        posted = posted or _jr_date(m.group(1))
+                    line = (line[:m.start()] + " " + line[m.end():]).strip(" ,;|-–")
+            if not line or JR_SKIP_RX.match(line):
+                continue
+            if JR_TAG_RX.match(line):
+                if line not in tags:
+                    tags.append(line)
+                continue
+            lab = re.match(r"(location|where|salary(?: details)?|pay|rate)\s*:\s*(.+)", line, re.I)
+            if lab:
+                if lab.group(1).lower() in ("location", "where"):
+                    place = place or lab.group(2)
+                else:
+                    pay = pay or lab.group(2)
+                continue
+            if not pay and JR_PAY_RX.search(line) and len(line) <= 120:
+                pay = line
+            elif not place and len(line) <= 80 and not re.search(r"[.!?]$", line):
+                place = line
+        if any(re.match(r"remote", t, re.I) for t in tags) and "remote" not in place.lower():
+            place = (place + " (Remote)").strip()
+        listed = "\n".join(x for x in (label, ", ".join(tags) and "Listed on Journo Resources as: " + ", ".join(tags) + ".",
+                                       place and f"Location: {place}", pay and f"Pay: {pay}",
+                                       closes and f"Closes: {closes}") if x)
+        it = new_item(src, title, href, org=org, location=place, text=listed, salary=pay, posted=posted, default_country="GB",
+                      part_time_hint=any(re.match(r"part[- ]time", t, re.I) for t in tags))
+        if closes:
+            it["deadline"] = closes
+        if "journoresources.org.uk/" in href and budget > 0 and (src.get("keep_all") or worth_reading(title)):
             budget -= 1                      # its page about the job: the full text and the employer's own advert
             try:
                 if robots_ok(href):
                     raw = polite_get(href).text
-                    it["text"] = text_of(raw)[:SET.get("max_detail_chars", 5000)] or ctx
+                    full = text_of(raw)
+                    it["text"] = (listed + "\n\n" + full)[:SET.get("max_detail_chars", 5000)]
                     apply = official_link(raw, href)
                     if apply:
                         it["apply_url"] = canonical(apply)
+                    if not it.get("deadline"):
+                        m = JR_CLOSES_RX.search(full)
+                        if m and _jr_date(m.group(1)):
+                            it["deadline"] = _jr_date(m.group(1))
+                    if not it["posted_at"]:
+                        m = JR_POSTED_RX.search(full)
+                        it["posted_at"] = iso(_jr_date(m.group(1))) if m and _jr_date(m.group(1)) else ""
+                    for name, field in (("location", "location"), ("salary details", "salary")):
+                        m = re.search(rf"\b{name}\s*:\s*([^\n]+)", full, re.I)
+                        if m and not it[field]:
+                            it[field] = one_line(m.group(1), 120)
             except requests.exceptions.ProxyError:
                 raise
             except Exception:
@@ -1577,6 +1708,7 @@ def fetch_journoresources(src):
         out.append(it)
     if not out:
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
+    src["_diag"] = f"{len(out)} listings on the board"
     return url, out
 
 
@@ -2423,7 +2555,10 @@ def normalise(item, src, registers):
     item["register_label"] = {"GB": "On the UK licensed sponsor register", "NL": "On the Dutch IND recognised sponsor register"}.get(cc, "")
     keep, why = classifier.classify(item, src)
     if not keep:
-        return False, why
+        if not (src.get("keep_all") and "category" in item):
+            return False, why
+        for k, v in (("checks", []), ("signals", []), ("clauses", []), ("badge", "Check Description"), ("contradiction", False)):
+            item.setdefault(k, v)            # a board kept whole ('keep_all'): its listing stays, with the advert's wording shown
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
     classifier.settle(item)
     focus.annotate(item, item.get("text") or "")
@@ -2432,6 +2567,8 @@ def normalise(item, src, registers):
     item["brand"] = bool(src.get("brand")) or PROFILE.is_brand(item.get("org") or "")
     item["fit"], item["fit_terms"], title_hit = PROFILE.match(item)
     keep, why = PROFILE.relevant(item, item["fit"], title_hit)
+    if not keep and src.get("keep_all"):
+        keep, why = True, ""                 # every listing on a board kept whole shows, ranked by its match score
     if not keep and not (src.get("focus_source") and focus.keep_as_targeted_lead(item, why)):
         if why == "needs a language you don't speak":
             for lang in item.get("langs") or []:
@@ -3062,7 +3199,8 @@ def rescore_carried(items, dropped):
         text = (shards[key].get(it["id"]) or {}).get("text") or it.get("summary", "")
         if key.startswith(("feed-", "page-")) and key in cats and it.get("category") in ("phd", "job"):
             it["category"] = classifier.category_of(it["title"], cats[key])      # today's rules (a staff job is not a PhD)
-        if not classifier.enrich(it, text):
+        keep_all = bool(sources.get(key, {}).get("keep_all"))
+        if not classifier.enrich(it, text) and not keep_all:
             dropped["advert rules out sponsorship"] = dropped.get("advert rules out sponsorship", 0) + 1
             continue
         it["visa_pay"] = scoring.visa_pay(it, SET.get("visa_rules", {}))
@@ -3076,6 +3214,8 @@ def rescore_carried(items, dropped):
         ok, why = PROFILE.relevant(probe, it["fit"], title_hit)
         it["long_shot"] = bool(probe.get("long_shot"))
         it["hours"] = PROFILE.hours_check(it)
+        if keep_all and not ok:
+            ok, why = True, ""
         if ok or (sources.get(key, {}).get("focus_source") and focus.keep_as_targeted_lead(it, why)):
             it["targeted_lead"] = bool(not ok and focus.reach_unverified(why))
             focus.bump_score(it)

@@ -227,7 +227,7 @@ def write(dest: Path):
                           "field": "Academia & PhDs", "country": "GB", "org": "University of Nottingham"}],
                "pages": [{"name": "Journo Resources: jobs and internships", "parser": "journoresources", "url": "https://www.journoresources.org.uk/journalism-jobs-internships/",
                           "field": "Data & Journalism", "country": "GB", "category": "job",
-                          "link_regex": "journoresources\\.org\\.uk/job/|totaljobs\\.com/job/|indeed\\.com/(viewjob|rc/clk)"},
+                          "link_regex": "journoresources\\.org\\.uk/job/|totaljobs\\.com/job/|indeed\\.com/(viewjob|rc/clk)", "keep_all": True},
                          {"name": "W4MP: parliament, politics and policy jobs", "parser": "w4mp", "url": "https://www.w4mpjobs.org/SearchJobs.aspx?search=alljobs",
                           "field": "Policy & Think Tanks", "country": "GB", "category": "job"},
                          {"name": "Fellowships and funding (official pages)", "parser": "programmes", "category": "fellowship",
