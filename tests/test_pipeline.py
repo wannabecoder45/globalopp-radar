@@ -980,6 +980,17 @@ def test_switching_a_source_off_removes_its_listings(pipeline, monkeypatch):
     assert not [i for i in second["items"] if i["source_key"].startswith("page-journo")]
 
 
+def test_placement_staff_roles_are_jobs_and_conflict_research_internships_stay():
+    import scoring
+    assert classifier.category_of("Work Experience Officer") == "job" and classifier.category_of("Placement Year Officer") == "job"
+    assert classifier.category_of("Newsroom work experience") == "internship" and classifier.category_of("Editorial Intern") == "internship"
+    p = scoring.Profile(json.loads((REPO / "pipeline" / "profile.json").read_text()))
+    hrw = {"title": "Crisis, Conflict and Arms Division Intern", "category": "internship", "country": "GB", "badge": "",
+           "text": "Research military uses of AI, monitor the news and maintain research databases. 16 hours per week."}
+    s, _, th = p.match(hrw)
+    assert p.relevant(hrw, s, th)[0]
+
+
 def test_veto_title_rules_out_warehouse_data_reporters():
     import scoring
     p = scoring.Profile({"roles": ["data reporter"], "gate": {"min_score": 1}, "veto_title": ["warehouse administrator", "4on/4off"]})

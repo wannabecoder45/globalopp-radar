@@ -234,9 +234,14 @@ ACADEMIC_JOB_RX = re.compile(r"postdoc|post-doctoral|lecturer|professor|assistan
                              r"manager|officer|technician|coordinator|director|head of|analyst|scientist", re.I)
 
 
+STAFF_TITLE_RX = re.compile(r"\b(?:officer|co-?ordinator|manager|administrator|adviser|advisor|director|executive|consultant|specialist)\b", re.I)
+
+
 def category_of(title, default="job"):
     t = title or ""
     if INTERN_RX.search(t):
+        if STAFF_TITLE_RX.search(t) and not re.search(r"\bintern(?:ship)?s?\b", t, re.I):
+            return "job"                 # 'Work Experience Officer' runs placements; it isn't one
         return "internship"
     if PHD_RX.search(POSTDOC_RX.sub(" ", t)):    # 'Doctoral Researcher or Postdoctoral Researcher' is still a PhD post
         return "phd"
