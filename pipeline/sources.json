@@ -743,7 +743,11 @@
    "country": "GB",
    "field": "Data & Journalism",
    "domain": "gwi.com",
-   "_note": "Audience research company in London: data journalists and research analysts (found by Fantastic.jobs)."
+   "_note": "Audience research company in London: data journalists and research analysts (found by Fantastic.jobs). GWI's UK company is Trendstream Limited, the name on the sponsor register.",
+   "register_name": [
+    "Trendstream",
+    "GlobalWebIndex"
+   ]
   }
  ],
  "feeds": [
@@ -3803,7 +3807,9 @@
     "PA News"
    ],
    "title_must": "journalis|reporter|editor|data|research|analyst|intern|producer|graduate|trainee|correspondent|visual",
-   "_note": "PA's vacancies (including RADAR, its data journalism newswire) link to its LiveVacancies applicant pages."
+   "_note": "PA's vacancies (including RADAR, its data journalism newswire) link to its LiveVacancies applicant pages.",
+   "enabled": false,
+   "off_reason": "PA's careers page links each vacancy only through a page fragment on its LiveVacancies applicant site (#/applicant/NNNN), which the page reader drops, so no listing can be told apart; PA roles still reach the radar through Reed, JSearch and the NCTJ board."
   }
  ],
  "apis": [

@@ -16,7 +16,7 @@ TOPICS = {
 DATA = re.compile(
     r"\b(?:data(?:[- ]driven|[- ]led)?|computational|database|statistical|statistics|computer[- ]assisted) "
     r"(?:journalis[tm]s?|report(?:ers?|ing(?!\s+(?:analyst|manager|lead|officer)))|correspondents?|editors?|news|storytelling|stories|producers?)|"
-    r"\b(?:graphics(?:[/ ]multimedia)?|interactives?(?: graphics)?|data visuali[sz]ation) "
+    r"\b(?<!motion )(?:graphics(?:[/ ]multimedia)?|interactives?(?: graphics)?|data visuali[sz]ation) "
     r"(?:reporters?|journalis[tm]s?|editors?|producers?|developers?|designers?|interns?(?:hips?)?)\b|"
     r"\bvisuals? (?:reporters?|journalis[tm]s?|editors?|producers?|interns?(?:hips?)?)\b|"
     r"\b(?:reporters?|journalists?|editors?|producers?), (?:visuals|graphics)(?: intensive)?\b|"
