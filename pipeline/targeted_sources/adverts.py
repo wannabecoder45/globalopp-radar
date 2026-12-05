@@ -56,7 +56,7 @@ def advert(ctx, url, *, apply_selector=""):
     job = job_posting(soup)
     for block in soup.select("nav, header, footer, form, script, style, [role=navigation], .site-footer"):
         block.decompose()
-    body = soup.select_one("main, [role=main], article") or soup.body or soup
+    body = soup.find("main") or soup.select_one("[role=main]") or soup.find("article") or soup.body or soup
     text = ctx.text_of(job.get("description") or "") or ctx.text_of(str(body))
     if isinstance(job.get("workHours"), str):
         text = f'Hours: {job["workHours"]}\n\n{text}'

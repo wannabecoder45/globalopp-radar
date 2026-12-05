@@ -8,11 +8,11 @@ from requests import RequestException
 from .adverts import advert, public_links
 
 
-ROLLING = re.compile(r"\b(?:on a rolling basis|rolling deadline|applications? throughout the year|no (?:fixed |application )?deadline)\b", re.I)
+ROLLING = re.compile(r"\b(?:rolling (?:basis|deadline)|applications? throughout the year|no (?:fixed |application )?deadline)\b", re.I)
 APPLY = re.compile(r"\b(?:apply (?:now|today|here)|apply for (?:a|this) grant|how to apply|"
                    r"accept(?:s|ing)? (?:applications?|(?:grant )?proposals?)|"
-                   r"submit (?:an? |your )?(?:application|proposal))\b", re.I)
-CLOSED = re.compile(r"\b(?:applications? (?:for this (?:round|call) )?(?:are|is|have) (?:now )?closed|"
+                   r"submit (?:an? |your )?(?:application|proposal)|(?:this )?grant opportunity is now open)\b", re.I)
+CLOSED = re.compile(r"\b(?:applications? (?:for this (?:round|call) )?(?:(?:are|is|have) )?(?:now )?closed|"
                     r"(?:this call|this round) is closed|no longer accepting applications?)\b", re.I)
 
 

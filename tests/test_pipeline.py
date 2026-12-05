@@ -1671,3 +1671,15 @@ def test_employer_links_preserve_pa_vacancies_and_collapse_cnn_duplicates(pipeli
     wbd = "https://careers.wbd.com/global/en/job/WAMEGLOBALR000110066EXTERNALENGLOBAL/CNN-London-News-Desk-Reporting-Intern"
     workday = "https://warnerbros.wd5.myworkdayjobs.com/global/job/London/CNN-London-News-Desk-Reporting-Intern_R000110066-1"
     assert pipeline.link_key(wbd) == pipeline.link_key(workday)
+
+
+def test_rolling_grant_reads_main_content_after_an_article_preview(pipeline, monkeypatch):
+    src = {"name": "Reporting grants", "key": "page-reporting-grants", "title": "Data Journalism Reporting Grant",
+           "url": "https://grants.example.org/reporting"}
+    raw = """<article>Data Journalism Reporting Grant</article><main>
+        <p>The grant opportunity is now open. We review applications on a first come, rolling basis.</p>
+        </main>"""
+    monkeypatch.setattr(pipeline, "robots_ok", lambda url: True)
+    monkeypatch.setattr(pipeline.S, "get", pipeline.make_fake({src["url"]: raw}))
+    _, rows = pipeline.FETCHERS["funding_call"](src)
+    assert len(rows) == 1 and rows[0]["category_hint"] == "fellowship"
