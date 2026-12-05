@@ -1650,3 +1650,13 @@ def test_fantastic_backfill_asks_weekly_for_every_open_job_in_rare_searches(pipe
     calls.clear()
     pipeline.fetch_fantastic(src)                                               # within the week: the daily window only
     assert [c["time_frame"] for c in calls] == ["24h", "24h"]
+
+    # a weekly-only search (a wider region) makes no request between its backfills
+    src["searches"].append({"label": "data journalism (US long shot)", "title": '"data journalist"', "backfill": "6m", "backfill_only": True,
+                            "backfill_limit": 30, "location": '"United States"'})
+    calls.clear()
+    pipeline.fetch_fantastic(src)
+    assert [(c["time_frame"], c["location"]) for c in calls] == [("24h", '"United Kingdom"'), ("24h", '"United Kingdom"'), ("6m", '"United States"')]
+    calls.clear()
+    pipeline.fetch_fantastic(src)
+    assert len(calls) == 2

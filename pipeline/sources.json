@@ -735,6 +735,15 @@
    "slug": "quantexa",
    "focus_only": true,
    "_note": "Decision intelligence software in London: analyst roles only."
+  },
+  {
+   "org": "GWI",
+   "ats": "greenhouse",
+   "slug": "globalwebindex",
+   "country": "GB",
+   "field": "Data & Journalism",
+   "domain": "gwi.com",
+   "_note": "Audience research company in London: data journalists and research analysts (found by Fantastic.jobs)."
   }
  ],
  "feeds": [
@@ -1522,6 +1531,83 @@
    "category": "job",
    "field": "Academia & PhDs",
    "domain": "timeshighereducation.com"
+  },
+  {
+   "name": "BBC Careers: data journalist",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=data%20journalist",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: visualisation",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=visualisation",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: graphics",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=graphics",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: OSINT",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=OSINT",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: investigations",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=investigations",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: statistics",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=statistics",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
+  },
+  {
+   "name": "BBC Careers: designer reporter",
+   "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=designer%20reporter",
+   "org": "BBC",
+   "register_name": "British Broadcasting Corporation",
+   "title_location": true,
+   "category": "job",
+   "field": "Data & Journalism",
+   "country": "",
+   "domain": "bbc.co.uk"
   }
  ],
  "pages": [
@@ -3702,6 +3788,22 @@
    "_note": "Channel 4's own vacancy list (Salesforce).",
    "enabled": false,
    "off_reason": "the vacancy page's robots.txt asks automated readers to stay away; Channel 4 jobs reach the radar through the NCTJ board"
+  },
+  {
+   "name": "PA Media careers (PA news agency and RADAR data journalism)",
+   "url": "https://thepa.com/careers",
+   "link_regex": "livevacancies\\.co\\.uk/#/applicant/\\d+",
+   "org": "PA Media",
+   "country": "GB",
+   "category": "job",
+   "field": "Data & Journalism",
+   "domain": "thepa.com",
+   "register_name": [
+    "PA Media Group",
+    "PA News"
+   ],
+   "title_must": "journalis|reporter|editor|data|research|analyst|intern|producer|graduate|trainee|correspondent|visual",
+   "_note": "PA's vacancies (including RADAR, its data journalism newswire) link to its LiveVacancies applicant pages."
   }
  ],
  "apis": [
@@ -4139,7 +4241,7 @@
    "searches": [
     {
      "label": "data journalism",
-     "limit": 15,
+     "limit": 10,
      "first_limit": 40,
      "title": "\"data journalist\" OR \"data journalism\" OR \"data reporter\" OR \"data editor\" OR \"data producer\" OR \"data desk\" OR \"data & forensics\" OR \"data and forensics\" OR \"visual journalist\" OR \"visual data\" OR \"graphics journalist\" OR \"graphics reporter\" OR \"graphics editor\" OR \"news graphics\" OR \"data visualisation\" OR \"data visualization\" OR \"interactive journalist\" OR \"interactives journalist\" OR \"interactives editor\" OR \"infographic designer\" OR \"visual projects editor\" OR \"statistics correspondent\" OR \"visual investigations\" OR \"news analytics\" OR \"newsroom developer\" OR \"computational journalism\"",
      "backfill": "6m",
@@ -4148,7 +4250,7 @@
     },
     {
      "label": "OSINT and investigations",
-     "limit": 15,
+     "limit": 12,
      "first_limit": 40,
      "title": "OSINT OR \"open source intelligence\" OR \"open-source intelligence\" OR \"open source investigator\" OR \"open source researcher\" OR \"open source analyst\" OR \"intelligence analyst\" OR \"intelligence researcher\" OR \"investigations analyst\" OR \"investigative researcher\" OR \"due diligence analyst\" OR \"fact checker\" OR \"verification journalist\" OR \"verification reporter\" OR \"verification producer\" OR \"geolocation\" OR \"disinformation\"",
      "backfill": "6m",
@@ -4157,7 +4259,7 @@
     },
     {
      "label": "internships",
-     "limit": 15,
+     "limit": 12,
      "first_limit": 40,
      "ai_employment_type": "INTERN",
      "title": "journalism OR journalist OR editorial OR newsroom OR data OR research OR investigations OR intelligence OR media OR reporter OR analyst",
@@ -4167,20 +4269,44 @@
     },
     {
      "label": "part-time",
-     "limit": 10,
+     "limit": 8,
      "first_limit": 30,
      "ai_employment_type": "PART_TIME",
      "title": "journalist OR reporter OR editor OR researcher OR \"research assistant\" OR \"data analyst\" OR interviewer OR \"fact checker\" OR writer"
     },
     {
      "label": "data analyst",
-     "limit": 10,
+     "limit": 8,
      "first_limit": 30,
      "ai_experience_level": "0-2,2-5",
      "title": "\"data analyst\" OR \"insight analyst\" OR \"insights analyst\" OR \"research analyst\" OR \"business intelligence analyst\""
+    },
+    {
+     "label": "journalism and data internships",
+     "ai_employment_type": "INTERN",
+     "backfill": "6m",
+     "backfill_limit": 40,
+     "limit": 8,
+     "title": "journalism OR journalist OR newsroom OR editorial OR reporter OR reporting OR graphics OR \"data visualisation\" OR \"data visualization\" OR OSINT OR \"open source\" OR investigations OR \"fact check\" OR \"fact-check\" OR verification OR \"news\""
+    },
+    {
+     "label": "data journalism (Europe)",
+     "backfill_only": true,
+     "backfill": "6m",
+     "backfill_limit": 30,
+     "title": "\"data journalist\" OR \"data journalism\" OR \"data reporter\" OR \"data editor\" OR \"data producer\" OR \"data desk\" OR \"data & forensics\" OR \"data and forensics\" OR \"visual journalist\" OR \"visual data\" OR \"graphics journalist\" OR \"graphics reporter\" OR \"graphics editor\" OR \"news graphics\" OR \"data visualisation\" OR \"data visualization\" OR \"interactive journalist\" OR \"interactives journalist\" OR \"interactives editor\" OR \"infographic designer\" OR \"visual projects editor\" OR \"statistics correspondent\" OR \"visual investigations\" OR \"news analytics\" OR \"newsroom developer\" OR \"computational journalism\"",
+     "location": "\"Netherlands\" OR \"Ireland\" OR \"Germany\" OR \"Belgium\" OR \"France\" OR \"Spain\" OR \"Italy\" OR \"Denmark\" OR \"Sweden\" OR \"Switzerland\" OR \"Austria\" OR \"Norway\" OR \"Finland\" OR \"Portugal\" OR \"Poland\""
+    },
+    {
+     "label": "data journalism (US long shot)",
+     "backfill_only": true,
+     "backfill": "6m",
+     "backfill_limit": 30,
+     "title": "\"data journalist\" OR \"data journalism\" OR \"data reporter\" OR \"data editor\" OR \"data producer\" OR \"data desk\" OR \"data & forensics\" OR \"data and forensics\" OR \"visual journalist\" OR \"visual data\" OR \"graphics journalist\" OR \"graphics reporter\" OR \"graphics editor\" OR \"news graphics\" OR \"data visualisation\" OR \"data visualization\" OR \"interactive journalist\" OR \"interactives journalist\" OR \"interactives editor\" OR \"infographic designer\" OR \"visual projects editor\" OR \"statistics correspondent\" OR \"visual investigations\" OR \"news analytics\" OR \"newsroom developer\" OR \"computational journalism\"",
+     "location": "\"United States\""
     }
    ],
-   "_note": "Fantastic.jobs reads jobs straight from employers' own career sites (Greenhouse, Workday, Lever, Ashby, iCIMS, SmartRecruiters and about 50 more applicant tracking systems), so every link is the employer's own advert. Plans count requests and jobs returned; the free trial allows 50 requests and 500 jobs a week for 7 days. So: five capped UK searches once a day at 06:00 UTC, the first run looking back 7 days and later runs asking only for jobs new in the past 24 hours (about 35 requests and at most 570 jobs in the first week, usually far fewer), with earlier finds kept for 30 days. The data journalism, OSINT and internship searches also ask once a week for every job still open that was posted in the past six months (time_frame 6m), because these roles are rare and stay open for weeks; a job confirmed open in the past 8 days (recheck_days) stays listed however long ago it was posted. On a paid plan, raise limit and max_jobs.",
+   "_note": "Fantastic.jobs reads jobs straight from employers' own career sites (Greenhouse, Workday, Lever, Ashby, iCIMS, SmartRecruiters and about 50 more applicant tracking systems), so every link is the employer's own advert. Plans count requests and jobs returned; the free trial allows 50 requests and 500 jobs a week for 7 days. So: five capped UK searches once a day at 06:00 UTC, the first run looking back 7 days and later runs asking only for jobs new in the past 24 hours (about 35 requests and at most 570 jobs in the first week, usually far fewer), with earlier finds kept for 30 days. The data journalism, OSINT and internship searches also ask once a week for every job still open that was posted in the past six months (time_frame 6m), because these roles are rare and stay open for weeks; a job confirmed open in the past 8 days (recheck_days) stays listed however long ago it was posted. On a paid plan, raise limit and max_jobs. Europe and US data journalism searches run only once a week (backfill_only), and a dedicated journalism and data internship search runs alongside the broad internship one, so newsroom internships aren't crowded out by finance and tech research internships.",
    "recheck_days": 8
   },
   {
@@ -4615,9 +4741,10 @@
     "correspondent",
     "editor",
     "producer",
-    "intern"
+    "intern",
+    "internship"
    ],
-   "max_jobs": 60,
+   "max_jobs": 100,
    "hour_offset": 0,
    "sponsor_history": true,
    "strict_schedule": true,
@@ -4645,9 +4772,10 @@
     "journalist",
     "producer",
     "data",
-    "news"
+    "news",
+    "internship"
    ],
-   "max_jobs": 60,
+   "max_jobs": 100,
    "hour_offset": 2,
    "sponsor_history": true,
    "strict_schedule": true,

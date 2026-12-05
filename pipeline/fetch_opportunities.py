@@ -696,6 +696,8 @@ def fetch_fantastic(src):
         every = float(q.get("backfill_every_days", 7))
         stale = (NOW - dt.timedelta(days=every)).isoformat(timespec="seconds").replace("+00:00", "Z")
         refill = bool(q.get("backfill")) and backfilled.get(label, "") < stale
+        if q.get("backfill_only") and not refill:
+            continue                    # a weekly-only search (wider regions): no daily request between its backfills
         frame = q["backfill"] if refill else window
         limit = min(int(q.get("backfill_limit" if refill else "first_limit" if first else "limit", q.get("limit", 25))), budget)
         if limit <= 0:
