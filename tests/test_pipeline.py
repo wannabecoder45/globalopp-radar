@@ -1522,6 +1522,9 @@ class _Reply:
 
 
 def test_media_contacts_job_api_lists_open_vacancies_with_the_agency_as_advertiser(pipeline, monkeypatch):
+    # The open listing is exactly 400 days old. Exercise both edges of the
+    # inclusive cut-off independently of the day the scheduled suite runs.
+    monkeypatch.setattr(pipeline, "NOW", pipeline.dt.datetime(2026, 12, 12, tzinfo=pipeline.dt.timezone.utc))
     rows = [{"date_gmt": "2025-11-07T13:37:26", "link": "https://www.media-contacts.co.uk/job/lead-data-journalist-ma/",
              "title": {"rendered": "Lead Data Journalist, M&#038;A"}, "content": {"rendered": "<p>Ref: 35468</p><p>Build data visualisations.</p>"},
              "meta": {"_job_location": "London", "_company_name": "Media Contacts Ltd", "_filled": 0, "_remote_position": 0,
@@ -1530,7 +1533,7 @@ def test_media_contacts_job_api_lists_open_vacancies_with_the_agency_as_advertis
              "content": {"rendered": ""}, "meta": {"_filled": 1}},
             {"date_gmt": "2026-10-23T09:08:01", "link": "https://www.media-contacts.co.uk/job/pr/", "title": {"rendered": "PR Account Manager"},
              "content": {"rendered": ""}, "meta": {}},
-            {"date_gmt": "2024-01-02T09:08:01", "link": "https://www.media-contacts.co.uk/job/old/", "title": {"rendered": "Reporter"},
+            {"date_gmt": "2025-11-06T23:59:59", "link": "https://www.media-contacts.co.uk/job/old/", "title": {"rendered": "Reporter"},
              "content": {"rendered": ""}, "meta": {}}]
     monkeypatch.setattr(pipeline, "robots_ok", lambda url: True)
     monkeypatch.setattr(pipeline, "polite_get", lambda url, params=None, **kw: _Reply(rows, headers={"X-WP-TotalPages": "1"}))
