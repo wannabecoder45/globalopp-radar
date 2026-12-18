@@ -1,8 +1,8 @@
 // Cmd/Ctrl+K command palette: jump to any listing, organisation, view or action.
-import { $, esc, CAT, emit } from "./util.js?v=focus3";
-import { state } from "./store.js?v=focus3";
-import { setFilter, resetFilters } from "./filters.js?v=focus3";
-import { openDrawer } from "./drawer.js?v=focus3";
+import { $, esc, CAT, emit } from "./util.js?v=routes1";
+import { state } from "./store.js?v=routes1";
+import { setFilter, resetFilters, TRACKS } from "./filters.js?v=routes1";
+import { openDrawer } from "./drawer.js?v=routes1";
 
 let items = [], sel = 0, actions = {};
 
@@ -37,8 +37,9 @@ function commands() {
     { l: "Show data analyst roles", s: "Subject", go: cat("all", { topic: "data-analyst" }) },
     { l: "Show adverts offering sponsorship", s: "Filter", go: cat("all", { evidence: "offered" }) },
     { l: "Show UK jobs with 20 hours or less stated", s: "Filter", go: cat("all", { evidence: "uk-hours" }) },
+    ...Object.entries(TRACKS).map(([track, entry]) => ({ l: "Show " + entry.label.toLowerCase(), s: "Filter", go: cat("all", { track }) })),
     { l: "Show remote internships", s: "Filter", go: cat("internship", { wfh: true }) },
-    { l: "Show internships that fit Student visa hours (20 a week)", s: "Filter", go: cat("internship", { hours: ["fits"] }) },
+    { l: "Show internships that fit Student visa hours (20 a week)", s: "Filter", go: cat("internship", { evidence: "uk-hours" }) },
     { l: "Show multiple sponsorship or funding signals", s: "Filter", go: () => { location.hash = "radar"; setFilter({ who: "confirmed" }); } },
     { l: "Show what closes in the next 7 days", s: "Filter", go: () => { location.hash = "radar"; setFilter({ closing: "7d", sort: "closing" }); } },
     { l: "Show source health (which feeds worked)", s: "View", go: () => emit("health") },

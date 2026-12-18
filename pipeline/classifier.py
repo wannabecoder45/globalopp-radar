@@ -45,7 +45,7 @@ FUNDING_WEAK = [
     r"\bdtp\b", r"\bcdt\b",
 ]
 FUNDING_NEG = [
-    r"self[- ]funded", r"\bno funding\b", r"\bunfunded\b", r"funding is not available", r"applicants must (secure|provide) (their own )?funding",
+    r"self[- ]funded", r"\bno funding\b(?! (?:to (?:support|cover)|for) (?:immigration|visa|relocation|travel) costs)", r"\bunfunded\b", r"funding is not available", r"applicants must (secure|provide) (their own )?funding",
     r"(uk|home)(/eu)? (students|applicants|nationals|candidates) only", r"home fee (status )?(students|applicants)? ?only",
     r"only (open|available) to (uk|home)", r"eligible for home fees? only",
 ]
@@ -205,7 +205,7 @@ FUND_WEAK_RX = re.compile("|".join(FUNDING_WEAK), re.I)
 FUND_NEG_RX = re.compile("|".join(FUNDING_NEG), re.I)
 
 # ---------------------------------------------------------------- categories and fields
-INTERN_RX = re.compile(r"\b(intern|interns|internship|internships|placement year|industrial placement|summer analyst|"
+INTERN_RX = re.compile(r"\b(intern|interns|internship|internships|placement year|industrial placement|summer (?:analyst|placement|associate|studentship)|placement student|year in industry|"
                        r"work experience|co-?op|apprentice(ship)?|working student|werkstudent)\b", re.I)
 INTL_RX = re.compile(r"international (students?|applicants?|candidates?) (are |is )?(welcome|eligible|encouraged|can apply|may apply)|"
                      r"open to (all|international) (students?|applicants?|nationalities)|regardless of nationality|any nationality|"
@@ -355,7 +355,12 @@ def classify(item, source):
     title_wo_org = re.sub(re.escape(org), " ", title, flags=re.I) if len(org) > 2 else title
     item["field"] = "Academia & PhDs" if item["category"] == "phd" else field_of(title_wo_org, text, source.get("field"))
     item["role"] = role_of(title_wo_org, item["category"], text)
-    item["salary"] = item.get("salary") or salary_of(text)
+    if item["category"] == "phd" and not item.get("salary"):
+        # A research budget or a tuition figure is not the student's income.
+        pay_lines = [line for line in text.splitlines() if re.search(r"\b(?:stipend|salary|maintenance (?:grant|allowance))\b", line, re.I)]
+        item["salary"] = salary_of("\n".join(pay_lines))
+    else:
+        item["salary"] = item.get("salary") or salary_of(text)
     item["langs"] = languages_required(title, text)
     item["advert_lang"] = advert_language(text)
     item["spam"] = bool(SPAM_RX.search(blob))

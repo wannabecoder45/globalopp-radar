@@ -1,12 +1,12 @@
 // Boot: theme, routing, live "updated" indicator, periodic refresh and global keyboard shortcuts.
-import { $, $$, ago, toast, esc, on } from "./util.js?v=focus3";
-import { state, loadData } from "./store.js?v=focus3";
-import { initRadar, render, move, openCurrent, saveCurrent } from "./radar.js?v=focus3";
-import { initDrawer, closeAll, drawerOpen } from "./drawer.js?v=focus3";
-import { initApproach, renderApproach } from "./approach.js?v=focus3";
-import { initTracker, renderTracker } from "./tracker.js?v=focus3";
-import { renderUpcoming } from "./upcoming.js?v=focus3";
-import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js?v=focus3";
+import { $, $$, ago, toast, esc, on } from "./util.js?v=routes1";
+import { state, loadData } from "./store.js?v=routes1";
+import { initRadar, render, move, openCurrent, saveCurrent } from "./radar.js?v=routes1";
+import { initDrawer, closeAll, drawerOpen } from "./drawer.js?v=routes1";
+import { initApproach, renderApproach } from "./approach.js?v=routes1";
+import { initTracker, renderTracker } from "./tracker.js?v=routes1";
+import { renderUpcoming } from "./upcoming.js?v=routes1";
+import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js?v=routes1";
 
 const VIEWS = ["radar", "upcoming", "approach", "tracker"];
 
@@ -44,19 +44,28 @@ function live() {
   if (s) {
     const src = (s.sources || []).filter((x) => x.status !== "off");
     const failed = src.filter((x) => !x.ok).length, needKey = src.filter((x) => x.status === "disabled").length;
-    $("#footStats").textContent = `${src.length - failed - needKey} of ${src.length} sources working on the last run` +
-      (failed ? ` · ${failed} failed` : "") + (needKey ? ` · ${needKey} need a free key` : "") + ` · ${s.new_this_run} new`;
+    const working = src.filter((x) => x.status === "ok").length;
+    const waiting = src.filter((x) => x.status === "scheduled").length;
+    const b = s.board_scan;
+    $("#footStats").textContent = `${working} sources working this run` +
+      (waiting ? ` · ${waiting} scheduled` : "") + (failed ? ` · ${failed} failed` : "") + (needKey ? ` · ${needKey} need a key` : "") +
+      (b?.configured ? ` · ${b.responded}/${b.attempted} employer boards responded · ${b.configured.toLocaleString("en-GB")} in rotation` : "") +
+      ` · ${s.new_this_run} new`;
   }
 }
 
 const H_ORDER = { failed: 0, disabled: 1, scheduled: 2, ok: 3, off: 4 };
-const H_LABEL = { failed: "Failed", disabled: "Needs a free key", scheduled: "Runs later to save API quota", ok: "Working", off: "Switched off" };
+const H_LABEL = { failed: "Failed", disabled: "Needs a free key", scheduled: "Scheduled for another run", ok: "Working", off: "Switched off" };
 function openHealth() {
   const s = state.stats;
   if (!s) return;
   const src = (s.sources || []).map((x) => ({ ...x, st: x.status || (x.ok ? "ok" : "failed") }))
     .sort((a, b) => (H_ORDER[a.st] ?? 9) - (H_ORDER[b.st] ?? 9) || a.name.localeCompare(b.name));
   $("#healthSum").textContent = `Last run ${ago(s.generated_at)}, took ${s.run_seconds}s: ${s.total.toLocaleString("en-GB")} listings, ${s.new_this_run} new. Failed sources keep their earlier listings until they recover.`;
+  const b = s.board_scan;
+  $("#boardSummary").textContent = b?.configured
+    ? `Employer boards · ${b.visited.toLocaleString("en-GB")} of ${b.configured.toLocaleString("en-GB")} checked so far. ${b.last_ok.toLocaleString("en-GB")} responded on their latest check. This run checked ${b.attempted}, with ${b.failed} failures and ${b.matched} matches before duplicate removal.`
+    : "";
   $("#healthList").innerHTML = src.map((x) => `<div class="hrow ${esc(x.st)}"><span class="hdot" aria-hidden="true"></span><div><b>${esc(x.name)}</b>` +
     `<small>${esc(x.type)} · ${esc(H_LABEL[x.st] || x.st)}${x.st === "ok" || x.st === "scheduled" ? ` · ${x.count.toLocaleString("en-GB")} ${x.type === "register" ? "organisations" : x.count === 1 ? "listing" : "listings"}` : ""}</small>` +
     `${x.error ? `<p>${esc(x.error)}</p>` : ""}</div></div>`).join("");

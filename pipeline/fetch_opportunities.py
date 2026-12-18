@@ -40,7 +40,7 @@ sys.path.insert(0, str(HERE))
 import classifier  # noqa: E402
 import geo  # noqa: E402
 import focus  # noqa: E402
-from targeted_sources import academictransfer, adverts, careers, funding, jobbnorge, serpapi  # noqa: E402
+from targeted_sources import academictransfer, adverts, careers, early_careers, funding, jobbnorge, rotation, serpapi  # noqa: E402
 import scoring  # noqa: E402
 
 ROOT = Path(os.getenv("GOR_ROOT", HERE.parent))
@@ -307,10 +307,13 @@ def fetch_greenhouse(src):
     for h in hosts:
         url = f"{h}/v1/boards/{src['slug']}/jobs?content=true"
         try:
-            jobs = polite_get(url, tries=2).json().get("jobs", [])
+            jobs = polite_get(url, tries=2).json().get("jobs")
+            if not isinstance(jobs, list):
+                raise ValueError("invalid Greenhouse job response")
             return url, [new_item(src, j.get("title"), j.get("absolute_url"), location=(j.get("location") or {}).get("name", ""),
                                   text=text_of(j.get("content", "")), posted=j.get("first_published") or j.get("updated_at"),
-                                  team=", ".join(d.get("name", "") for d in (j.get("departments") or [])[:2])) for j in jobs]
+                                  team=", ".join(d.get("name", "") for d in (j.get("departments") or [])[:2])) for j in jobs
+                         if not src.get("rotation") or rotation.candidate(j.get("title"))]
         except requests.exceptions.ProxyError:
             raise
         except Exception as e:
@@ -325,7 +328,11 @@ def fetch_lever(src):
         try:
             data = polite_get(url, tries=2).json()
             out = []
+            if not isinstance(data, list):
+                raise ValueError("invalid Lever job response")
             for j in data:
+                if src.get("rotation") and not rotation.candidate(j.get("text")):
+                    continue
                 c = j.get("categories") or {}
                 sal, sr = "", j.get("salaryRange") or {}
                 if sr.get("min"):
@@ -337,7 +344,7 @@ def fetch_lever(src):
                 body += "\n\n" + (j.get("additionalPlain") or "")
                 locs = c.get("allLocations") or [c.get("location", "")]
                 loc = " / ".join(l for l in locs if l) + (" (Remote)" if (j.get("workplaceType") or "").lower() == "remote" else "")
-                out.append(new_item(src, j.get("text"), j.get("hostedUrl"), location=loc, text=body.strip(), posted=j.get("createdAt"),
+                out.append(new_item(src, j.get("text"), j.get("hostedUrl"), location=loc, text=adverts.with_schedule(body.strip(), c.get("commitment")), posted=j.get("createdAt"),
                                     salary=sal, team=c.get("team") or c.get("department") or ""))
             return url, out
         except requests.exceptions.ProxyError:
@@ -351,8 +358,10 @@ def fetch_ashby(src):
     url = f"https://api.ashbyhq.com/posting-api/job-board/{src['slug']}?includeCompensation=true"
     data = polite_get(url).json()
     out = []
-    for j in data.get("jobs", []):
-        if j.get("isListed") is False:
+    if not isinstance(data.get("jobs"), list):
+        raise ValueError("invalid Ashby job response")
+    for j in data["jobs"]:
+        if j.get("isListed") is False or (src.get("rotation") and not rotation.candidate(j.get("title"))):
             continue
         loc = j.get("location") or ""
         sec = [s.get("location", "") for s in (j.get("secondaryLocations") or []) if isinstance(s, dict)]
@@ -360,7 +369,7 @@ def fetch_ashby(src):
             loc = " / ".join([loc] + sec[:3])
         if j.get("isRemote"):
             loc += " (Remote)"
-        out.append(new_item(src, j.get("title"), j.get("jobUrl"), location=loc, text=j.get("descriptionPlain") or text_of(j.get("descriptionHtml", "")),
+        out.append(new_item(src, j.get("title"), j.get("jobUrl"), location=loc, text=adverts.with_schedule(j.get("descriptionPlain") or text_of(j.get("descriptionHtml", "")), j.get("employmentType")),
                             posted=j.get("publishedAt"), salary=(j.get("compensation") or {}).get("compensationTierSummary") or "",
                             team=j.get("department") or j.get("team") or ""))
     return url, out
@@ -1250,6 +1259,8 @@ def fetch_recruitee(src):
         raise NotABoard("not a Recruitee board")
     out = []
     for j in data["offers"]:
+        if src.get("rotation") and not rotation.candidate(j.get("title")):
+            continue
         where = j.get("location") or ", ".join(x for x in (j.get("city"), j.get("country")) if x)
         if j.get("remote"):
             where += " (Remote)"
@@ -1800,12 +1811,12 @@ def fetch_w4mp(src):
 
 
 # ======================================================================== feeds and pages
-DL_KEYS = (r"deadline|due date|closing date|last application date|application period ends|applications? close[sd]?|closes|apply by|apply before|"
+DL_KEYS = (r"deadline|due date|closing date|last application date|application period ends|applications? close[sd]?|applications? (?:must|should) be (?:submitted|received) by|closes|apply by|apply before|"
            r"søknadsfrist|ansøgningsfrist|sista ansökningsdag|sista dag för ansökan|ansökan senast|hakuaika päättyy|haku päättyy|frist")
 MON = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "mai": 5, "maj": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10,
        "okt": 10, "nov": 11, "dec": 12, "des": 12}
 MON_PAT = r"(?:jan|feb|mar|apr|may|mai|maj|jun|jul|aug|sep|oct|okt|nov|dec|des)[a-zæøåä]*\.?"
-CARD_DATE = (rf"(?P<d1>\d{{1,2}})\.(?P<m1>\d{{1,2}})\.(?P<y1>\d{{4}})|(?P<y2>\d{{4}})-(?P<m2>\d{{2}})-(?P<d2>\d{{2}})|"
+CARD_DATE = (rf"(?P<d1>\d{{1,2}})[./-](?P<m1>\d{{1,2}})[./-](?P<y1>\d{{4}})|(?P<y2>\d{{4}})-(?P<m2>\d{{2}})-(?P<d2>\d{{2}})|"
              rf"(?P<d3>\d{{1,2}})(?:st|nd|rd|th)?\.?\s+(?:of\s+)?(?P<m3>{MON_PAT}),?\s+(?P<y3>\d{{4}})|"
              rf"(?P<m4>{MON_PAT})\s+(?P<d4>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y4>\d{{4}})|"
              rf"(?P<d5>\d{{1,2}})\.(?P<m5>[a-z]{{3,9}})\.(?P<y5>\d{{4}})")
@@ -2473,7 +2484,8 @@ def targeted(adapter):
     return fetch
 
 
-FETCHERS = {"academictransfer": targeted(academictransfer.fetch), "jobbnorge": targeted(jobbnorge.fetch),
+FETCHERS = {"gradcracker": targeted(early_careers.gradcracker), "remote_worker": targeted(early_careers.remote_worker),
+            "remote_feed": targeted(early_careers.remote_feed), "academictransfer": targeted(academictransfer.fetch), "jobbnorge": targeted(jobbnorge.fetch),
             "serpapi": targeted(serpapi.fetch), "targeted_rss": targeted(careers.rss), "career_index": targeted(careers.index),
             "career_cards": targeted(careers.cards), "inline_opening": targeted(careers.inline_opening),
             "funding_call": targeted(funding.fetch), "journalismfund": targeted(funding.journalismfund),
@@ -2628,6 +2640,8 @@ def normalise(item, src, registers):
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
     classifier.settle(item)
     focus.annotate(item, item.get("text") or "")
+    if src.get("rotation") and not rotation.relevant(item):
+        return False, "outside the employer scan's subjects or locations"
     if src.get("focus_only") and not item["topics"]:
         return False, "outside data journalism, OSINT and related research"
     item["brand"] = bool(src.get("brand")) or PROFILE.is_brand(item.get("org") or "")
@@ -2856,6 +2870,12 @@ def run():
     started, budget_s = time.time(), SET.get("fetch_budget_s", 1260)
     deadline = started + budget_s
     sources = build_sources()
+    boards = rotation.Rotation(HERE / "boards.csv", DATA, sources, NOW, SET.get("boards_per_run", 0))
+    sources += boards.select(previous)
+    counts = {}
+    for item in previous.values():
+        key = item.get("source_key")
+        counts[key] = counts.get(key, 0) + 1
 
     # 1. decide what runs this hour, then fetch those sources in parallel (slow career sites start first)
     plan = {}
@@ -2868,7 +2888,7 @@ def run():
         if forced and ({src["kind"].lower(), src["key"].lower()} & forced):
             plan[src["key"]] = "run"
             continue
-        never_ran = not any(p.get("source_key") == src["key"] for p in previous.values())
+        never_ran = not counts.get(src["key"])
         ran_before = bool(last_ran.get(src["name"]))
         if (not due(src) and (ran_before or (src.get("discovered") and not src.get("probe")))) \
                 or (src.get("strict_schedule") and not never_ran and (not on_hour(src) or ran_lately(src, last_ran))):
@@ -2887,7 +2907,7 @@ def run():
     # 2. read the results in the configured order, so the output doesn't depend on which source finished first
     try:
         for src in sources:
-            n = sum(1 for p in previous.values() if p.get("source_key") == src["key"])
+            n = counts.get(src["key"], 0)
             state = plan[src["key"]]
             if state == "off":
                 health(src["name"], src["kind"], True, 0, src.get("off_reason", "switched off in sources.json"), status="off")
@@ -2903,6 +2923,10 @@ def run():
                 url, items, ms, err = futures[src["key"]].result(timeout=max(0.0, deadline - time.time()))
             except FuturesTimeout:
                 err, url, items, ms = TimeUp(), "", [], 0
+            if src.get("rotation") and err is not None:
+                if not isinstance(err, TimeUp):
+                    boards.record(src, False)
+                continue
             if src.get("probe"):
                 if isinstance(err, (TimeUp, requests.exceptions.ProxyError)):
                     continue                     # not tried after all: stays in the queue for the next run
@@ -2948,8 +2972,13 @@ def run():
                 if kept_here >= src.get("max_items", max_board):
                     dropped["over per-source cap"] = dropped.get("over per-source cap", 0) + 1
                     continue
+                if src.get("rotation"):
+                    it["checked_open_at"] = NOW_ISO
                 fresh.append(it)
                 kept_here += 1
+            if src.get("rotation"):
+                boards.record(src, True, kept_here)
+                continue
             diag = src.pop("_diag", "")
             if items and not kept_here and why_here:       # say why a source that answered shows nothing
                 top = sorted(why_here.items(), key=lambda kv: -kv[1])[:3]
@@ -3008,6 +3037,10 @@ def run():
         if p.get("source_key") in off_keys:          # a source switched off takes its listings with it
             dropped["source switched off"] = dropped.get("source switched off", 0) + 1
             continue
+        if (p.get("source_key") or "").startswith("board-"):
+            if boards.carry(p, NOW) and p.get("url") not in seen_url:
+                items.append(p)
+            continue
         kind = p.get("source_key", "").split("-")[0]
         if p.get("source_key") in carry_keys or (kind in ("feed", "page") and p.get("source_key") not in active_indexes):
             items.append(p)
@@ -3026,7 +3059,7 @@ def run():
         key = it.get("source_key", "")
         if (it.get("checked_open_at") or "") >= recheck.get(key, "\uffff"):
             when = max(when, it["checked_open_at"])   # posted months ago, but confirmed still open this week
-        board = key.startswith(BOARD_KEYS) or (key in active_indexes and key not in carry_keys)
+        board = key in boards.keys or key.startswith(BOARD_KEYS) or (key in active_indexes and key not in carry_keys)
         if when < cutoff and not board and not it.get("source_key", "").startswith("prog-"):     # programme pages are re-read daily
             dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
         elif it.get("deadline") and it["deadline"] < today:
@@ -3038,7 +3071,7 @@ def run():
     live_ids = {it["id"] for it in kept}
     kept = collapse(kept, dropped)
     new_count = sum(1 for it in kept if it["id"] not in previous)
-    write_outputs(kept, new_count, dropped)
+    write_outputs(kept, new_count, dropped, boards.save())
     archive_closed(previous, live_ids)
     watch()
     return 0
@@ -3308,10 +3341,10 @@ PUBLIC_FIELDS = ("checked_open_at", "id", "title", "org", "category", "fellowshi
                  "variants", "also", "evidence", "hours", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
                  "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "student_work_restriction",
-                 "targeted_lead", "apply_url", "long_shot")
+                 "targeted_lead", "apply_url", "long_shot", "pathway", "application_checks")
 
 
-def write_outputs(items, new_count, dropped):
+def write_outputs(items, new_count, dropped, board_scan=None):
     DATA.mkdir(parents=True, exist_ok=True)
     DETAILS.mkdir(parents=True, exist_ok=True)
     max_chars = SET.get("max_detail_chars", 5000)
@@ -3363,6 +3396,7 @@ def write_outputs(items, new_count, dropped):
     run = {"at": NOW_ISO, "seconds": round(time.time() - T0, 1), "total": len(items), "new": new_count,
            "failed_sources": sum(1 for h in HEALTH if not h["ok"])}
     stats = {
+        "board_scan": board_scan or {},
         "generated_at": NOW_ISO, "run_seconds": run["seconds"], "total": len(items), "new_this_run": new_count,
         "by_category": count(lambda i: i.get("category")), "by_region": count(lambda i: i.get("region")),
         "by_field": count(lambda i: i.get("field")), "by_role": count(lambda i: i.get("role")), "by_badge": count(lambda i: i.get("badge")),

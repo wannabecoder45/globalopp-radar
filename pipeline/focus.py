@@ -29,7 +29,7 @@ DATA = re.compile(
 )
 OSINT = re.compile(
     r"\b(?:osint|open[- ]source (?:intelligence|investigat\w+|verification|reporting)|"
-    r"(?:digital|visual) investigat\w+|digital forensic\w*|information integrity|"
+    r"(?:digital|visual) investigat\w+|digital forensic\w*|information integrity|information operations|election integrity|"
     r"(?:mis|dis)information|foreign information manipulation|coordinated inauthentic behavio[u]r|"
     r"fact[- ]?check\w*|(?:news|editorial|content) verification|BBC Verify|"
     r"algorithmic accountability|AI accountability|algorithm(?:ic)? audits?|AI audits?|"
@@ -129,7 +129,7 @@ FREELANCE = re.compile(
     r"\b(?:independent contractor agreement|on a self[- ]employed basis|freelance (?:position|role|contract)|"
     r"this (?:is|will be) (?:an? )?(?:independent contractor|freelance)\b)\b", re.I,
 )
-UNPAID = re.compile(r"\b(?:unpaid (?:role|position|traineeship|internship|placement)|volunteer(?:ing)? (?:role|position|basis)|expenses[- ](?:only|paid))\b", re.I)
+UNPAID = re.compile(r"\b(?:unpaid (?:role|position|traineeship|internship|placement)|(?:internship|placement|position|role) (?:is |will be )?unpaid|(?:pay|salary|remuneration):\s*unpaid|volunteer(?:ing)? (?:role|position|basis)|expenses[- ](?:only|paid))\b", re.I)
 
 
 def sentences(text):
@@ -200,6 +200,58 @@ def sponsorship(text):
     return {"status": "unstated", "quote": ""}
 
 
+# A shortcut is narrower than the underlying category. In particular, being a
+# graduate requirement, or being on a salaried-country board, is insufficient.
+SUMMER = re.compile(r"\bsummer\b.{0,42}\b(?:intern(?:ship)?s?|placement|analyst|programme|associate)\b|"
+                    r"\b(?:intern(?:ship)?s?|placement)\b.{0,42}\bsummer\b|\b(?:starting|start date)\s*:\s*summer\b", re.I)
+GRADUATE = re.compile(r"\b(?:graduates?|new grad|grad scheme|grad programme|graduate[- ]trainee)\b", re.I)
+GRAD_FIELD = re.compile(r"\b(?:journalis\w*|report(?:ing|er)|news\w*|editorial|media|communications?|markets|"
+                        r"intelligence|investigations?|data|analyst|analytics|insights?|research|policy|digital|"
+                        r"economics?|information|politics|financial|trainee programme)\b", re.I)
+GRAD_EXCLUDE = re.compile(r"\b(?:post[- ]?graduate|under[- ]?graduate|graduate research assistant|graduate teaching|"
+                          r"graduate (?:recruitment|recruiter)|recruitment consultant|management trainee|financial planner|"
+                          r"graduate (?:sales|engineer)|sales|software engineer|machine learning engineer)\b", re.I)
+TWO_ONE = re.compile(r"\b(?:2\s*:\s*1|2\.1(?=\s+(?:degree|or above|or higher|and above))|upper second[- ]class)\b", re.I)
+PENULTIMATE = re.compile(r"\b(?:penultimate[- ]year|return(?:ing)? to (?:university|your studies|full[- ]time education)|"
+                         r"(?:current|enrolled) undergraduate students? only)\b", re.I)
+FUNDING = re.compile(r"\b(?:fully[- ]funded|funded (?:ph\.?d|doctoral|studentship)|stipend|salaried|monthly salary|"
+                     r"salary scale|salary of|salary (?:is|will be)|maintenance (?:grant|allowance)|"
+                     r"employment as (?:a )?(?:doctoral|phd) (?:student|candidate)|(?:TV-L|TVöD) E ?13)\b", re.I)
+NO_STIPEND = re.compile(r"\b(?:no (?:maintenance |living )?stipend|without (?:a )?stipend|fees[- ]only|"
+                        r"(?:stipend|salary) (?:is )?not (?:included|provided|available|offered))\b", re.I)
+
+
+def application_signals(item, text):
+    title, category = item.get("title", ""), item.get("category")
+    item["pathway"], item["application_checks"] = "", []
+    notes = item["application_checks"]
+    if category == "phd":
+        blob = title + "\n" + text
+        if FUNDING.search(blob) and not (classifier.FUND_NEG_RX.search(blob) or NO_STIPEND.search(blob)):
+            item["pathway"] = "funded"
+            notes.append("Check international tuition cover, stipend and any earlier departmental deadline.")
+        return
+    if category not in {"job", "internship"} or item.get("student_work_restriction"):
+        return
+    if category == "internship" and (re.search(r"\bsummer\b", title, re.I) or SUMMER.search(text[:3000])):
+        item["pathway"] = "summer"
+    if (category == "job" and GRADUATE.search(title) and GRAD_FIELD.search(title) and not GRAD_EXCLUDE.search(title)):
+        item["pathway"] = "graduate"
+    if category == "internship" or item["pathway"]:
+        if category == "internship" and not item.get("salary") and not re.search(r"\b(?:paid|living wage|hourly rate|stipend)\b", text, re.I):
+            notes.append("Pay is unclear. Confirm it with the employer before applying.")
+        if TWO_ONE.search(text):
+            notes.append("2:1 mentioned. Check whether a master's or equivalent qualifies.")
+        if PENULTIMATE.search(text):
+            notes.append("Check the requirement to return to study after the placement.")
+        if item.get("remote") and not item.get("country"):
+            notes.append("Confirm UK-based remote work with the employer.")
+        if item["pathway"] == "summer" and not item.get("student_hours_stated"):
+            notes.append("Confirm weekly hours and your course dates before committing to summer work.")
+        if item["pathway"] == "graduate":
+            notes.append("Check the start date against your course end and the employer’s work authorisation terms.")
+
+
 def annotate(item, text):
     item["topics"] = topics(item, text)
     item["targeted_lead"] = False
@@ -210,13 +262,14 @@ def annotate(item, text):
         restriction = ""
         if FREELANCE_TITLE.search(title) or FREELANCE.search(text):
             restriction = "Freelance or self-employed work"
-        elif UNPAID.search(f"{title}\n{text}") or (item.get("salary") or "").strip().lower() == "unpaid":
+        elif re.search(r"\bunpaid\b", title, re.I) or UNPAID.search(f"{title}\n{text}") or (item.get("salary") or "").strip().lower() == "unpaid":
             restriction = "Unpaid or expenses only"
         item["student_work_restriction"] = restriction
         item["student_hours_stated"] = bool(
             item.get("country") == "GB" and hours.get("per_week") is not None and hours["per_week"] <= 20
             and not hours.get("days") and not hours.get("full_time") and not hours.get("minimum") and not restriction
         )
+    application_signals(item, text)
 
 
 def keep_as_targeted_lead(item, why):

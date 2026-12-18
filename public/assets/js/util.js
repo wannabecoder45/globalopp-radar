@@ -94,8 +94,8 @@ export const fmtDate = (iso) => (iso ? new Date(iso.length <= 10 ? iso + "T00:00
 export const fmtShort = (d) => (d ? new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
 export function daysLeft(dateStr) {
   if (!dateStr) return null;
-  const d = new Date(dateStr + "T23:59:59Z"), n = new Date();
-  return Math.ceil((d - n) / 864e5);
+  const d = Date.parse(dateStr + "T00:00:00Z");
+  return Number.isFinite(d) ? Math.floor(d / 864e5) - Math.floor(Date.now() / 864e5) : null;
 }
 export function flag(cc) {
   if (!cc || cc.length !== 2) return "";

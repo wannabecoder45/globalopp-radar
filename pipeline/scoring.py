@@ -312,6 +312,8 @@ class Profile:
     def hours_check(self, item):
         """Student visa work-hour check for internships (and part-time roles): does the stated workload fit the
         term-time limit? Settings in profile.json 'student_visa'."""
+        if item.get("category") in {"phd", "fellowship"}:
+            return None
         sv = self.data.get("student_visa") or {}
         limit = sv.get("term_time_hours", 20)
         h = item.get("hours_raw") or {}

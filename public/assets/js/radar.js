@@ -1,9 +1,9 @@
 // Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
-import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=focus3";
-import { state, tracker } from "./store.js?v=focus3";
-import { F, WHO, TOPICS, FOCUS_TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
-  facetCounts, activeCount, activeChips, suggestions } from "./filters.js?v=focus3";
-import { openDrawer } from "./drawer.js?v=focus3";
+import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=routes1";
+import { state, tracker } from "./store.js?v=routes1";
+import { F, WHO, TRACKS, CATEGORY_RESET, TOPICS, FOCUS_TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
+  facetCounts, activeCount, activeChips, suggestions } from "./filters.js?v=routes1";
+import { openDrawer } from "./drawer.js?v=routes1";
 
 const PAGE = 60;
 let rows = [], shown = 0, sel = -1, lastSeenCutoff = 0;
@@ -24,6 +24,12 @@ export function initRadar() {
   $("#applyFilters").addEventListener("click", () => toggleSheet(false));
   $("#shortcutsBtn").addEventListener("click", () => $("#keys").showModal());
   $("#pills").addEventListener("click", onPillClick);
+  $("#tracks").addEventListener("click", (event) => {
+    const key = event.target.closest("[data-track]")?.dataset.track;
+    if (!key) return;
+    setFilter({ ...CATEGORY_RESET, track: key === F.track ? "" : key });
+    $("#tracks [data-track=" + key + "]")?.focus({ preventScroll: true });
+  });
   $("#who").addEventListener("click", (e) => { const b = e.target.closest("[data-who]"); if (b) setFilter({ who: b.dataset.who }); });
   $("#filters").addEventListener("change", onFacetChange);
   $("#focusTopics").addEventListener("click", (e) => {
@@ -50,7 +56,7 @@ function onPillClick(e) {
   // the Remote / WFH, Visa sponsorship and Part-time tabs are their own switches, so none lingers after you pick another tab
   const tab = { "remote-intern": { cat: "internship", wfh: true }, "pt-intern": { cat: "internship", pt: true }, sponsored: { cat: "all", spons: true }, "part-time": { cat: "all", pt: true },
     brands: { cat: "all", brand: true } }[b.dataset.cat];
-  setFilter({ wfh: false, pt: false, spons: false, brand: false, ...(tab || { cat: b.dataset.cat }) });
+  setFilter({ ...CATEGORY_RESET, ...(tab || { cat: b.dataset.cat }) });
 }
 
 function toggleSheet(open) {
@@ -119,7 +125,7 @@ function emptyHTML() {
   const fixes = sug.map((s) => `<button class="btn" data-patch='${esc(JSON.stringify(s.patch))}'>${esc(s.text)} <small>+${n(s.gain)}</small></button>`).join("");
   return `<div class="empty"><h3>Nothing matches all of these filters</h3>
     <p>${sug.length ? "These changes would bring listings back:" : "Try a broader search."}</p>
-    <div class="fixes">${fixes}<button class="btn ghost" data-patch='${esc(JSON.stringify({ cat: "all", topic: "any", evidence: "any", brand: false, wfh: false, pt: false, spons: false, loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "" }))}'>Clear all filters</button></div></div>`;
+    <div class="fixes">${fixes}<button class="btn ghost" data-patch='${esc(JSON.stringify({ ...CATEGORY_RESET, topic: "any", evidence: "any", who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "" }))}'>Clear all filters</button></div></div>`;
 }
 
 function more() {
@@ -151,6 +157,7 @@ function rowHTML(it) {
   const saved = tracker.has(it.id);
   const time = it.posted_at || it.first_seen_at;
   const tags = (it.topics || []).filter((key) => FOCUS_TOPICS.includes(key));
+  const check = it.application_checks?.find((line) => /2:1|return to study/.test(line));
   const place = `${it.country ? flag(it.country) + " " : it.remote ? "🌐 " : ""}${esc(it.location || it.country || (it.remote ? "Remote" : "Location not stated"))}${it.remote && !/remote/i.test(it.location || "") ? " · Remote" : ""}`;
   return `<article class="row${it.brand ? " brand" : ""}" role="listitem" data-id="${esc(it.id)}" data-rank="${it._rank ?? ""}" tabindex="-1" aria-label="${esc(it.title)} at ${esc(it.org)}">
     <div class="av av-${esc(it.category)}" aria-hidden="true">${esc(initials(it.org))}</div>
@@ -158,7 +165,7 @@ function rowHTML(it) {
       <div class="meta"><span class="org">${esc(it.org)}</span><span>${place}${it.also ? ` <b class="also" title="${esc((it.variants || []).map((v) => v.location).join(" · "))}">+${it.also} more ${it.also === 1 ? "place" : "places"}</b>` : ""}</span>${it.salary ? `<span>${esc(it.salary)}</span>` : ""}${tags.map((key) => `<span class="topic-tag">${esc(TOPICS[key])}</span>`).join("")}</div></div>
     <div class="right">
       <div class="badges">${it.brand ? '<span class="b brand" title="A big name in news, media, tech or international work">★ Big name</span>' : ""}${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
-      <div class="sub">${it.long_shot ? '<span class="vchip muted" title="A US job whose advert doesn\'t offer a visa. Without sponsorship an H-1B is drawn by lottery, so this is a long shot.">US long shot</span>' : ""}${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
+      <div class="sub">${it.long_shot ? '<span class="vchip muted" title="A US job whose advert doesn\'t offer a visa. Without sponsorship an H-1B is drawn by lottery, so this is a long shot.">US long shot</span>' : ""}${check ? `<span class="vchip mid" title="${esc(check)}">${check.includes("2:1") ? "Check 2:1" : "Check student status"}</span>` : ""}${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
 }
@@ -175,15 +182,17 @@ function visaChip(it) {
 function renderPills() {
   const c = facetCounts(state.items, "cat", (it) => it.category);   // tab counts ignore the WFH switch
   const total = Object.values(c).reduce((a, b) => a + b, 0);
-  const remote = count(state.items, { ...F, cat: "internship", wfh: true, pt: false, spons: false, brand: false });
-  const ptIntern = count(state.items, { ...F, cat: "internship", wfh: false, pt: true, spons: false, brand: false });
-  const spons = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: true, brand: false });
-  const pt = count(state.items, { ...F, cat: "all", wfh: false, spons: false, pt: true, brand: false });
-  const brands = count(state.items, { ...F, cat: "all", wfh: false, pt: false, spons: false, brand: true });
+  const totals = (patch) => count(state.items, { ...F, ...CATEGORY_RESET, ...patch });
+  const remote = totals({ cat: "internship", wfh: true });
+  const ptIntern = totals({ cat: "internship", pt: true });
+  const spons = totals({ spons: true }), pt = totals({ pt: true }), brands = totals({ brand: true });
+  $("#tracks").innerHTML = Object.entries(TRACKS).map(([key, entry]) =>
+    `<button class="track" data-track="${key}" aria-pressed="${key === F.track}" title="${esc(entry.hint)}"><span>${esc(entry.label)}</span><b>${n(totals({ track: key }))}</b></button>`).join("");
+  $("#trackHint").textContent = TRACKS[F.track]?.hint || "";
   const pills = [["all", "All", total], ["brands", "★ Big brands", brands], ["job", CAT.job.plural, c.job], ["sponsored", "Sponsorship leads", spons], ["part-time", "UK part-time leads", pt],
     ["internship", CAT.internship.plural, c.internship], ["pt-intern", "Part-time internships", ptIntern], ["remote-intern", "Remote / WFH internships", remote], ["fellowship", CAT.fellowship.plural, c.fellowship],
     ["phd", CAT.phd.plural, c.phd]];
-  const tabbed = F.wfh || F.pt || F.spons || F.brand;
+  const tabbed = !!F.track || F.wfh || F.pt || F.spons || F.brand;
   const on = (k) => (k === "remote-intern" ? F.cat === "internship" && F.wfh : k === "pt-intern" ? F.cat === "internship" && F.pt
     : k === "sponsored" ? F.spons : k === "part-time" ? F.pt && F.cat !== "internship" : k === "brands" ? F.brand : F.cat === k && !tabbed);
   const dot = (k) => (CAT[k] ? `<i class="dot" style="background:${CAT[k].color}"></i>` : "");
@@ -207,14 +216,14 @@ const FOCUS_HINT = {
   "data-journalism": "Data, visual and graphics desks",
   osint: "OSINT, verification, due diligence",
   "data-analyst": "Data, BI and insight roles",
-  "media-phd": "Funded PhDs on media and AI",
+  "media-phd": "Doctoral research on media and AI",
   "journalism-funding": "Fellowships and reporting grants",
 };
 function renderFocus() {
   const counts = facetCounts(state.items, "topic", (it) => it.topics || []);
   const total = count(state.items, { ...F, topic: "any" });
-  const ukCounts = facetCounts(state.items.filter((it) => it.country === "GB" || (it.remote && !it.country)), "topic", (it) => it.topics || []);
-  const ukTotal = count(state.items.filter((it) => it.country === "GB" || (it.remote && !it.country)), { ...F, topic: "any" });
+  const ukCounts = facetCounts(state.items.filter((it) => it.country === "GB"), "topic", (it) => it.topics || []);
+  const ukTotal = count(state.items.filter((it) => it.country === "GB"), { ...F, topic: "any" });
   $("#focusTopics").innerHTML = Object.entries(TOPICS).map(([key, label]) => {
     const matches = key === "any" ? total : counts[key] || 0;
     const uk = key === "any" ? ukTotal : ukCounts[key] || 0;

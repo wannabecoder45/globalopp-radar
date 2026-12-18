@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=focus3">
+<link rel="stylesheet" href="assets/styles.css?v=routes1">
 <script>
   // apply the saved or system theme before first paint
   try{const t=localStorage.getItem("gor.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
@@ -74,6 +74,8 @@
       <div class="feed">
         <div class="feed-head">
           <div class="focusbar" id="focusTopics" role="group" aria-label="Focus"></div>
+          <div class="tracks" id="tracks" role="group" aria-label="Priority searches"></div>
+          <p id="trackHint" aria-live="polite"></p>
           <div class="pills" id="pills" role="tablist" aria-label="Category"></div>
           <div class="feed-sub">
             <div class="who" id="who" role="radiogroup" aria-label="Who can apply"></div>
@@ -160,11 +162,11 @@
 <dialog id="health" class="keys health" aria-labelledby="healthTitle">
   <h2 id="healthTitle">Source health</h2>
   <p class="hint" id="healthSum"></p>
-  <div id="healthList" class="hlist"></div>
+  <p id="boardSummary"></p><div id="healthList" class="hlist"></div>
   <form method="dialog"><button class="btn pri">Close</button></form>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="assets/js/main.js?v=focus3"></script>
+<script type="module" src="assets/js/main.js?v=routes1"></script>
 </body>
 </html>

@@ -25,6 +25,12 @@ def fetch(ctx, src):
     timeline = re.compile(rf"{ctx.DATE_PAT}[^.\n]{{0,64}}\b(?:application deadline|applications? close)\b", re.I)
     dated = [d.isoformat() for match in timeline.finditer(text) if (d := ctx.parse_day(match["date"]))]
     closing = state["deadline"] or detail["deadline"] or min(dated, default="")
+    if src.get("deadline_pattern"):
+        # Only the labelled deadline for this competition. Ignore unrelated dates on the same page.
+        found = re.search(src["deadline_pattern"], text, re.I)
+        closing = ctx.deadline_in("Deadline " + found[1]) if found else ""
+        if not closing:
+            return url, []
     if CLOSED.search(text) or state["status"] == "upcoming":
         return url, []
     if closing and closing < ctx.NOW.date().isoformat() and ROLLING.search(text) and APPLY.search(text):

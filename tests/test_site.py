@@ -453,3 +453,26 @@ def test_focus_bar_for_data_journalism_osint_and_data_analyst(page):
     assert row(page, "Snr Journalist Team Manager, BBC Verify").count() == 1 and "OSINT & investigations" in texts(page)[0]
     page.click('[data-topic="any"]')
     assert rows(page).count() == N
+
+
+def test_priority_searches_clear_stale_filters_and_keep_their_counts(page, site):
+    page.fill("#q", "stripe")
+    page.wait_for_timeout(250)
+    page.goto(site + "?track=remote-pt#radar")
+    page.wait_for_selector(".row")
+    assert page.input_value("#q") == ""
+    assert row(page, "Remote Research Intern").count() == 1
+    assert row(page, "Editorial Intern").count() == 0
+    assert page.locator('[data-track="remote-pt"]').get_attribute("aria-pressed") == "true"
+    for key in ["funded", "summer", "graduate", "remote-pt"]:
+        button = page.locator(f'[data-track="{key}"]')
+        expected = int(button.locator("b").inner_text())
+        button.click()
+        assert rows(page).count() == expected and "track=" + key in page.url
+    page.click('[data-cat="internship"]')
+    assert "track=" not in page.url and rows(page).count() == 9
+    page.click('[data-track="funded"]')
+    assert row(page, "PhD Studentship: Misinformation & AI in news").count() == 1
+    page.reload()
+    page.wait_for_selector(".row")
+    assert all("Funding stated" in text for text in texts(page))

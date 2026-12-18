@@ -1,8 +1,8 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
-import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=focus3";
+import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=routes1";
 
-const DEFAULTS = { cat: "all", topic: "any", evidence: "any", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
+const DEFAULTS = { cat: "all", track: "", topic: "any", evidence: "any", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
 
 // Who can apply.
@@ -86,6 +86,35 @@ export const POSTED = { any: ["Any time", Infinity], "1h": ["Last hour", 3600e3]
 export const CLOSING = { any: ["Any time", Infinity], "7d": ["Within 7 days", 7], "30d": ["Within 30 days", 30] };
 export const SORTS = { best: "Best match", new: "Newest", closing: "Closing soon", conf: "Most confident", pay: "Pay listed first", org: "Organisation A–Z" };
 
+// These shortcuts replace the category switches but keep the user's narrower subject and evidence filters.
+export const CATEGORY_RESET = { cat: "all", track: "", wfh: false, pt: false, spons: false, brand: false };
+const ukLead = (it) => it.country === "GB" || (remoteOk(it) && !it.country && /worldwide|anywhere|global/i.test(it.location)
+  && !/\b(?:US|EU|LATAM|APAC|Canada|India|Australia)[- ]only\b/i.test(it.location));
+export const TRACKS = {
+  "remote-pt": {
+    label: "Remote part-time internships",
+    hint: "UK and worldwide remote leads. Choose “UK roles stating 20h or less” for explicit weekly hours.",
+    test: (it) => it.category === "internship" && remoteOk(it) && ukLead(it) && !it.student_work_restriction
+      && ["fits", "check"].includes(it.hours?.status)
+      && (!/\bhybrid\b/i.test(it.location) || /fully remote|remote option/i.test(it.location)),
+  },
+  summer: {
+    label: "Summer internships",
+    hint: "UK and worldwide remote summer placements. Check dates and weekly hours against your course.",
+    test: (it) => it.category === "internship" && it.pathway === "summer" && ukLead(it) && !it.student_work_restriction,
+  },
+  graduate: {
+    label: "Graduate schemes",
+    hint: "UK graduate roles in your fields. Check degree requirements, work rights and the start date.",
+    test: (it) => it.category === "job" && it.country === "GB" && it.pathway === "graduate",
+  },
+  funded: {
+    label: "Funded PhDs",
+    hint: "Adverts mentioning funding, a salary or a stipend. Check international fee cover and department deadlines.",
+    test: (it) => it.category === "phd" && it.pathway === "funded",
+  },
+};
+
 // ---------------------------------------------------------------- state: address bar first, then this browser, then defaults
 function migrate(s) {
   // filters saved by earlier versions of the site
@@ -115,10 +144,12 @@ function fromURL() {
 const VERSION = 3;
 const saved = migrate(store.get("filters", {}));
 if ((store.get("filters_v", 0) || 0) < VERSION) { saved.who = "all"; store.set("filters_v", VERSION); }
-export const F = { ...DEFAULTS, ...saved, ...(fromURL() || {}) };
+// A shared URL describes a complete search. Saved filters only apply on an unfiltered visit.
+export const F = { ...DEFAULTS, ...(fromURL() || saved) };
 for (const k of LISTS) if (!Array.isArray(F[k])) F[k] = [];
-if (!WHO[F.who]) F.who = "all";
-if (!SORTS[F.sort]) F.sort = "best";
+if (!Object.hasOwn(TRACKS, F.track)) F.track = "";
+if (!Object.hasOwn(WHO, F.who)) F.who = "all";
+if (!Object.hasOwn(SORTS, F.sort)) F.sort = "best";
 if (!Object.hasOwn(TOPICS, F.topic)) F.topic = "any";
 if (!Object.hasOwn(EVIDENCE, F.evidence)) F.evidence = "any";
 if (!Object.hasOwn(POSTED, F.posted)) F.posted = "any";
@@ -146,13 +177,14 @@ export function toggleIn(key, value) {
   set.has(value) ? set.delete(value) : set.add(value);
   setFilter({ [key]: [...set] });
 }
-export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + (F.wfh ? 1 : 0) + (F.posted !== "any") + (F.closing !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0) + (F.topic !== "any") + (F.evidence !== "any");
+export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + Number(!!F.track) + Number(F.brand) + Number(F.pt) + Number(F.spons) + (F.wfh ? 1 : 0) + (F.posted !== "any") + (F.closing !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0) + (F.topic !== "any") + (F.evidence !== "any");
 
 // ---------------------------------------------------------------- matching
 const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
 const terms = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
 
 export function matches(it, skip = "", now = Date.now(), f = F) {
+  if (skip !== "cat" && f.track && !TRACKS[f.track].test(it)) return false;
   if (skip !== "cat" && f.cat !== "all" && it.category !== f.cat) return false;
   if (skip !== "cat" && f.wfh && !remoteOk(it)) return false;          // the Remote / WFH internships tab
   if (skip !== "cat" && f.pt && !partTimeOk(it)) return false;          // the Part-time tab
@@ -191,7 +223,15 @@ export function rank(it, now = Date.now()) {
   else if (!offered) r -= 25;
   if (offered) r += 6;
   if (it.on_register) r += 4;
-  if (it.category === "internship") r += 4;
+  if (it.category === "internship") {
+    r += 4;
+    if (partTimeOk(it) && remoteOk(it)) r += 14;
+    if (it.student_work_restriction) r -= 42;
+    if (it.hours?.status === "full" && it.country === "GB") r -= 12;
+  }
+  if (it.pathway === "graduate" && it.country === "GB") r += 6;
+  if (it.pathway === "funded") r += it.topics?.includes("media-phd") ? 20 : 7;
+  if (it.application_checks?.some((line) => /2:1|return to study/.test(line))) r -= 10;
   if (it.student_hours_stated) r += 16;
   else if (partTimeOk(it)) r += 5;
   if (it.targeted_lead) r -= 8;
@@ -230,6 +270,8 @@ export function facetCounts(items, facet, keyFn) {
 export function activeChips() {
   const chips = [];
   const label = { job: "Jobs", internship: "Internships", fellowship: "Fellowships", phd: "PhDs" };
+  if (F.track) chips.push({ text: TRACKS[F.track].label, patch: { track: "" } });
+  if (F.brand) chips.push({ text: "Big brands", patch: { brand: false } });
   if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all", wfh: false, pt: false } });
   if (F.topic !== "any") chips.push({ text: TOPICS[F.topic], patch: { topic: "any" } });
   if (F.evidence !== "any") chips.push({ text: EVIDENCE[F.evidence].label, patch: { evidence: "any" } });

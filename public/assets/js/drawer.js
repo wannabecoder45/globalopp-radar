@@ -1,7 +1,7 @@
 // Slide-over detail drawer: facts, why the badge, the advert text with sponsorship/funding
 // phrases highlighted, and the "Who to Approach" playbook for this exact role.
-import { $, esc, safeUrl, ago, fmtDate, flag, CAT, highlight, copy, fill, store, daysLeft, toast, badgeLabel, badgeHelp, evidenceNotes, badgeClass } from "./util.js?v=focus3";
-import { state, loadDetail, tracker, STAGES } from "./store.js?v=focus3";
+import { $, esc, safeUrl, ago, fmtDate, flag, CAT, highlight, copy, fill, store, daysLeft, toast, badgeLabel, badgeHelp, evidenceNotes, badgeClass } from "./util.js?v=routes1";
+import { state, loadDetail, tracker, STAGES } from "./store.js?v=routes1";
 
 let lastFocus = null, openId = null;
 
@@ -97,6 +97,7 @@ export async function openDrawer(it) {
         <select class="select" id="dStage" aria-label="Tracker stage"><option value="">Not saved</option>${STAGES.map((s) => `<option ${tr?.stage === s ? "selected" : ""}>${s}</option>`).join("")}</select>
       </div>
 
+      ${it.application_checks?.length ? `<section class="sec"><h3>Before you apply</h3><ul>${it.application_checks.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>` : ""}
       ${(it.variants || []).length > 1 ? `<section class="sec"><h3>Posted in ${it.variants.length} places</h3>
         <ul class="places">${it.variants.map((v) => `<li><a href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">${esc(v.location || "Location not stated")}</a></li>`).join("")}</ul></section>` : ""}
       ${(it.langs || []).length ? `<section class="sec"><h3>Languages</h3><p class="hint" style="margin:0">This role needs ${esc(it.langs.join(", "))}.</p></section>` : ""}

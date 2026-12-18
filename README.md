@@ -2,12 +2,31 @@
 
 A radar for data journalism, digital investigations, internships, funded PhDs and reporting grants. GitHub Actions refreshes the listings every hour. The radar scores roles against the profile and shows the advert wording behind its eligibility labels. Subject and eligibility filters make it possible to narrow the broader feed or share a bookmark.
 
-## Deploy in about five minutes (GitHub Pages)
+## Priority searches
+
+The four searches above the category tabs have shareable URLs. A shared search restores its own filters, even in a browser with a different saved search. Select an active search again to return to the wider feed.
+
+- [Remote part-time internships](https://wannabecoder45.github.io/globalopp-radar/?track=remote-pt#radar) includes UK or worldwide remote placements with a possible part-time schedule. Check ad wording, location and pay. Use **UK roles stating 20h or less** for explicit hours. The feed excludes declared freelance or unpaid work from this search.
+- [Summer internships](https://wannabecoder45.github.io/globalopp-radar/?track=summer#radar) uses summer wording from the vacancy. Check weekly hours and course dates even for remote summer roles.
+- [Graduate schemes](https://wannabecoder45.github.io/globalopp-radar/?track=graduate#radar) looks for UK graduate programmes and graduate roles in relevant fields. The drawer flags degree and enrolment wording when available. Each employer decides whether an equivalent qualification is acceptable.
+- [Funded PhDs](https://wannabecoder45.github.io/globalopp-radar/?track=funded#radar) looks for funding, stipend or employment wording. International fee cover and eligibility need a separate check. Some university departments shortlist before the final funding deadline.
+
+## Employer coverage and scheduling
+
+The directory in `pipeline/boards.csv` contains 12,094 additional public boards on Greenhouse, Lever, Ashby and Recruitee. Its employer names and slugs come from [Stapply](https://github.com/kalil0321/ats-scrapers/tree/3fd8d2dc2edf81255fd37c2cceac7d7899dbf8e6/ats-companies), intersected by platform and slug with [open-ats-feed](https://github.com/veresk06/open-ats-feed/blob/01b3908c8a8fe13bb4117cd2b2f7e2c7d489a108/actor/data/companies.json). See [the source licences](pipeline/boards.LICENSE). The snapshot excludes duplicates, existing boards, test names, selected off-topic employers and very large boards. Historical presence in two directories does not guarantee a response today.
+
+The December 17 baseline was 405 explicit source entries and 74 established discovery boards before excluding disabled entries or duplicates. Health rows are a different measure. They include registers, hide some empty discovered boards and distinguish scheduled checks. Additional keyword searches within an existing API do not count as extra boards.
+
+Each hourly update checks up to `settings.boards_per_run` additional boards, including on manual runs. At least half the slots go to never-checked or least recently checked boards. The rest favour employers with relevant openings and selected media, policy, research and UK employers. A first pass needs at least 51 successful runs at 240 boards per run. Board results in `public/data/board_state.json` persist across runs. Positive Unix timestamps denote responses and negative values record failed attempts. A successful read replaces the previous listings from that board. Missed checks and failures carry the last confirmed matches for at most ten days, subject to their deadline. The source panel reports configured boards, attempts, responses and pre-deduplication matches separately.
+
+The core schedule also reads Remote Worker UK, Gradcracker, We Work Remotely, Jobspresso, Cambridge and Dutch university vacancy pages, and eight UK scholarship competitions. The pipeline reads contract patterns separately from remote location. Listing dates can differ from earlier department deadlines. Check the employer or funder before applying.
+
+## Deploy on GitHub Pages
 
 1. **Create the repository.** On GitHub choose **New repository**, name it `globalopp-radar`, make it **Public**, and upload the contents of this folder (keep the hidden `.github` folder). Public matters: GitHub Pages and Actions minutes are free for public repositories.
 2. **Turn on Pages.** Settings → Pages → *Build and deployment* → Source: **GitHub Actions**.
 3. **Let the workflow commit data.** Settings → Actions → General → *Workflow permissions* → **Read and write permissions** → Save.
-4. **Run it once.** Actions → **Hourly sync** → **Run workflow**. The first run takes 3–6 minutes.
+4. **Run it once.** Actions → **Hourly sync** → **Run workflow**. The first run may take over 20 minutes when many sources are due.
 5. **Open your site** at `https://<your-username>.github.io/globalopp-radar/`. From now on it updates itself every hour.
 
 ### Optional: add free API keys
@@ -116,6 +135,6 @@ Run locally: `pip install -r requirements.txt && python pipeline/fetch_opportuni
 ## Limits worth knowing
 
 - Badges and pay checks are signals, not guarantees. Confirm sponsorship and salary with the employer before relying on them.
-- Some well-known employers (Bloomberg, Reuters, most banks) use job systems with no public API, so they can't be included this way. Reed, Jooble and JSearch can pick up some of their UK adverts.
+- Some employer systems rate-limit requests or change their pages. Check source health for gaps in coverage.
 - GitHub can start scheduled runs late at busy times, and pauses scheduled workflows in repositories with no activity for 60 days. If the "Updated" indicator turns amber, open the Actions tab and re-enable or run the workflow.
 - The tracker and your outreach details live in your browser's local storage. Use **Export CSV** to keep a copy.
