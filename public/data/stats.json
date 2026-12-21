@@ -2,25 +2,25 @@
  "board_scan": {
   "configured": 12094,
   "attempted": 240,
-  "failed": 7,
-  "responded": 233,
-  "matched": 7,
+  "failed": 10,
+  "responded": 230,
+  "matched": 11,
   "visited": 12094,
-  "last_ok": 11795
+  "last_ok": 11792
  },
- "generated_at": "2026-12-21T14:58:44Z",
- "run_seconds": 618.6,
- "total": 1883,
- "new_this_run": 18,
+ "generated_at": "2026-12-21T16:04:46Z",
+ "run_seconds": 881.4,
+ "total": 1880,
+ "new_this_run": 13,
  "by_category": {
-  "job": 1690,
+  "job": 1687,
   "internship": 87,
   "phd": 69,
   "fellowship": 37
  },
  "by_region": {
-  "UK": 1221,
-  "US": 387,
+  "UK": 1219,
+  "US": 386,
   "Unknown": 208,
   "EU": 46,
   "Canada": 10,
@@ -28,91 +28,95 @@
   "Asia-Pacific": 1
  },
  "by_field": {
-  "Data & Journalism": 1190,
-  "Software & AI": 250,
-  "Policy & Think Tanks": 152,
+  "Data & Journalism": 1192,
+  "Software & AI": 247,
+  "Policy & Think Tanks": 151,
   "Academia & PhDs": 93,
   "Finance & Econ": 76,
   "Biotech & Healthcare": 64,
-  "Design & Product": 58
+  "Design & Product": 57
  },
  "by_role": {
-  "Data & research": 629,
+  "Data & research": 626,
   "Journalism": 564,
-  "Comms & policy": 475,
-  "Other": 131,
+  "Comms & policy": 476,
+  "Other": 130,
   "Academia & PhDs": 71,
   "Tech & AI": 13
  },
  "by_badge": {
-  "Check Description": 1002,
-  "Likely": 741,
+  "Check Description": 1003,
+  "Likely": 737,
   "Verified": 140
  },
  "by_visa_pay": {
-  "n/a": 755,
-  "unknown": 520,
-  "lower-rate": 197,
-  "meets": 166,
+  "n/a": 754,
+  "unknown": 519,
+  "lower-rate": 196,
   "below": 165,
-  "depends": 80
+  "meets": 165,
+  "depends": 81
  },
- "strong_matches": 1316,
- "remote": 343,
- "with_salary": 1055,
+ "strong_matches": 1312,
+ "remote": 342,
+ "with_salary": 1053,
  "dropped": {
-  "a different profession (law, sales, engineering, design, finance)": 6878,
-  "job title doesn't match your profile": 2241,
-  "too senior (management or academic staff post)": 1285,
-  "needs a language you don't speak": 987,
-  "weak match for your profile": 134,
-  "title ruled out (veto_title: warehouse or shift work)": 48,
-  "lab or science job outside your field": 63,
-  "training-course advert, not a job": 6,
-  "advert rules out sponsorship": 790,
-  "US job: only an advert that offers a visa counts there (H-1B visas are drawn by lottery)": 920,
+  "a different profession (law, sales, engineering, design, finance)": 6137,
+  "job title doesn't match your profile": 1900,
+  "too senior (management or academic staff post)": 1102,
+  "needs a language you don't speak": 1004,
+  "weak match for your profile": 151,
+  "title ruled out (veto_title: warehouse or shift work)": 38,
+  "lab or science job outside your field": 69,
+  "training-course advert, not a job": 4,
+  "advert rules out sponsorship": 847,
+  "US job: only an advert that offers a visa counts there (H-1B visas are drawn by lottery)": 913,
   "only for nationals of that country or internal staff": 1,
   "asks for existing right to work": 27,
-  "abroad, and nothing says the employer sponsors visas": 276,
-  "fellowship outside your fields": 5,
-  "for current PhD students only": 20,
-  "advert not in English": 724,
-  "PhD topic outside your fields": 88,
-  "outside data journalism, OSINT and related research": 335,
+  "abroad, and nothing says the employer sponsors visas": 248,
+  "fellowship outside your fields": 4,
+  "for current PhD students only": 18,
+  "advert not in English": 676,
+  "PhD topic outside your fields": 67,
+  "outside data journalism, OSINT and related research": 336,
+  "self-funded or home students only": 4,
   "link goes to a homepage, not the opening": 5,
   "needs a PhD you don't have yet": 1,
-  "outside the employer scan's subjects or locations": 466,
-  "duplicate": 108,
-  "deadline passed": 3,
-  "same opening listed twice": 186
+  "outside the employer scan's subjects or locations": 541,
+  "duplicate": 101,
+  "deadline passed": 2,
+  "older than 30 days": 16,
+  "same opening listed twice": 193
  },
  "dropped_languages": {
-  "French": 187,
-  "German": 176,
-  "Japanese": 113,
+  "German": 195,
+  "French": 192,
+  "Japanese": 123,
   "Indonesian": 86,
-  "Spanish": 77,
-  "Korean": 66,
-  "Mandarin": 57,
-  "Dutch": 55,
-  "Arabic": 43,
+  "Spanish": 79,
+  "Korean": 67,
+  "Mandarin": 56,
+  "Dutch": 48,
   "Italian": 41,
-  "Portuguese": 29,
-  "Swedish": 18,
-  "Chinese": 17,
-  "Persian": 11,
-  "Polish": 10,
-  "Hebrew": 9,
-  "Thai": 5,
-  "Danish": 4,
-  "Cantonese": 2,
-  "Russian": 2,
+  "Arabic": 39,
+  "Portuguese": 26,
+  "Swedish": 15,
+  "Chinese": 15,
+  "Polish": 11,
+  "Persian": 10,
+  "Hebrew": 8,
+  "Thai": 4,
+  "Russian": 3,
+  "Romanian": 2,
+  "Ukrainian": 2,
   "Vietnamese": 1,
+  "Cantonese": 1,
   "Czech": 1,
-  "Romanian": 1,
+  "Danish": 1,
   "Norwegian": 1,
+  "Uzbek": 1,
   "Welsh": 1,
-  "Ukrainian": 1
+  "Serbian": 1
  },
  "sources": [
   {
@@ -124,7 +128,7 @@
    "error": "",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Dutch IND recognised sponsor register",
@@ -135,7 +139,7 @@
    "error": "",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Anthropic",
@@ -144,9 +148,9 @@
    "status": "ok",
    "count": 38,
    "error": "",
-   "ms": 5024,
+   "ms": 8184,
    "url": "https://boards-api.greenhouse.io/v1/boards/anthropic/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "OpenAI",
@@ -155,9 +159,9 @@
    "status": "ok",
    "count": 34,
    "error": "",
-   "ms": 491,
+   "ms": 2889,
    "url": "https://api.ashbyhq.com/posting-api/job-board/openai?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Financial Times",
@@ -166,9 +170,9 @@
    "status": "ok",
    "count": 14,
    "error": "",
-   "ms": 56457,
+   "ms": 54452,
    "url": "https://boards-api.greenhouse.io/v1/boards/financialtimes33/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Axios",
@@ -177,9 +181,9 @@
    "status": "ok",
    "count": 23,
    "error": "",
-   "ms": 3246,
+   "ms": 4601,
    "url": "https://boards-api.greenhouse.io/v1/boards/axios/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Vox Media",
@@ -188,9 +192,9 @@
    "status": "ok",
    "count": 8,
    "error": "",
-   "ms": 3919,
+   "ms": 5334,
    "url": "https://boards-api.greenhouse.io/v1/boards/voxmedia/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BuzzFeed",
@@ -199,9 +203,9 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 4561,
+   "ms": 6002,
    "url": "https://boards-api.greenhouse.io/v1/boards/buzzfeed/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Epoch AI",
@@ -210,9 +214,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 894,
+   "ms": 2978,
    "url": "https://api.lever.co/v0/postings/epoch-ai?mode=json",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Semafor",
@@ -221,9 +225,9 @@
    "status": "ok",
    "count": 13,
    "error": "",
-   "ms": 5671,
+   "ms": 6978,
    "url": "https://boards-api.greenhouse.io/v1/boards/semafor/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "The Economist Group",
@@ -232,9 +236,9 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 60817,
+   "ms": 55724,
    "url": "https://boards-api.greenhouse.io/v1/boards/theeconomistgroup/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Business Insider",
@@ -243,9 +247,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 6269,
+   "ms": 7597,
    "url": "https://boards-api.greenhouse.io/v1/boards/insider/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "ProPublica",
@@ -254,9 +258,9 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 6926,
+   "ms": 8257,
    "url": "https://boards-api.greenhouse.io/v1/boards/propublica/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Nesta",
@@ -265,9 +269,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 7492,
+   "ms": 8270,
    "url": "https://boards-api.greenhouse.io/v1/boards/nesta/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Newsweek",
@@ -276,9 +280,9 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 8928,
+   "ms": 10087,
    "url": "https://boards-api.greenhouse.io/v1/boards/newsweek/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "DMG Media",
@@ -287,20 +291,20 @@
    "status": "ok",
    "count": 14,
    "error": "",
-   "ms": 9673,
+   "ms": 10464,
    "url": "https://boards-api.greenhouse.io/v1/boards/dmgmedia/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Hearst",
    "type": "greenhouse",
    "ok": true,
    "status": "ok",
-   "count": 109,
+   "count": 108,
    "error": "",
-   "ms": 14850,
+   "ms": 16622,
    "url": "https://boards-api.greenhouse.io/v1/boards/hearst/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Grist",
@@ -309,9 +313,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 13630,
+   "ms": 13769,
    "url": "https://boards-api.greenhouse.io/v1/boards/grist/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Wikimedia Foundation",
@@ -320,9 +324,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 14572,
+   "ms": 14912,
    "url": "https://boards-api.greenhouse.io/v1/boards/wikimedia/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Mozilla",
@@ -331,9 +335,9 @@
    "status": "ok",
    "count": 10,
    "error": "",
-   "ms": 16235,
+   "ms": 18891,
    "url": "https://boards-api.greenhouse.io/v1/boards/mozilla/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "The Athletic",
@@ -342,9 +346,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 234,
+   "ms": 14076,
    "url": "https://api.lever.co/v0/postings/theathletic?mode=json",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Reach plc",
@@ -353,9 +357,9 @@
    "status": "ok",
    "count": 8,
    "error": "",
-   "ms": 8668,
+   "ms": 8721,
    "url": "https://api.smartrecruiters.com/v1/companies/ReachPLC/postings",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Stripe",
@@ -364,9 +368,9 @@
    "status": "ok",
    "count": 10,
    "error": "",
-   "ms": 23058,
+   "ms": 27209,
    "url": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Datadog",
@@ -375,9 +379,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 28053,
+   "ms": 30685,
    "url": "https://boards-api.greenhouse.io/v1/boards/datadog/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Cloudflare",
@@ -386,9 +390,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 559 listings fit: advert rules out sponsorship (559)",
-   "ms": 38947,
+   "ms": 43598,
    "url": "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Databricks",
@@ -397,9 +401,9 @@
    "status": "ok",
    "count": 4,
    "error": "",
-   "ms": 46376,
+   "ms": 52752,
    "url": "https://boards-api.greenhouse.io/v1/boards/databricks/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "MongoDB",
@@ -408,9 +412,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 452 listings fit: a different profession (law, sales, engineering, design, finance) (192), US job: only an advert that offers a visa counts there (H-1B visas are drawn ",
-   "ms": 50686,
+   "ms": 57623,
    "url": "https://boards-api.greenhouse.io/v1/boards/mongodb/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "GitLab",
@@ -419,9 +423,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 54350,
+   "ms": 60511,
    "url": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Twilio",
@@ -430,9 +434,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 56529,
+   "ms": 61687,
    "url": "https://boards-api.greenhouse.io/v1/boards/twilio/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Airbnb",
@@ -441,9 +445,9 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 59117,
+   "ms": 65533,
    "url": "https://boards-api.greenhouse.io/v1/boards/airbnb/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Dropbox",
@@ -452,9 +456,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 78 listings fit: a different profession (law, sales, engineering, design, finance) (56), US job: only an advert that offers a visa counts there (H-1B visas are drawn by",
-   "ms": 60417,
+   "ms": 66567,
    "url": "https://boards-api.greenhouse.io/v1/boards/dropbox/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Reddit",
@@ -463,9 +467,9 @@
    "status": "ok",
    "count": 8,
    "error": "",
-   "ms": 63484,
+   "ms": 69762,
    "url": "https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Discord",
@@ -474,9 +478,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 23 listings fit: a different profession (law, sales, engineering, design, finance) (18), job title doesn't match your profile (2), too senior (management or academic st",
-   "ms": 63044,
+   "ms": 67735,
    "url": "https://boards-api.greenhouse.io/v1/boards/discord/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Pinterest",
@@ -485,9 +489,9 @@
    "status": "ok",
    "count": 4,
    "error": "",
-   "ms": 64992,
+   "ms": 71503,
    "url": "https://boards-api.greenhouse.io/v1/boards/pinterest/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Lyft",
@@ -496,9 +500,9 @@
    "status": "ok",
    "count": 12,
    "error": "",
-   "ms": 66414,
+   "ms": 74448,
    "url": "https://boards-api.greenhouse.io/v1/boards/lyft/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Instacart",
@@ -507,9 +511,9 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 65532,
+   "ms": 75223,
    "url": "https://boards-api.greenhouse.io/v1/boards/instacart/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Duolingo",
@@ -518,9 +522,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 66328,
+   "ms": 74284,
    "url": "https://boards-api.greenhouse.io/v1/boards/duolingo/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Asana",
@@ -529,9 +533,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 66817,
+   "ms": 77244,
    "url": "https://boards-api.greenhouse.io/v1/boards/asana/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Spotify",
@@ -540,9 +544,9 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 10135,
+   "ms": 664,
    "url": "https://api.lever.co/v0/postings/spotify?mode=json",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Palantir",
@@ -551,9 +555,9 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 38133,
+   "ms": 6641,
    "url": "https://api.lever.co/v0/postings/palantir?mode=json",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Notion",
@@ -562,9 +566,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 2499,
+   "ms": 3086,
    "url": "https://api.ashbyhq.com/posting-api/job-board/notion?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Linear",
@@ -573,9 +577,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 827,
+   "ms": 3222,
    "url": "https://api.ashbyhq.com/posting-api/job-board/linear?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Cohere",
@@ -584,9 +588,9 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 2533,
+   "ms": 3507,
    "url": "https://api.ashbyhq.com/posting-api/job-board/cohere?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "ElevenLabs",
@@ -595,9 +599,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 3365,
+   "ms": 3923,
    "url": "https://api.ashbyhq.com/posting-api/job-board/elevenlabs?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Perplexity",
@@ -606,9 +610,9 @@
    "status": "ok",
    "count": 7,
    "error": "",
-   "ms": 3419,
+   "ms": 6271,
    "url": "https://api.ashbyhq.com/posting-api/job-board/perplexity?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Synthesia",
@@ -617,9 +621,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 3644,
+   "ms": 4926,
    "url": "https://api.ashbyhq.com/posting-api/job-board/synthesia?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Coinbase",
@@ -628,9 +632,9 @@
    "status": "ok",
    "count": 7,
    "error": "",
-   "ms": 58715,
+   "ms": 73564,
    "url": "https://boards-api.greenhouse.io/v1/boards/coinbase/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Robinhood",
@@ -639,9 +643,9 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 61558,
+   "ms": 77540,
    "url": "https://boards-api.greenhouse.io/v1/boards/robinhood/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Monzo",
@@ -650,9 +654,9 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 60759,
+   "ms": 76156,
    "url": "https://boards-api.greenhouse.io/v1/boards/monzo/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Brex",
@@ -661,9 +665,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 278 listings fit: a different profession (law, sales, engineering, design, finance) (176), job title doesn't match your profile (52), too senior (management or academic",
-   "ms": 64192,
+   "ms": 81328,
    "url": "https://boards-api.greenhouse.io/v1/boards/brex/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Affirm",
@@ -672,9 +676,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 217 listings fit: a different profession (law, sales, engineering, design, finance) (152), advert rules out sponsorship (43), job title doesn't match your profile (17)",
-   "ms": 64174,
+   "ms": 100403,
    "url": "https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Ramp",
@@ -683,9 +687,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 1968,
+   "ms": 1899,
    "url": "https://api.ashbyhq.com/posting-api/job-board/ramp?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Plaid",
@@ -694,9 +698,9 @@
    "status": "ok",
    "count": 9,
    "error": "",
-   "ms": 1616,
+   "ms": 1717,
    "url": "https://api.ashbyhq.com/posting-api/job-board/plaid?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Figma",
@@ -705,9 +709,9 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 51151,
+   "ms": 98955,
    "url": "https://boards-api.greenhouse.io/v1/boards/figma/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Intercom",
@@ -716,9 +720,9 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 48875,
+   "ms": 91782,
    "url": "https://boards-api.greenhouse.io/v1/boards/intercom/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Benchling",
@@ -727,9 +731,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 58 listings fit: a different profession (law, sales, engineering, design, finance) (33), job title doesn't match your profile (17), too senior (management or academic s",
-   "ms": 465,
+   "ms": 1286,
    "url": "https://api.ashbyhq.com/posting-api/job-board/benchling?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Isomorphic Labs",
@@ -738,9 +742,9 @@
    "status": "ok",
    "count": 6,
    "error": "",
-   "ms": 47241,
+   "ms": 72206,
    "url": "https://boards-api.greenhouse.io/v1/boards/isomorphiclabs/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Adyen",
@@ -749,9 +753,9 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 47940,
+   "ms": 86126,
    "url": "https://boards-api.greenhouse.io/v1/boards/adyen/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Faculty",
@@ -760,20 +764,20 @@
    "status": "ok",
    "count": 11,
    "error": "",
-   "ms": 906,
+   "ms": 732,
    "url": "https://api.ashbyhq.com/posting-api/job-board/faculty?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "The New York Times",
    "type": "greenhouse",
    "ok": true,
    "status": "ok",
-   "count": 48,
+   "count": 47,
    "error": "",
-   "ms": 831,
+   "ms": 2089,
    "url": "https://boards-api.greenhouse.io/v1/boards/thenewyorktimes/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "The Telegraph",
@@ -782,9 +786,9 @@
    "status": "ok",
    "count": 9,
    "error": "listed 21 published jobs",
-   "ms": 87143,
+   "ms": 126850,
    "url": "https://apply.workable.com/api/v3/accounts/telegraph/jobs",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Centre for Information Resilience",
@@ -892,9 +896,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 1112,
+   "ms": 2650,
    "url": "https://boards-api.greenhouse.io/v1/boards/srm/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Elliptic",
@@ -903,9 +907,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 20 listings fit: outside data journalism, OSINT and related research (20)",
-   "ms": 350,
+   "ms": 228,
    "url": "https://api.ashbyhq.com/posting-api/job-board/elliptic?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "TRM Labs",
@@ -914,9 +918,9 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 2651,
+   "ms": 3200,
    "url": "https://api.ashbyhq.com/posting-api/job-board/trm-labs?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Kharon",
@@ -925,9 +929,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 19 listings fit: outside data journalism, OSINT and related research (19)",
-   "ms": 1455,
+   "ms": 942,
    "url": "https://kharon.pinpointhq.com/postings.json",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "ComplyAdvantage",
@@ -936,9 +940,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 21 listings fit: outside data journalism, OSINT and related research (18), asks for existing right to work (2), advert rules out sponsorship (1)",
-   "ms": 42080,
+   "ms": 59779,
    "url": "https://boards-api.greenhouse.io/v1/boards/complyadvantage/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Kpler",
@@ -947,9 +951,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 919,
+   "ms": 1625,
    "url": "https://api.lever.co/v0/postings/kpler?mode=json",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Windward",
@@ -958,9 +962,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 9 listings fit: outside data journalism, OSINT and related research (9)",
-   "ms": 859,
+   "ms": 100,
    "url": "https://api.ashbyhq.com/posting-api/job-board/windward?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "C4ADS",
@@ -969,9 +973,9 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 40736,
+   "ms": 53714,
    "url": "https://boards-api.greenhouse.io/v1/boards/c4ads/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "ION Analytics (Mergermarket, Debtwire, Dealreporter)",
@@ -980,9 +984,9 @@
    "status": "ok",
    "count": 12,
    "error": "",
-   "ms": 359,
+   "ms": 2224,
    "url": "https://api.lever.co/v0/postings/ion?mode=json",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Mintel",
@@ -991,9 +995,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 25 listings fit: outside data journalism, OSINT and related research (24), abroad, and nothing says the employer sponsors visas (1)",
-   "ms": 41853,
+   "ms": 60255,
    "url": "https://boards-api.greenhouse.io/v1/boards/mintel/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Oxford Economics",
@@ -1002,9 +1006,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 34 listings fit: outside data journalism, OSINT and related research (34)",
-   "ms": 1656,
+   "ms": 1136,
    "url": "https://oxfordeconomics.pinpointhq.com/postings.json",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "NatCen Social Research",
@@ -1013,9 +1017,9 @@
    "status": "ok",
    "count": 87,
    "error": "",
-   "ms": 3823,
+   "ms": 1848,
    "url": "https://natcen.pinpointhq.com/postings.json",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Ember",
@@ -1024,9 +1028,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 9 listings fit: abroad, and nothing says the employer sponsors visas (7), a different profession (law, sales, engineering, design, finance) (2)",
-   "ms": 806,
+   "ms": 591,
    "url": "https://ember.teamtailor.com/jobs.rss",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Article 19",
@@ -1035,9 +1039,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 3 listings fit: advert not in English (3)",
-   "ms": 750,
+   "ms": 559,
    "url": "https://article19.jobs.personio.de/xml?language=en",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Quantexa",
@@ -1045,10 +1049,10 @@
    "ok": true,
    "status": "ok",
    "count": 0,
-   "error": "none of its 63 listings fit: outside data journalism, OSINT and related research (63)",
-   "ms": 650,
+   "error": "none of its 64 listings fit: outside data journalism, OSINT and related research (64)",
+   "ms": 826,
    "url": "https://api.ashbyhq.com/posting-api/job-board/quantexa?includeCompensation=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "GWI",
@@ -1057,9 +1061,9 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 38445,
+   "ms": 54514,
    "url": "https://boards-api.greenhouse.io/v1/boards/globalwebindex/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Full Fact",
@@ -1076,11 +1080,11 @@
    "name": "Global Initiative Against Transnational Organized Crime",
    "type": "bamboohr",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "none of its 4 listings fit: needs a language you don't speak (4)",
-   "ms": 5912,
-   "url": "https://globalinitiative.bamboohr.com/careers",
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -1090,9 +1094,9 @@
    "status": "ok",
    "count": 21,
    "error": "",
-   "ms": 28790,
+   "ms": 41600,
    "url": "https://www.arbeitnow.com/api/job-board-api?visa_sponsorship=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Adzuna (UK)",
@@ -1103,7 +1107,7 @@
    "error": "Adzuna now gives new accounts 25 test calls and needs a paid plan for more (checked December 2026). Set enabled to true if you subscribe.",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Adzuna (Netherlands)",
@@ -1114,7 +1118,7 @@
    "error": "Adzuna now gives new accounts 25 test calls and needs a paid plan for more (checked December 2026). Set enabled to true if you subscribe.",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Reed (UK)",
@@ -1154,21 +1158,21 @@
    "type": "arbeitnow",
    "ok": true,
    "status": "ok",
-   "count": 3,
+   "count": 2,
    "error": "",
-   "ms": 3061,
+   "ms": 2901,
    "url": "https://www.arbeitnow.co.uk/api/job-board-api?visa_sponsorship=true",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Arbeitnow UK (all jobs from employers' own systems)",
    "type": "arbeitnow",
    "ok": true,
-   "status": "ok",
-   "count": 38,
-   "error": "",
-   "ms": 65595,
-   "url": "https://www.arbeitnow.co.uk/api/job-board-api?",
+   "status": "scheduled",
+   "count": 19,
+   "error": "runs every 6h; kept 19 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -1191,7 +1195,7 @@
    "error": "Switch on once you've confirmed your Jooble key also works on nl.jooble.org.",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "JSearch (Google for Jobs)",
@@ -1219,12 +1223,12 @@
    "name": "Himalayas (remote jobs open to the UK)",
    "type": "remote",
    "ok": true,
-   "status": "scheduled",
-   "count": 17,
-   "error": "runs every 6h; kept 17 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 47,
+   "error": "",
+   "ms": 32853,
+   "url": "https://himalayas.app/jobs/api/search",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Remotive (remote internships and writing, research, data roles)",
@@ -1279,7 +1283,7 @@
    "error": "HTTP 404: board or page not found (check the slug or URL)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Arbetsförmedlingen JobSearch (Sweden)",
@@ -1318,12 +1322,12 @@
    "name": "Workable job search (UK: every employer hiring through Workable)",
    "type": "workable_search",
    "ok": true,
-   "status": "scheduled",
-   "count": 19,
-   "error": "runs every 12h; kept 19 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T04:40:46Z"
+   "status": "ok",
+   "count": 22,
+   "error": "HTTP 429: rate limited",
+   "ms": 88100,
+   "url": "https://jobs.workable.com/",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Media Contacts (media recruitment agency: journalism, data and research roles)",
@@ -1367,7 +1371,7 @@
    "error": "the radar's robots.txt check reads Google's rules as asking automated readers to stay off its careers search, so it is left off",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "TikTok careers (London: trust and safety, risk, research, data and internships)",
@@ -1405,11 +1409,11 @@
   {
    "name": "Dow Jones / WSJ careers (Workday)",
    "type": "workday",
-   "ok": false,
-   "status": "failed",
-   "count": 0,
-   "error": "HTTP 429: rate limited",
-   "ms": 71564,
+   "ok": true,
+   "status": "scheduled",
+   "count": 12,
+   "error": "runs every 6h; kept 12 from the last run",
+   "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
@@ -1428,12 +1432,12 @@
    "name": "CNN / Warner Bros. Discovery careers (Workday)",
    "type": "workday",
    "ok": true,
-   "status": "scheduled",
-   "count": 6,
-   "error": "runs every 6h; kept 6 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 8,
+   "error": "listed 122 of 573 postings",
+   "ms": 120103,
+   "url": "https://warnerbros.wd5.myworkdayjobs.com/global",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "UNDP jobs (Oracle 'Quantum' careers site)",
@@ -1493,13 +1497,13 @@
   {
    "name": "University of Nottingham studentships",
    "type": "rss",
-   "ok": false,
-   "status": "failed",
+   "ok": true,
+   "status": "ok",
    "count": 0,
-   "error": "HTTPSConnectionPool(host='jobs.nottingham.ac.uk', port=443): Max retries exceeded with url: /RSS/rss.aspx?cat=213 (Caused by ConnectTimeoutError(<HTTPSConnection(host='jobs.notting",
-   "ms": 104753,
+   "error": "none of its 22 listings fit: PhD topic outside your fields (18), self-funded or home students only (4)",
+   "ms": 1470,
    "url": "https://jobs.nottingham.ac.uk/RSS/rss.aspx?cat=213",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "University of Copenhagen PhD positions",
@@ -1510,7 +1514,7 @@
    "error": "the feed stopped being valid RSS; the PhD vacancy page is read instead",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "DAAD PhDGermany database",
@@ -1521,7 +1525,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "University of Leeds, Media and Communication",
@@ -1530,9 +1534,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 912,
+   "ms": 707,
    "url": "https://jobs.leeds.ac.uk/rss/rss.aspx?cat=289",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "University of Southampton, Communications",
@@ -1541,9 +1545,9 @@
    "status": "ok",
    "count": 0,
    "error": "",
-   "ms": 3225,
+   "ms": 872,
    "url": "https://jobs.soton.ac.uk/rss/rss.aspx?cat=1300",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: journalist",
@@ -1552,9 +1556,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 1719,
+   "ms": 1608,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=journalist",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: reporter",
@@ -1563,9 +1567,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 1761,
+   "ms": 1420,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=reporter",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: producer",
@@ -1574,9 +1578,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 2290,
+   "ms": 1199,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=producer",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: editor",
@@ -1585,9 +1589,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 2520,
+   "ms": 1546,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=editor",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: researcher",
@@ -1596,9 +1600,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 2866,
+   "ms": 1756,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=researcher",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: data",
@@ -1607,9 +1611,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 3824,
+   "ms": 3136,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=data",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: apprenticeship",
@@ -1618,9 +1622,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 1 listings fit: link goes to a homepage, not the opening (1)",
-   "ms": 3349,
+   "ms": 2793,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=apprenticeship",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: trainee",
@@ -1629,9 +1633,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 1 listings fit: link goes to a homepage, not the opening (1)",
-   "ms": 3664,
+   "ms": 3239,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=trainee",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Lund University vacancies (Varbi)",
@@ -1717,9 +1721,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 4562,
+   "ms": 4085,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=news",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: broadcast journalist",
@@ -1728,9 +1732,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 4787,
+   "ms": 4676,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=broadcast%20journalist",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: assistant producer",
@@ -1739,9 +1743,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 5610,
+   "ms": 4592,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=assistant%20producer",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: monitoring",
@@ -1750,9 +1754,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 5103,
+   "ms": 4933,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=monitoring",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: world service",
@@ -1761,9 +1765,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 5853,
+   "ms": 6032,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=world%20service",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Bangla",
@@ -1772,9 +1776,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 1 listings fit: link goes to a homepage, not the opening (1)",
-   "ms": 6197,
+   "ms": 5734,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Bangla",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: digital",
@@ -1783,9 +1787,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 6337,
+   "ms": 5761,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=digital",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: graduate",
@@ -1794,9 +1798,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 1 listings fit: abroad, and nothing says the employer sponsors visas (1)",
-   "ms": 5946,
+   "ms": 5338,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=graduate",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: work experience",
@@ -1805,9 +1809,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 7149,
+   "ms": 6017,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=work%20experience",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: verify",
@@ -1816,9 +1820,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 6799,
+   "ms": 6061,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=verify",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: analyst",
@@ -1827,9 +1831,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 2 listings fit: job title doesn't match your profile (1), too senior (management or academic staff post) (1)",
-   "ms": 6706,
+   "ms": 6270,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=analyst",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: communications",
@@ -1838,9 +1842,9 @@
    "status": "ok",
    "count": 3,
    "error": "",
-   "ms": 6935,
+   "ms": 6122,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=communications",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "ECREA: PhD and research positions in communication (RSS)",
@@ -1860,9 +1864,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 6848,
+   "ms": 6739,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: content",
@@ -1871,9 +1875,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 7194,
+   "ms": 6304,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=content",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: social media",
@@ -1882,9 +1886,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 24191,
+   "ms": 6870,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=social%20media",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: audience",
@@ -1893,9 +1897,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 78477,
+   "ms": 7474,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=audience",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: podcast",
@@ -1904,9 +1908,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 2 listings fit: too senior (management or academic staff post) (1), advert not in English (1)",
-   "ms": 58835,
+   "ms": 7069,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=podcast",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: BBC News",
@@ -1915,9 +1919,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 59365,
+   "ms": 7576,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=BBC%20News",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Hindi",
@@ -1926,9 +1930,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 1 listings fit: link goes to a homepage, not the opening (1)",
-   "ms": 59822,
+   "ms": 7257,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Hindi",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Urdu",
@@ -1937,9 +1941,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 1 listings fit: link goes to a homepage, not the opening (1)",
-   "ms": 60382,
+   "ms": 6760,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Urdu",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Asian Network",
@@ -1948,9 +1952,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 8 listings fit: needs a language you don't speak (4), job title doesn't match your profile (1), too senior (management or academic staff post) (1)",
-   "ms": 61006,
+   "ms": 6639,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Asian%20Network",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: coordinator",
@@ -1959,9 +1963,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 61635,
+   "ms": 7480,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=coordinator",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: assistant",
@@ -1970,9 +1974,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 61524,
+   "ms": 7167,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=assistant",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: research",
@@ -1981,9 +1985,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 61417,
+   "ms": 7928,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=research",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: policy",
@@ -1992,9 +1996,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 61486,
+   "ms": 10414,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=policy",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Wales",
@@ -2003,9 +2007,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 2 listings fit: job title doesn't match your profile (1), too senior (management or academic staff post) (1)",
-   "ms": 61390,
+   "ms": 8718,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Wales",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Cymru",
@@ -2014,9 +2018,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 1 listings fit: job title doesn't match your profile (1)",
-   "ms": 59035,
+   "ms": 8312,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Cymru",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Scotland",
@@ -2025,9 +2029,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 3 listings fit: job title doesn't match your profile (2), too senior (management or academic staff post) (1)",
-   "ms": 59162,
+   "ms": 8881,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Scotland",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: radio",
@@ -2036,9 +2040,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 9 listings fit: job title doesn't match your profile (5), too senior (management or academic staff post) (3), needs a language you don't speak (1)",
-   "ms": 58775,
+   "ms": 12820,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=radio",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: presenter",
@@ -2047,9 +2051,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 57361,
+   "ms": 15023,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=presenter",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: studio",
@@ -2058,9 +2062,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 57651,
+   "ms": 18142,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=studio",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: editorial",
@@ -2069,9 +2073,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 55555,
+   "ms": 20864,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=editorial",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Salford",
@@ -2080,9 +2084,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 4 listings fit: job title doesn't match your profile (2), too senior (management or academic staff post) (2)",
-   "ms": 56184,
+   "ms": 10461,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Salford",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Glasgow",
@@ -2091,9 +2095,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 3 listings fit: job title doesn't match your profile (2), too senior (management or academic staff post) (1)",
-   "ms": 56438,
+   "ms": 10422,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Glasgow",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: Cardiff",
@@ -2102,9 +2106,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 5 listings fit: job title doesn't match your profile (2), a different profession (law, sales, engineering, design, finance) (2), too senior (management or academic staf",
-   "ms": 56117,
+   "ms": 12397,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=Cardiff",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Associated Press jobs",
@@ -2223,9 +2227,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 20 listings fit: abroad, and nothing says the employer sponsors visas (17), title ruled out (veto_title: warehouse or shift work) (1), a different profession (law, sale",
-   "ms": 756,
+   "ms": 719,
    "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=research+assistant",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Times Higher Education unijobs: data analyst",
@@ -2234,9 +2238,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 8 listings fit: abroad, and nothing says the employer sponsors visas (7), job title doesn't match your profile (1)",
-   "ms": 942,
+   "ms": 2674,
    "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=data+analyst",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Times Higher Education unijobs: journalism",
@@ -2245,9 +2249,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 20 listings fit: abroad, and nothing says the employer sponsors visas (19), too senior (management or academic staff post) (1)",
-   "ms": 939,
+   "ms": 7892,
    "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=journalism",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Times Higher Education unijobs: research associate",
@@ -2256,9 +2260,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 20 listings fit: too senior (management or academic staff post) (9), abroad, and nothing says the employer sponsors visas (7), a different profession (law, sales, engin",
-   "ms": 962,
+   "ms": 10021,
    "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=research+associate",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: data journalist",
@@ -2267,9 +2271,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 53610,
+   "ms": 17605,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=data%20journalist",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: visualisation",
@@ -2278,9 +2282,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 2 listings fit: needs a language you don't speak (2)",
-   "ms": 53383,
+   "ms": 8459,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=visualisation",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: graphics",
@@ -2289,9 +2293,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 5 listings fit: needs a language you don't speak (3), abroad, and nothing says the employer sponsors visas (2)",
-   "ms": 21078,
+   "ms": 10988,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=graphics",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: OSINT",
@@ -2300,9 +2304,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 20385,
+   "ms": 8536,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=OSINT",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: investigations",
@@ -2311,9 +2315,9 @@
    "status": "ok",
    "count": 1,
    "error": "",
-   "ms": 19470,
+   "ms": 10794,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=investigations",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: statistics",
@@ -2322,9 +2326,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 1 listings fit: needs a language you don't speak (1)",
-   "ms": 19417,
+   "ms": 6282,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=statistics",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "BBC Careers: designer reporter",
@@ -2333,9 +2337,9 @@
    "status": "ok",
    "count": 2,
    "error": "",
-   "ms": 19505,
+   "ms": 12852,
    "url": "https://careers.bbc.co.uk/services/rss/job/?locale=en_GB&keywords=designer%20reporter",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Cardiff Metropolitan University careers",
@@ -2363,12 +2367,12 @@
    "name": "We Work Remotely remote editorial, research and early careers",
    "type": "remote_feed",
    "ok": true,
-   "status": "scheduled",
-   "count": 3,
-   "error": "runs every 6h; kept 3 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 752,
+   "url": "https://weworkremotely.com/remote-jobs.rss",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Jobspresso remote editorial, research and early careers",
@@ -2388,9 +2392,9 @@
    "status": "ok",
    "count": 72,
    "error": "72 listings on the board",
-   "ms": 109310,
+   "ms": 101336,
    "url": "https://www.journoresources.org.uk/journalism-jobs-internships/",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "W4MP: parliament, politics and policy jobs",
@@ -2398,10 +2402,10 @@
    "ok": true,
    "status": "ok",
    "count": 18,
-   "error": "returned far fewer listings than last run (18 against 61), so last run's are kept too",
-   "ms": 1047,
+   "error": "returned far fewer listings than last run (18 against 63), so last run's are kept too",
+   "ms": 18982,
    "url": "https://www.w4mpjobs.org/SearchJobs.aspx?search=alljobs",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk Media & Communications PhDs",
@@ -2410,9 +2414,9 @@
    "status": "ok",
    "count": 5,
    "error": "",
-   "ms": 2535,
+   "ms": 3840,
    "url": "https://www.jobs.ac.uk/search/media-and-communications/phd",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk Journalism",
@@ -2421,9 +2425,9 @@
    "status": "ok",
    "count": 0,
    "error": "none of its 25 listings fit: too senior (management or academic staff post) (20), a different profession (law, sales, engineering, design, finance) (3), lab or science job outside ",
-   "ms": 4291,
+   "ms": 1966,
    "url": "https://www.jobs.ac.uk/categories/journalism",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk Politics & Government PhDs",
@@ -2432,9 +2436,9 @@
    "status": "ok",
    "count": 11,
    "error": "",
-   "ms": 6204,
+   "ms": 6026,
    "url": "https://www.jobs.ac.uk/search/politics-and-government/phd",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "EURAXESS research jobs",
@@ -2442,10 +2446,10 @@
    "ok": true,
    "status": "ok",
    "count": 1,
-   "error": "returned far fewer listings than last run (1 against 29), so last run's are kept too",
-   "ms": 724,
+   "error": "returned far fewer listings than last run (1 against 30), so last run's are kept too",
+   "ms": 771,
    "url": "https://euraxess.ec.europa.eu/jobs/search",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "AcademicTransfer (Netherlands)",
@@ -2453,10 +2457,10 @@
    "ok": true,
    "status": "ok",
    "count": 0,
-   "error": "none of its 10 listings fit: PhD topic outside your fields (4), advert not in English (4), abroad, and nothing says the employer sponsors visas (2)",
-   "ms": 1818,
+   "error": "none of its 10 listings fit: advert not in English (5), PhD topic outside your fields (3), abroad, and nothing says the employer sponsors visas (2)",
+   "ms": 1307,
    "url": "https://www.academictransfer.com/en/jobs/",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "EURAXESS: journalism and media",
@@ -2467,7 +2471,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Fellowships and funding (official pages)",
@@ -2704,11 +2708,11 @@
    "name": "jobs.ac.uk search: computational social science studentship",
    "type": "page",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 1,
-   "error": "",
-   "ms": 6183,
-   "url": "https://www.jobs.ac.uk/search/?keywords=computational+social+science+studentship",
+   "error": "runs every 6h; kept 1 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -2726,12 +2730,12 @@
    "name": "jobs.ac.uk search: studentship sociology",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 0,
-   "error": "runs every 6h; kept 0 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 1,
+   "error": "",
+   "ms": 7259,
+   "url": "https://www.jobs.ac.uk/search/?keywords=studentship+sociology",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk search: phd social media",
@@ -2770,11 +2774,11 @@
    "name": "jobs.ac.uk search: phd news",
    "type": "page",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "none of its 24 listings fit: PhD topic outside your fields (13), too senior (management or academic staff post) (10), lab or science job outside your field (1)",
-   "ms": 8324,
-   "url": "https://www.jobs.ac.uk/search/?keywords=phd+news",
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -2792,12 +2796,12 @@
    "name": "jobs.ac.uk search: studentship democracy",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 0,
-   "error": "runs every 6h; kept 0 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 1,
+   "error": "",
+   "ms": 8883,
+   "url": "https://www.jobs.ac.uk/search/?keywords=studentship+democracy",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk search: phd disinformation",
@@ -2826,8 +2830,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 2,
-   "error": "runs every 6h; kept 2 from the last run",
+   "count": 1,
+   "error": "runs every 6h; kept 1 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T13:52:00Z"
@@ -2836,11 +2840,11 @@
    "name": "jobs.ac.uk search: doctoral studentship social science",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 5,
-   "error": "",
-   "ms": 9587,
-   "url": "https://www.jobs.ac.uk/search/?keywords=doctoral+studentship+social+science",
+   "status": "scheduled",
+   "count": 1,
+   "error": "runs every 6h; kept 1 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -2848,8 +2852,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 1,
-   "error": "runs every 6h; kept 1 from the last run",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T09:18:08Z"
@@ -2858,12 +2862,12 @@
    "name": "jobs.ac.uk search: WGSSS",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 0,
-   "error": "runs every 6h; kept 0 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "error": "",
+   "ms": 10322,
+   "url": "https://www.jobs.ac.uk/search/?keywords=WGSSS",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk search: SGSSS",
@@ -2902,11 +2906,11 @@
    "name": "jobs.ac.uk search: NINE DTP",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 2,
-   "error": "",
-   "ms": 10563,
-   "url": "https://www.jobs.ac.uk/search/?keywords=NINE+DTP",
+   "status": "scheduled",
+   "count": 1,
+   "error": "runs every 6h; kept 1 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -2924,12 +2928,12 @@
    "name": "jobs.ac.uk search: LISS DTP",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 0,
-   "error": "runs every 6h; kept 0 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 1,
+   "error": "",
+   "ms": 11548,
+   "url": "https://www.jobs.ac.uk/search/?keywords=LISS+DTP",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk search: WRDTP",
@@ -2968,11 +2972,11 @@
    "name": "jobs.ac.uk search: CHASE studentship",
    "type": "page",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "",
-   "ms": 12964,
-   "url": "https://www.jobs.ac.uk/search/?keywords=CHASE+studentship",
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -2990,12 +2994,12 @@
    "name": "jobs.ac.uk search: LAHP studentship",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 0,
-   "error": "runs every 6h; kept 0 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "error": "",
+   "ms": 13326,
+   "url": "https://www.jobs.ac.uk/search/?keywords=LAHP+studentship",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk search: Northern Bridge studentship",
@@ -3034,11 +3038,11 @@
    "name": "jobs.ac.uk jobs: communications officer",
    "type": "page",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 12,
-   "error": "",
-   "ms": 15227,
-   "url": "https://www.jobs.ac.uk/search/?keywords=communications+officer",
+   "error": "runs every 6h; kept 12 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3056,12 +3060,12 @@
    "name": "jobs.ac.uk jobs: research assistant politics",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 1,
-   "error": "runs every 6h; kept 1 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 15531,
+   "url": "https://www.jobs.ac.uk/search/?keywords=research+assistant+politics",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: research assistant media",
@@ -3090,8 +3094,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 9,
-   "error": "runs every 6h; kept 9 from the last run",
+   "count": 7,
+   "error": "runs every 6h; kept 7 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T13:52:00Z"
@@ -3100,11 +3104,11 @@
    "name": "jobs.ac.uk jobs: policy officer",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 4,
-   "error": "",
-   "ms": 17009,
-   "url": "https://www.jobs.ac.uk/search/?keywords=policy+officer",
+   "status": "scheduled",
+   "count": 6,
+   "error": "runs every 6h; kept 6 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3122,20 +3126,20 @@
    "name": "jobs.ac.uk jobs: research assistant social science",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 4,
-   "error": "runs every 6h; kept 4 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 7,
+   "error": "",
+   "ms": 19380,
+   "url": "https://www.jobs.ac.uk/search/?keywords=research+assistant+social+science",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: media officer",
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 2,
-   "error": "runs every 6h; kept 2 from the last run",
+   "count": 1,
+   "error": "runs every 6h; kept 1 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T11:33:57Z"
@@ -3149,7 +3153,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "FindAPhD: communication and media studies",
@@ -3160,7 +3164,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "FindAPhD: media",
@@ -3171,7 +3175,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "FindAPhD: political communication",
@@ -3182,7 +3186,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "FindAPhD: misinformation",
@@ -3193,7 +3197,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "FindAPhD: computational social science",
@@ -3204,7 +3208,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "FindAPhD: social media",
@@ -3215,7 +3219,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "FindAPhD: AI and society",
@@ -3226,7 +3230,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "ECREA: PhD and research positions in communication",
@@ -3248,7 +3252,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Academic Positions: PhDs in political science",
@@ -3259,7 +3263,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Academic Positions: PhDs in sociology",
@@ -3270,7 +3274,7 @@
    "error": "HTTP 403: refused",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: journalist",
@@ -3281,7 +3285,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: reporter",
@@ -3292,7 +3296,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: researcher",
@@ -3303,7 +3307,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: research assistant",
@@ -3314,7 +3318,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: communications officer",
@@ -3325,7 +3329,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: press officer",
@@ -3336,7 +3340,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: policy officer",
@@ -3347,7 +3351,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: data analyst",
@@ -3358,7 +3362,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: editorial assistant",
@@ -3369,7 +3373,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: content editor",
@@ -3380,7 +3384,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: internship",
@@ -3391,7 +3395,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Guardian Jobs: graduate",
@@ -3402,7 +3406,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Hold the Front Page: journalism jobs",
@@ -3413,7 +3417,7 @@
    "error": "the site refuses automated reading (bot protection)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "journalism.co.uk: latest editorial and media jobs",
@@ -3424,15 +3428,15 @@
    "error": "the job board's server refused the connection",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: research assistant",
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 14,
-   "error": "runs every 6h; kept 14 from the last run",
+   "count": 11,
+   "error": "runs every 6h; kept 11 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T12:40:44Z"
@@ -3442,8 +3446,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 11,
-   "error": "runs every 6h; kept 11 from the last run",
+   "count": 8,
+   "error": "runs every 6h; kept 8 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T13:52:00Z"
@@ -3452,11 +3456,11 @@
    "name": "jobs.ac.uk jobs: communications",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 16,
-   "error": "",
-   "ms": 19631,
-   "url": "https://www.jobs.ac.uk/search/?keywords=communications",
+   "status": "scheduled",
+   "count": 13,
+   "error": "runs every 6h; kept 13 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3474,20 +3478,20 @@
    "name": "jobs.ac.uk jobs: impact officer",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 2,
-   "error": "runs every 6h; kept 2 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 7,
+   "error": "",
+   "ms": 21520,
+   "url": "https://www.jobs.ac.uk/search/?keywords=impact+officer",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: public engagement",
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 12,
-   "error": "runs every 6h; kept 12 from the last run",
+   "count": 11,
+   "error": "runs every 6h; kept 11 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T11:33:57Z"
@@ -3497,8 +3501,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 9,
-   "error": "runs every 6h; kept 9 from the last run",
+   "count": 8,
+   "error": "runs every 6h; kept 8 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T12:40:44Z"
@@ -3508,8 +3512,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 10,
-   "error": "runs every 6h; kept 10 from the last run",
+   "count": 8,
+   "error": "runs every 6h; kept 8 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T13:52:00Z"
@@ -3518,11 +3522,11 @@
    "name": "jobs.ac.uk jobs: data",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 3,
-   "error": "",
-   "ms": 22036,
-   "url": "https://www.jobs.ac.uk/search/?keywords=data",
+   "status": "scheduled",
+   "count": 7,
+   "error": "runs every 6h; kept 7 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3540,12 +3544,12 @@
    "name": "jobs.ac.uk jobs: editorial",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 1,
-   "error": "runs every 6h; kept 1 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 5,
+   "error": "",
+   "ms": 23501,
+   "url": "https://www.jobs.ac.uk/search/?keywords=editorial",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: internship",
@@ -3573,20 +3577,20 @@
    "name": "jobs.ac.uk jobs: research assistant data",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 2,
-   "error": "runs every 6h; kept 2 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 11,
+   "error": "",
+   "ms": 25321,
+   "url": "https://www.jobs.ac.uk/search/?keywords=research+assistant+data",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: research assistant communication",
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 2,
-   "error": "runs every 6h; kept 2 from the last run",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T11:33:57Z"
@@ -3596,8 +3600,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 7,
-   "error": "runs every 6h; kept 7 from the last run",
+   "count": 6,
+   "error": "runs every 6h; kept 6 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T12:40:44Z"
@@ -3607,8 +3611,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 4,
-   "error": "runs every 6h; kept 4 from the last run",
+   "count": 2,
+   "error": "runs every 6h; kept 2 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T13:52:00Z"
@@ -3617,11 +3621,11 @@
    "name": "jobs.ac.uk jobs: communications assistant",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 9,
-   "error": "",
-   "ms": 23864,
-   "url": "https://www.jobs.ac.uk/search/?keywords=communications+assistant",
+   "status": "scheduled",
+   "count": 4,
+   "error": "runs every 6h; kept 4 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3639,12 +3643,12 @@
    "name": "jobs.ac.uk jobs: web editor",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 0,
-   "error": "runs every 6h; kept 0 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "error": "none of its 1 listings fit: a different profession (law, sales, engineering, design, finance) (1)",
+   "ms": 24635,
+   "url": "https://www.jobs.ac.uk/search/?keywords=web+editor",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: engagement officer",
@@ -3662,8 +3666,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 5,
-   "error": "runs every 6h; kept 5 from the last run",
+   "count": 4,
+   "error": "runs every 6h; kept 4 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T12:40:44Z"
@@ -3673,8 +3677,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 2,
-   "error": "runs every 6h; kept 2 from the last run",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T13:52:00Z"
@@ -3683,11 +3687,11 @@
    "name": "jobs.ac.uk jobs: information officer",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 2,
-   "error": "",
-   "ms": 25401,
-   "url": "https://www.jobs.ac.uk/search/?keywords=information+officer",
+   "status": "scheduled",
+   "count": 0,
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3705,12 +3709,12 @@
    "name": "jobs.ac.uk jobs: events and communications",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 2,
-   "error": "runs every 6h; kept 2 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 9,
+   "error": "",
+   "ms": 26722,
+   "url": "https://www.jobs.ac.uk/search/?keywords=events+and+communications",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: part time research assistant",
@@ -3727,22 +3731,22 @@
    "name": "jobs.ac.uk jobs: part time researcher",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 3,
-   "error": "runs every 3h; kept 3 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "status": "ok",
+   "count": 2,
+   "error": "",
+   "ms": 69957,
+   "url": "https://www.jobs.ac.uk/search/?keywords=part+time+researcher",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: part time communications",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 5,
-   "error": "",
-   "ms": 55431,
-   "url": "https://www.jobs.ac.uk/search/?keywords=part+time+communications",
+   "status": "scheduled",
+   "count": 3,
+   "error": "runs every 3h; kept 3 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3760,22 +3764,22 @@
    "name": "jobs.ac.uk jobs: part time project officer",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 3,
-   "error": "runs every 3h; kept 3 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 62214,
+   "url": "https://www.jobs.ac.uk/search/?keywords=part+time+project+officer",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: student ambassador",
    "type": "page",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "none of its 18 listings fit: too senior (management or academic staff post) (9), job title doesn't match your profile (6), lab or science job outside your field (1)",
-   "ms": 44399,
-   "url": "https://www.jobs.ac.uk/search/?keywords=student+ambassador",
+   "error": "runs every 3h; kept 0 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3793,22 +3797,22 @@
    "name": "jobs.ac.uk jobs: visa sponsorship",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 1,
-   "error": "runs every 3h; kept 1 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "status": "ok",
+   "count": 0,
+   "error": "none of its 24 listings fit: too senior (management or academic staff post) (10), job title doesn't match your profile (8), a different profession (law, sales, engineering, design,",
+   "ms": 32652,
+   "url": "https://www.jobs.ac.uk/search/?keywords=visa+sponsorship",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: skilled worker visa",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 0,
-   "error": "none of its 24 listings fit: job title doesn't match your profile (9), too senior (management or academic staff post) (8), lab or science job outside your field (3)",
-   "ms": 31606,
-   "url": "https://www.jobs.ac.uk/search/?keywords=skilled+worker+visa",
+   "status": "scheduled",
+   "count": 1,
+   "error": "runs every 3h; kept 1 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3816,8 +3820,8 @@
    "type": "page",
    "ok": true,
    "status": "scheduled",
-   "count": 4,
-   "error": "runs every 3h; kept 4 from the last run",
+   "count": 3,
+   "error": "runs every 3h; kept 3 from the last run",
    "ms": 0,
    "url": "",
    "ran_at": "2026-12-21T12:40:44Z"
@@ -3826,22 +3830,22 @@
    "name": "jobs.ac.uk jobs: visa sponsorship communications",
    "type": "page",
    "ok": true,
-   "status": "scheduled",
-   "count": 2,
-   "error": "runs every 3h; kept 2 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "status": "ok",
+   "count": 4,
+   "error": "",
+   "ms": 34162,
+   "url": "https://www.jobs.ac.uk/search/?keywords=visa+sponsorship+communications",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "jobs.ac.uk jobs: sponsorship research",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 8,
-   "error": "",
-   "ms": 33712,
-   "url": "https://www.jobs.ac.uk/search/?keywords=sponsorship+research",
+   "status": "scheduled",
+   "count": 7,
+   "error": "runs every 3h; kept 7 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -3853,7 +3857,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): researcher",
@@ -3864,7 +3868,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): journalist",
@@ -3875,7 +3879,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): reporter",
@@ -3886,7 +3890,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): editor",
@@ -3897,7 +3901,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): content writer",
@@ -3908,7 +3912,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): social media",
@@ -3919,7 +3923,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): communications officer",
@@ -3930,7 +3934,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): data analyst",
@@ -3941,7 +3945,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): translator",
@@ -3952,7 +3956,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): Bengali",
@@ -3963,7 +3967,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): part time research",
@@ -3974,7 +3978,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): part time content",
@@ -3985,7 +3989,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): part time social media",
@@ -3996,7 +4000,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): part time communications",
@@ -4007,7 +4011,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): part time administrator",
@@ -4018,7 +4022,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): student",
@@ -4029,7 +4033,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): visa sponsorship",
@@ -4040,7 +4044,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Find a job (GOV.UK): skilled worker visa",
@@ -4051,7 +4055,7 @@
    "error": "the site refuses automated reading (HTTP 503 every time)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Cardiff University Jobshop (student part-time work)",
@@ -4062,17 +4066,17 @@
    "error": "its robots.txt asks automated readers to stay away; check it yourself at cardiffuniversityweb.eploy.net",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "NCTJ jobs board (UK newsrooms: News UK, Sky News, ITN, Reach and others)",
    "type": "page",
    "ok": true,
-   "status": "ok",
-   "count": 13,
-   "error": "",
-   "ms": 30402,
-   "url": "https://www.nctj.com/find-a-job/jobs-board/",
+   "status": "scheduled",
+   "count": 12,
+   "error": "runs every 3h; kept 12 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -4178,12 +4182,12 @@
    "name": "GovAI research and applied fellowships",
    "type": "career_cards",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 0,
-   "error": "runs every 12h; kept 0 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T04:40:46Z"
+   "error": "",
+   "ms": 2931,
+   "url": "https://www.governance.ai/opportunities",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "AcademicTransfer topic searches",
@@ -4354,22 +4358,22 @@
    "name": "News UK careers (The Times, The Sunday Times, The Sun, Times Radio)",
    "type": "sitemap",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 6,
-   "error": "runs every 3h; kept 6 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "error": "16 live vacancies listed; 8 read",
+   "ms": 11177,
+   "url": "https://www.newscareers.co.uk/live-jobs.xml",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Creative Access: paid media internships and entry-level roles",
    "type": "creativeaccess",
    "ok": true,
-   "status": "ok",
-   "count": 4,
-   "error": "",
-   "ms": 7472,
-   "url": "https://opportunities.creativeaccess.org.uk/jobs",
+   "status": "scheduled",
+   "count": 7,
+   "error": "runs every 6h; kept 7 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -4392,7 +4396,7 @@
    "error": "its listing cards don't give a readable place or employer, so every UN job looked like a UK-or-unknown one; needs its own parser (most roles are abroad anyway)",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "CharityComms: sector jobs (charity communications and media)",
@@ -4414,7 +4418,7 @@
    "error": "the vacancy page's robots.txt asks automated readers to stay away; Channel 4 jobs reach the radar through the NCTJ board",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "PA Media careers (PA news agency and RADAR data journalism)",
@@ -4430,12 +4434,12 @@
   {
    "name": "GIJN investigative journalism jobs",
    "type": "career_cards",
-   "ok": false,
-   "status": "failed",
+   "ok": true,
+   "status": "scheduled",
    "count": 0,
-   "error": "HTTP 403: refused",
-   "ms": 217,
-   "url": "https://gijn.org/jobs/",
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -4464,23 +4468,23 @@
    "name": "Arts Jobs: internships and traineeships",
    "type": "career_cards",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "none of its 1 listings fit: job title doesn't match your profile (1)",
-   "ms": 4217,
-   "url": "https://www.artsjobs.org.uk/jobs/search?seniority%5B%5D=85",
+   "error": "runs every 6h; kept 0 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
    "name": "Arts Jobs: UK part-time digital, editorial and research",
    "type": "career_cards",
    "ok": true,
-   "status": "scheduled",
-   "count": 5,
-   "error": "runs every 6h; kept 5 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "status": "ok",
+   "count": 8,
+   "error": "",
+   "ms": 14871,
+   "url": "https://www.artsjobs.org.uk/jobs/search?part_time=1&job_type%5B%5D=100",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Human Rights Careers: UK and remote research and investigations",
@@ -4530,11 +4534,11 @@
    "name": "Alice (formerly ActiveFence): online safety intelligence and investigations",
    "type": "career_cards",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 2,
-   "error": "",
-   "ms": 8053,
-   "url": "https://alice.io/careers",
+   "error": "runs every 12h; kept 2 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -4562,13 +4566,13 @@
   {
    "name": "Recruit3: Welsh third-sector research and communications jobs",
    "type": "career_cards",
-   "ok": true,
-   "status": "scheduled",
+   "ok": false,
+   "status": "failed",
    "count": 0,
-   "error": "runs every 6h; kept 0 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T10:28:53Z"
+   "error": "the vacancy index layout has changed",
+   "ms": 871,
+   "url": "https://www.recruit3.org.uk/jobs/",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Daily View: editorial internship and newsroom placements",
@@ -4596,11 +4600,11 @@
    "name": "OSINT Jobs: UK open-source intelligence and verification",
    "type": "career_cards",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 7,
-   "error": "",
-   "ms": 12040,
-   "url": "https://www.osint-jobs.com/",
+   "error": "runs every 6h; kept 7 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -4618,12 +4622,12 @@
    "name": "Gradcracker data science graduate schemes",
    "type": "gradcracker",
    "ok": true,
-   "status": "scheduled",
-   "count": 5,
-   "error": "runs every 8h; kept 5 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T08:00:17Z"
+   "status": "ok",
+   "count": 10,
+   "error": "",
+   "ms": 1491,
+   "url": "https://www.gradcracker.com/search/technology-it/data-science-graduate-jobs",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Gradcracker data science internships and placements",
@@ -4684,11 +4688,11 @@
    "name": "Remote Worker UK part-time roles",
    "type": "remote_worker",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 2,
-   "error": "",
-   "ms": 7297,
-   "url": "https://remoteworker.co.uk/part-time-remote-jobs",
+   "error": "runs every 4h; kept 2 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -4706,12 +4710,12 @@
    "name": "Remote Worker UK writing and editing",
    "type": "remote_worker",
    "ok": true,
-   "status": "scheduled",
-   "count": 18,
-   "error": "runs every 4h; kept 18 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T12:40:44Z"
+   "status": "ok",
+   "count": 23,
+   "error": "",
+   "ms": 9535,
+   "url": "https://remoteworker.co.uk/remote-writing-jobs",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Remote Worker UK data analysts",
@@ -4750,11 +4754,11 @@
    "name": "University of Twente doctoral vacancies",
    "type": "career_cards",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 0,
-   "error": "none of its 15 listings fit: PhD topic outside your fields (14), needs a language you don't speak (1)",
-   "ms": 23548,
-   "url": "https://utwentecareers.nl/en/vacancies/",
+   "error": "runs every 12h; kept 0 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -4772,12 +4776,12 @@
    "name": "Erasmus University Rotterdam doctoral and research vacancies",
    "type": "career_index",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 0,
-   "error": "runs every 12h; kept 0 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T04:40:46Z"
+   "error": "none of its 1 listings fit: PhD topic outside your fields (1)",
+   "ms": 1776,
+   "url": "https://www.eur.nl/en/working-at-eur/vacancies/overview",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "University of Leeds School of Media and Communication PhD scholarships",
@@ -4868,36 +4872,25 @@
    "ran_at": "2026-12-21T12:40:44Z"
   },
   {
-   "name": "Telegraph Media Group (workable)",
-   "type": "workable",
-   "ok": true,
-   "status": "ok",
-   "count": 9,
-   "error": "listed 21 published jobs",
-   "ms": 87217,
-   "url": "https://apply.workable.com/api/v3/accounts/telegraph/jobs",
-   "ran_at": "2026-12-21T14:58:44Z"
-  },
-  {
    "name": "LADbible Group (teamtailor)",
    "type": "teamtailor",
    "ok": true,
-   "status": "scheduled",
-   "count": 7,
-   "error": "runs every 3h; kept 7 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "status": "ok",
+   "count": 9,
+   "error": "",
+   "ms": 7863,
+   "url": "https://ladbiblegroup.teamtailor.com/jobs.rss",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Newsquest (pinpoint)",
    "type": "pinpoint",
    "ok": true,
-   "status": "ok",
-   "count": 17,
-   "error": "",
-   "ms": 1518,
-   "url": "https://newsquest.pinpointhq.com/postings.json",
+   "status": "scheduled",
+   "count": 10,
+   "error": "runs every 3h; kept 10 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -4915,56 +4908,56 @@
    "name": "Muck Rack (greenhouse)",
    "type": "greenhouse",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 1,
-   "error": "",
-   "ms": 290,
-   "url": "https://boards-api.greenhouse.io/v1/boards/muckrack/jobs?content=true",
+   "error": "runs every 3h; kept 1 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
    "name": "Human Rights Watch (greenhouse)",
    "type": "greenhouse",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 2,
-   "error": "runs every 3h; kept 2 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "error": "",
+   "ms": 3230,
+   "url": "https://boards-api.greenhouse.io/v1/boards/humanrightswatch/jobs?content=true",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Brunswick Group (greenhouse)",
    "type": "greenhouse",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 4,
-   "error": "runs every 3h; kept 4 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "error": "",
+   "ms": 5931,
+   "url": "https://boards-api.greenhouse.io/v1/boards/brunswickgroup/jobs?content=true",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Apollo Research (lever)",
    "type": "lever",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 1,
-   "error": "runs every 3h; kept 1 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "error": "",
+   "ms": 2787,
+   "url": "https://api.lever.co/v0/postings/apolloresearch?mode=json",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Celonis (greenhouse)",
    "type": "greenhouse",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 2,
-   "error": "runs every 3h; kept 2 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "error": "",
+   "ms": 9223,
+   "url": "https://boards-api.greenhouse.io/v1/boards/celonis/jobs?content=true",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Delivery Hero (smartrecruiters)",
@@ -4981,11 +4974,11 @@
    "name": "HelloFresh (greenhouse)",
    "type": "greenhouse",
    "ok": true,
-   "status": "ok",
+   "status": "scheduled",
    "count": 2,
-   "error": "",
-   "ms": 14569,
-   "url": "https://boards-api.greenhouse.io/v1/boards/hellofresh/jobs?content=true",
+   "error": "runs every 3h; kept 2 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -5036,12 +5029,12 @@
    "name": "Wayve (ashby)",
    "type": "ashby",
    "ok": true,
-   "status": "scheduled",
+   "status": "ok",
    "count": 1,
-   "error": "runs every 3h; kept 1 from the last run",
-   "ms": 0,
-   "url": "",
-   "ran_at": "2026-12-21T13:52:00Z"
+   "error": "",
+   "ms": 2693,
+   "url": "https://api.ashbyhq.com/posting-api/job-board/wayve?includeCompensation=true",
+   "ran_at": "2026-12-21T16:04:46Z"
   },
   {
    "name": "Multiverse (ashby)",
@@ -5069,11 +5062,11 @@
    "name": "Fastmarkets (smartrecruiters)",
    "type": "smartrecruiters",
    "ok": true,
-   "status": "ok",
-   "count": 6,
-   "error": "",
-   "ms": 6770,
-   "url": "https://api.smartrecruiters.com/v1/companies/fastmarkets/postings",
+   "status": "scheduled",
+   "count": 3,
+   "error": "runs every 3h; kept 3 from the last run",
+   "ms": 0,
+   "url": "",
    "ran_at": "2026-12-21T14:58:44Z"
   },
   {
@@ -5099,29 +5092,25 @@
    "ran_at": "2026-12-21T12:40:44Z"
   },
   {
-   "name": "Nesta (greenhouse)",
-   "type": "greenhouse",
-   "ok": true,
-   "status": "ok",
-   "count": 1,
-   "error": "",
-   "ms": 9671,
-   "url": "https://boards-api.greenhouse.io/v1/boards/nesta/jobs?content=true",
-   "ran_at": "2026-12-21T14:58:44Z"
-  },
-  {
    "name": "Job-board discovery",
    "type": "discovery",
    "ok": true,
    "status": "ok",
-   "count": 36,
+   "count": 19,
    "error": "boards found for 72 of 383 employers; this run tried 0 addresses and found 0 new boards; 16 employers not tried yet",
    "ms": 0,
    "url": "",
-   "ran_at": "2026-12-21T14:58:44Z"
+   "ran_at": "2026-12-21T16:04:46Z"
   }
  ],
  "history": [
+  {
+   "at": "2026-12-21T16:04:46Z",
+   "seconds": 881.4,
+   "total": 1880,
+   "new": 13,
+   "failed_sources": 1
+  },
   {
    "at": "2026-12-21T14:58:44Z",
    "seconds": 618.6,
@@ -5450,13 +5439,6 @@
    "total": 1897,
    "new": 23,
    "failed_sources": 5
-  },
-  {
-   "at": "2026-12-19T11:08:28Z",
-   "seconds": 734.0,
-   "total": 1887,
-   "new": 13,
-   "failed_sources": 0
   }
  ]
 }
