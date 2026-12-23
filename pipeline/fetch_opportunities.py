@@ -40,7 +40,7 @@ sys.path.insert(0, str(HERE))
 import classifier  # noqa: E402
 import geo  # noqa: E402
 import focus  # noqa: E402
-from targeted_sources import academictransfer, adverts, careers, early_careers, funding, jobbnorge, rotation, serpapi  # noqa: E402
+from targeted_sources import academictransfer, adverts, careers, early_careers, funding, jobbnorge, open_boards, rotation, serpapi  # noqa: E402
 import scoring  # noqa: E402
 
 ROOT = Path(os.getenv("GOR_ROOT", HERE.parent))
@@ -1845,6 +1845,48 @@ def deadline_in(text):
     return ""
 
 
+SHORT_DL_RX = re.compile(r"\bclos(?:es|ing date|ing)\s*:?\s*(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b(?!\s+\d{4})", re.I)
+
+
+def short_deadline(text, today=None):
+    """'Closes 11 Jan' on a listing card: the next 11 January. A date up to two weeks back means it has just closed."""
+    m = SHORT_DL_RX.search(text or "")
+    if not m:
+        return ""
+    today = today or NOW.date()
+    try:
+        day = dt.date(today.year, MON[m.group(2)[:3].lower()], int(m.group(1)))
+        if (today - day).days > 14:
+            day = day.replace(year=today.year + 1)
+    except ValueError:
+        return ""
+    return day.isoformat()
+
+
+JAC_FIELD = lambda name: re.compile(rf"\b{name}\s*:\s*([^\n]*(?:\n(?!\s*(?:Location|Salary|Date Placed|Placed On|Closes|Save)\b)[^\n]*)*)", re.I)
+JAC_PLACE, JAC_PAY = JAC_FIELD("Location"), JAC_FIELD("Salary")
+JAC_ORG_RX = re.compile(r"\b(?:University|College|Institut|School|Centre|Center|Council|Trust|Academy|Museum|Library|Society|Bank|Ltd|Limited|UCL|LSE|SOAS)", re.I)
+
+
+def jobs_ac_card(a, rx, base):
+    """jobs.ac.uk puts 'Location', 'Salary' and 'Closes 11 Jan' in one result box. Returns its text and those fields; the
+    employer is the last line above 'Location:' that names an institution (a department often comes first)."""
+    box, best = a, a
+    for _ in range(8):
+        box = box.parent
+        if box is None or len({urljoin(base, x["href"]).split("#")[0] for x in box.find_all("a", href=True) if rx.search(urljoin(base, x["href"]))}) > 1:
+            break
+        best = box
+    text = re.sub(r"[ \t]+", " ", best.get_text("\n", strip=True))
+    title = one_line(a.get_text(" "), 200)
+    above = [x.strip() for x in re.split(r"\bLocation\s*:", text)[0].split("\n") if x.strip() and x.strip() not in title]
+    named = [x for x in above if JAC_ORG_RX.search(x)]
+    org = (named or above or [""])[-1]
+    place, pay = JAC_PLACE.search(text), JAC_PAY.search(text)
+    return text, {"org": one_line(org, 100), "location": one_line(place.group(1), 100) if place else "",
+                  "salary": one_line(pay.group(1), 90) if pay else "", "deadline": deadline_in(text) or short_deadline(re.sub(r"\s+", " ", text))}
+
+
 EN_HINT = re.compile(r"\b(the|and|of|in|for|with|on|doctoral|researcher|research|position|positions|assistant|associate|professor|fellow|"
                      r"postdoctoral|university|lecturer|coordinator|specialist|manager|engineer|officer|studies|science|sciences)\b", re.I)
 
@@ -2000,6 +2042,10 @@ def fetch_page(src):
         seen.add(href)
         ctx = text_of(str(card))[:1200] if card else ""
         dl = deadline_in(ctx)
+        fields = {}
+        if "jobs.ac.uk" in url:
+            ctx, fields = jobs_ac_card(a, rx, url)
+            dl = fields["deadline"]
         apply = ""
         if src.get("details") and budget > 0 and (classifier.PHD_RX.search(title) or worth_reading(title)):
             budget -= 1                      # the full advert: its deadline, funding and topic
@@ -2032,8 +2078,9 @@ def fetch_page(src):
             segs = [x for x in urlparse(href).path.split("/") if x]
             if len(segs) > src["org_from_path"]:
                 org = segs[src["org_from_path"]].replace("-", " ").title()
-        org = org or src.get("org", "")
-        it = new_item(src, with_org(src, title, org), href, org=org, text=ctx, location=where)
+        org = fields.get("org") or org or src.get("org", "")
+        where = fields.get("location") or where
+        it = new_item(src, with_org(src, title, org), href, org=org, text=ctx, location=where, salary=fields.get("salary", ""))
         if dl:
             it["deadline"] = dl
         if apply:
@@ -2820,6 +2867,8 @@ def fetch_probe(src):
 
 
 FETCHERS["probe"] = fetch_probe
+FETCHERS.update({"fourday": targeted(open_boards.fourday), "eures": targeted(open_boards.eures), "devitjobs": targeted(open_boards.devitjobs),
+                 "environmentjob": targeted(open_boards.environmentjob), "anywhere": targeted(open_boards.anywhere), "open_cards": targeted(open_boards.cards)})
 FETCHERS.update({"wp_job_manager": fetch_wp_job_manager, "nhs_jobs": fetch_nhs_jobs, "amazon_jobs": fetch_amazon_jobs,
                  "google_careers": fetch_google_careers, "tiktok_careers": fetch_tiktok_careers, "un_careers": fetch_un_careers})
 
@@ -3060,7 +3109,9 @@ def run():
         if (it.get("checked_open_at") or "") >= recheck.get(key, "\uffff"):
             when = max(when, it["checked_open_at"])   # posted months ago, but confirmed still open this week
         board = key in boards.keys or key.startswith(BOARD_KEYS) or (key in active_indexes and key not in carry_keys)
-        if when < cutoff and not board and not it.get("source_key", "").startswith("prog-"):     # programme pages are re-read daily
+        if board and stale_advert(it, today):
+            dropped["advert is months old with no future deadline"] = dropped.get("advert is months old with no future deadline", 0) + 1
+        elif when < cutoff and not board and not it.get("source_key", "").startswith("prog-"):     # programme pages are re-read daily
             dropped["older than 30 days"] = dropped.get("older than 30 days", 0) + 1
         elif it.get("deadline") and it["deadline"] < today:
             dropped["deadline passed"] = dropped.get("deadline passed", 0) + 1
@@ -3195,6 +3246,18 @@ def collapse(items, dropped):
     return out
 
 
+def stale_advert(it, today):
+    """An employer's board can leave an advert up for years. One posted long ago counts as open only when it has a future
+    deadline or its title names this year or a later one ('Research Intern, Summer 2027')."""
+    posted = (it.get("posted_at") or "")[:10]
+    if not posted or it.get("category") == "fellowship" or (it.get("deadline") or "") >= today:
+        return False
+    if any(int(y) >= int(today[:4]) for y in re.findall(r"\b(20\d\d)\b", it.get("title") or "")):
+        return False
+    limit = SET.get("stale_days", {}).get(it.get("category"), SET.get("stale_days", {}).get("job", 150))
+    return posted < (dt.date.fromisoformat(today) - dt.timedelta(days=limit)).isoformat()
+
+
 def archive_closed(previous, live):
     """Listings that closed or expired go into an archive, so recurring schemes show when they last opened."""
     f = DATA / "archive.json"
@@ -3325,6 +3388,7 @@ def rescore_carried(items, dropped):
         it["fit"], it["fit_terms"], title_hit = PROFILE.match(probe)
         ok, why = PROFILE.relevant(probe, it["fit"], title_hit)
         it["long_shot"] = bool(probe.get("long_shot"))
+        it["on_register"] = bool(it.get("on_register") or any("sponsor register" in c for c in it.get("checks") or []))
         it["hours"] = PROFILE.hours_check(it)
         if keep_all and not ok:
             ok, why = True, ""
@@ -3341,7 +3405,7 @@ PUBLIC_FIELDS = ("checked_open_at", "id", "title", "org", "category", "fellowshi
                  "variants", "also", "evidence", "hours", "location", "country", "region", "remote", "badge", "signals",
                  "clauses", "salary", "visa_pay", "fit", "fit_terms", "posted_at", "first_seen_at", "deadline", "url", "source",
                  "source_key", "summary", "domain", "team", "topics", "sponsorship", "student_hours_stated", "student_work_restriction",
-                 "targeted_lead", "apply_url", "long_shot", "pathway", "application_checks")
+                 "targeted_lead", "apply_url", "long_shot", "pathway", "application_checks", "on_register")
 
 
 def write_outputs(items, new_count, dropped, board_scan=None):
