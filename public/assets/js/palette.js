@@ -1,8 +1,8 @@
 // Cmd/Ctrl+K command palette: jump to any listing, organisation, view or action.
-import { $, esc, CAT, emit } from "./util.js?v=routes1";
-import { state } from "./store.js?v=routes1";
-import { setFilter, resetFilters, TRACKS } from "./filters.js?v=routes1";
-import { openDrawer } from "./drawer.js?v=routes1";
+import { $, esc, CAT, emit } from "./util.js?v=dec23";
+import { state } from "./store.js?v=dec23";
+import { setFilter, resetFilters, TRACKS } from "./filters.js?v=dec23";
+import { openDrawer } from "./drawer.js?v=dec23";
 
 let items = [], sel = 0, actions = {};
 

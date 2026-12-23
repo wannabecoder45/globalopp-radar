@@ -1,5 +1,5 @@
 // Data loading and the saved-roles tracker (kept in this browser only).
-import { store, emit, badgeLabel } from "./util.js?v=routes1";
+import { store, emit, badgeLabel } from "./util.js?v=dec23";
 
 const BASE = (window.GOR && window.GOR.dataBase) || "data/";
 export const state = { items: [], byId: new Map(), stats: null, outreach: null, generatedAt: null, loaded: false };

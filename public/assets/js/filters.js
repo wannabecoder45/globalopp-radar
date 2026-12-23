@@ -1,6 +1,6 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
-import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=routes1";
+import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=dec23";
 
 const DEFAULTS = { cat: "all", track: "", topic: "any", evidence: "any", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
@@ -90,7 +90,23 @@ export const SORTS = { best: "Best match", new: "Newest", closing: "Closing soon
 export const CATEGORY_RESET = { cat: "all", track: "", wfh: false, pt: false, spons: false, brand: false };
 const ukLead = (it) => it.country === "GB" || (remoteOk(it) && !it.country && /worldwide|anywhere|global/i.test(it.location)
   && !/\b(?:US|EU|LATAM|APAC|Canada|India|Australia)[- ]only\b/i.test(it.location));
+// Placements that take a whole year or a full summer can't be done alongside a full-time master's.
+const LONG_PLACEMENT = /year in industry|placement year|industrial placement|(?:9|1[0-8])[- ]months?|summer|off-cycle|degree apprentice/i;
+const cleared = (it) => ["meets", "lower-rate", "depends"].includes(it.visa_pay?.status);
+const licensed = (it) => it.on_register || (it.checks || []).some((c) => /sponsor register/i.test(c));
 export const TRACKS = {
+  now: {
+    label: "Fits me now",
+    hint: "UK or worldwide remote work you could fit around the course: 20 hours a week or less, part-time, or short work experience. Confirm the hours before accepting.",
+    test: (it) => isWork(it) && ukLead(it) && !it.student_work_restriction && (["fits", "check"].includes(it.hours?.status)
+      || (it.category === "internship" && it.hours?.status === "unknown" && it.pathway !== "summer" && !LONG_PLACEMENT.test(it.title))),
+  },
+  "sponsored-uk": {
+    label: "Sponsored UK jobs",
+    hint: "UK jobs whose advert offers sponsorship, or whose employer holds a sponsor licence and pays enough for a visa. A licence doesn't mean this role is sponsored, so ask.",
+    test: (it) => it.category === "job" && it.country === "GB" && !restricted(it) && !it.grad_only
+      && (it.sponsorship?.status === "offered" || (licensed(it) && cleared(it))),
+  },
   "remote-pt": {
     label: "Remote part-time internships",
     hint: "UK and worldwide remote leads. Choose “UK roles stating 20h or less” for explicit weekly hours.",
@@ -100,7 +116,7 @@ export const TRACKS = {
   },
   summer: {
     label: "Summer internships",
-    hint: "UK and worldwide remote summer placements. Check dates and weekly hours against your course.",
+    hint: "UK and worldwide remote summer placements. On a taught master's, summer usually counts as study time, so full-time ones may not be allowed. Ask Cardiff's visa team first.",
     test: (it) => it.category === "internship" && it.pathway === "summer" && ukLead(it) && !it.student_work_restriction,
   },
   graduate: {
@@ -183,6 +199,9 @@ export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + Nu
 const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
 const terms = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
 
+// US jobs that don't offer a visa stay out of the way until you pick the United States or search for something.
+export const hiddenLongShot = (it, f = F) => !!it.long_shot && !f.q && !f.loc.some((l) => l === "United States" || l === "US & Canada");
+
 export function matches(it, skip = "", now = Date.now(), f = F) {
   if (skip !== "cat" && f.track && !TRACKS[f.track].test(it)) return false;
   if (skip !== "cat" && f.cat !== "all" && it.category !== f.cat) return false;
@@ -190,6 +209,7 @@ export function matches(it, skip = "", now = Date.now(), f = F) {
   if (skip !== "cat" && f.pt && !partTimeOk(it)) return false;          // the Part-time tab
   if (skip !== "cat" && f.spons && !sponsoredOk(it)) return false;      // the Visa sponsorship tab
   if (skip !== "cat" && f.brand && !it.brand) return false;             // the Big brands tab
+  if (skip !== "loc" && hiddenLongShot(it, f)) return false;
   if (skip !== "who" && !WHO[f.who].test(it)) return false;
   if (skip !== "topic" && f.topic !== "any" && !it.topics?.includes(f.topic)) return false;
   if (skip !== "evidence" && !EVIDENCE[f.evidence].test(it)) return false;
@@ -222,7 +242,7 @@ export function rank(it, now = Date.now()) {
   else if (remoteOk(it)) r += 6;
   else if (!offered) r -= 25;
   if (offered) r += 6;
-  if (it.on_register) r += 4;
+  if (licensed(it)) r += 4;
   if (it.category === "internship") {
     r += 4;
     if (partTimeOk(it) && remoteOk(it)) r += 14;

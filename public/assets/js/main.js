@@ -1,12 +1,12 @@
 // Boot: theme, routing, live "updated" indicator, periodic refresh and global keyboard shortcuts.
-import { $, $$, ago, toast, esc, on } from "./util.js?v=routes1";
-import { state, loadData } from "./store.js?v=routes1";
-import { initRadar, render, move, openCurrent, saveCurrent } from "./radar.js?v=routes1";
-import { initDrawer, closeAll, drawerOpen } from "./drawer.js?v=routes1";
-import { initApproach, renderApproach } from "./approach.js?v=routes1";
-import { initTracker, renderTracker } from "./tracker.js?v=routes1";
-import { renderUpcoming } from "./upcoming.js?v=routes1";
-import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js?v=routes1";
+import { $, $$, ago, toast, esc, on } from "./util.js?v=dec23";
+import { state, loadData } from "./store.js?v=dec23";
+import { initRadar, render, move, openCurrent, saveCurrent } from "./radar.js?v=dec23";
+import { initDrawer, closeAll, drawerOpen } from "./drawer.js?v=dec23";
+import { initApproach, renderApproach } from "./approach.js?v=dec23";
+import { initTracker, renderTracker } from "./tracker.js?v=dec23";
+import { renderUpcoming } from "./upcoming.js?v=dec23";
+import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js?v=dec23";
 
 const VIEWS = ["radar", "upcoming", "approach", "tracker"];
 

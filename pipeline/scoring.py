@@ -119,6 +119,11 @@ NEEDS_PHD_RX = re.compile(r"(hold|have|holds|completed|awarded|possess)( a| an| 
                           r"post-?doctoral (fellow|researcher|position)|within \w+ years of (completing|receiving|being awarded) (a|their|the) (ph\.?d|doctorate)", re.I)
 
 
+HOLDS_PHD_TITLE_RX = re.compile(r"\bph\.?d\.?\s*(?:early career|new grad\w*|graduates?|required)|\(\s*(?:20\d\d\s+)?ph\.?d(?: new grad)?\s*\)|with ph\.?d", re.I)
+NOT_PHD_TITLE_RX = re.compile(r"\b(?:faculty position|lecturer|medical specialist|sabbaticals?|co-?ordinator|beleidsadviseur|professor|"
+                              r"programme manager|administrator)\b", re.I)
+
+
 class Profile:
     def __init__(self, data):
         self.data = data or {}
@@ -279,6 +284,10 @@ class Profile:
             score, _, title_hit = self.match(item)
         head = item.get("title", "") + " " + (item.get("text") or item.get("summary") or "")[:600]
         if item.get("category") == "phd":
+            if HOLDS_PHD_TITLE_RX.search(item.get("title", "")):
+                return False, "needs a PhD you don't have yet"
+            if NOT_PHD_TITLE_RX.search(item.get("title", "")):
+                return False, "a staff post on a PhD site"
             if not item.get("general_scholarship"):
                 title = item.get("title", "")
                 bare = self.phd_round_rx.sub(" ", title) if self.phd_round_rx else title
@@ -286,6 +295,9 @@ class Profile:
                 is_round = bool(self.phd_round_rx and self.phd_round_rx.search(title))
                 if self.phd_rx and not is_round and not self.phd_rx.search(head[:len(title) + 600]):
                     return False, "PhD topic outside your fields"
+                if self.phd_rx and not is_round and not core_in_title \
+                        and len({m.lower() for m in self.phd_rx.findall(head)}) < 2:
+                    return False, "PhD topic outside your fields"      # one passing word ('online', 'communication') isn't a topic
                 if self.phd_avoid_rx and self.phd_avoid_rx.search(title):
                     return False, "PhD topic outside your fields"
                 if self.phd_soft_avoid_rx and not core_in_title and self.phd_soft_avoid_rx.search(title):
@@ -332,7 +344,7 @@ class Profile:
             return {"status": "fits", "h": pw, "label": f"{pw:g} hours a week stated. Term-time limit: {limit}."}
         if pw is not None or h.get("full_time"):
             what = "Full-time" if h.get("full_time") else f"{pw:g} hours a week"
-            return {"status": "full", "h": pw, "label": f"{what}: over the {limit}-hour term-time limit, so only in official vacations{after}"}
+            return {"status": "full", "h": pw, "label": f"{what}: over the {limit}-hour term-time limit, so only in official vacations{after}. On a taught master's, summer usually counts as study time"}
         if h.get("part_time"):
             return {"status": "check", "h": None, "label": f"Part-time, hours not given: ask whether it can stay within {limit} hours a week"}
         return {"status": "unknown", "h": None, "label": f"Hours not stated: your Student visa allows up to {limit} hours a week in term time"}
@@ -385,6 +397,8 @@ class Profile:
             s -= 6                                            # says it won't sponsor: fine on the Graduate visa, after sponsored roles
         if self.reach and self.part_time_uk(item):
             s += self.reach.get("part_time_bonus", 0)         # work you can take now, within the Student visa hours
+        if s > 60:                 # past 60, points count for less and less, so good and excellent matches stay apart
+            s = 60 + 40 * (1 - math.exp(-(s - 60) / 45))
         if not title_hit:          # a strong match needs something relevant in the title itself
             s = min(s, 55)
         if raw <= 0:

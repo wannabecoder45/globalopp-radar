@@ -287,7 +287,8 @@ def bump_score(item):
     if not item.get("topics"):
         return
     offer = (item.get("sponsorship") or {}).get("status") == "offered"
-    item["fit"] = min(100, (item.get("fit") or 0) + 8 + 6 * offer)
+    fit = item.get("fit") or 0
+    item["fit"] = min(100, round(fit + (8 + 6 * offer) * (1 if fit <= 60 else (100 - fit) / 40)))      # never piles up at 100
     item["fit_terms"] = list(dict.fromkeys([TOPICS[tag] for tag in item["topics"]] + (item.get("fit_terms") or [])))[:8]
 
 

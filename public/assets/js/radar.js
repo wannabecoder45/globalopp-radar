@@ -1,9 +1,9 @@
 // Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
-import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=routes1";
-import { state, tracker } from "./store.js?v=routes1";
-import { F, WHO, TRACKS, CATEGORY_RESET, TOPICS, FOCUS_TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count,
-  facetCounts, activeCount, activeChips, suggestions } from "./filters.js?v=routes1";
-import { openDrawer } from "./drawer.js?v=routes1";
+import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=dec23";
+import { state, tracker } from "./store.js?v=dec23";
+import { F, WHO, TRACKS, CATEGORY_RESET, TOPICS, FOCUS_TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count, matches,
+  facetCounts, activeCount, activeChips, suggestions, hiddenLongShot } from "./filters.js?v=dec23";
+import { openDrawer } from "./drawer.js?v=dec23";
 
 const PAGE = 60;
 let rows = [], shown = 0, sel = -1, lastSeenCutoff = 0;
@@ -41,7 +41,8 @@ export function initRadar() {
   });
   $("#evidence").addEventListener("change", (event) => setFilter({ evidence: event.target.value }));
   $("#chips").addEventListener("click", onChipClick);
-  $("#whoHint").addEventListener("click", (e) => { if (e.target.closest("[data-who]")) setFilter({ who: e.target.closest("[data-who]").dataset.who }); });
+  $("#whoHint").addEventListener("click", (e) => {
+    if (e.target.closest("[data-us]")) return setFilter({ loc: ["United States"] }); if (e.target.closest("[data-who]")) setFilter({ who: e.target.closest("[data-who]").dataset.who }); });
   $("#list").addEventListener("click", onListClick);
   new IntersectionObserver((es) => { if (es[0].isIntersecting) more(); }, { rootMargin: "600px" }).observe($("#sentinel"));
   on("filters:change", () => { if ($("#q").value.trim() !== F.q) $("#q").value = F.q; $("#sort").value = F.sort; render(); });
@@ -115,6 +116,8 @@ export function render() {
   const hidden = F.who === "all" ? 0 : count(state.items, { ...F, who: "all" }) - rows.length;
   $("#whoHint").innerHTML = hidden > 0
     ? `${n(hidden)} additional listings · <button class="link" data-who="all">Show everything</button>` : "";
+  const usLong = F.who === "all" && !F.loc.length && !F.track ? state.items.filter((it) => hiddenLongShot(it) && matches(it, "loc")).length : 0;
+  if (usLong) $("#whoHint").innerHTML = `${n(usLong)} US jobs with no visa offer hidden · <button class="link" data-us="1">Show</button>`;
   const ac = activeCount();
   $("#filterCount").textContent = ac || "";
   $("#applyFilters").textContent = `Show ${n(rows.length)} ${label}`;

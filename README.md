@@ -4,8 +4,10 @@ A radar for data journalism, digital investigations, internships, funded PhDs an
 
 ## Priority searches
 
-The four searches above the category tabs have shareable URLs. A shared search restores its own filters, even in a browser with a different saved search. Select an active search again to return to the wider feed.
+The searches above the category tabs have shareable URLs. A shared search restores its own filters, even in a browser with a different saved search. Select an active search again to return to the wider feed.
 
+- [Fits me now](https://wannabecoder45.github.io/globalopp-radar/?track=now#radar): UK or worldwide remote work that could fit a Student visa's 20 hours a week, plus short work experience. Year-long placements and summer schemes are left out.
+- [Sponsored UK jobs](https://wannabecoder45.github.io/globalopp-radar/?track=sponsored-uk#radar): the advert offers sponsorship, or the employer holds a sponsor licence and the pay reaches a visa rate.
 - [Remote part-time internships](https://wannabecoder45.github.io/globalopp-radar/?track=remote-pt#radar) includes UK or worldwide remote placements with a possible part-time schedule. Check ad wording, location and pay. Use **UK roles stating 20h or less** for explicit hours. The feed excludes declared freelance or unpaid work from this search.
 - [Summer internships](https://wannabecoder45.github.io/globalopp-radar/?track=summer#radar) uses summer wording from the vacancy. Check weekly hours and course dates even for remote summer roles.
 - [Graduate schemes](https://wannabecoder45.github.io/globalopp-radar/?track=graduate#radar) looks for UK graduate programmes and graduate roles in relevant fields. The drawer flags degree and enrolment wording when available. Each employer decides whether an equivalent qualification is acceptable.
@@ -121,6 +123,10 @@ Each job gets one of: *meets main threshold*, *meets a lower rate*, *depends on 
 **Alerts.** Subscribe to `data/feed.xml` (all new listings) or `data/feed-best-matches.xml` (new strong matches) in any RSS reader, or point an RSS-to-email service at the second one for daily alerts.
 
 **Housekeeping.** Listings are de-duplicated by canonical URL and by title + organisation + location, so the same advert found on an employer board and on Reed, Jooble or JSearch appears once. Jobs that disappear from an employer's board or from an API search are removed at the next run. Listings older than 30 days, or past their deadline, are pruned. If a source fails, its previous listings are kept and the failure appears in the source health panel (click the sources line in the site footer).
+
+**Changes on 23 December 2026.** Adverts left on employer boards for more than 120 days (internships) or 150 days (jobs) with no future deadline are dropped (`settings.stale_days`). jobs.ac.uk cards now give the deadline, employer, place and pay. Match scores above 60 are spread out instead of piling up at 100. US jobs without a visa offer are hidden until you choose United States or search. New sources: Internwise, Goodmoves, Environmentjob, Relocate.me, Real Work From Anywhere, all University of Cambridge vacancies, LSEG, S&P Global and Elsevier careers, Arbeitnow Netherlands, Workable searches for the Netherlands and Ireland, and more jobs.ac.uk and Times Higher Education searches. The free 4 Day Week API is read for employer names only: UK employers it shows hiring for relevant roles are saved in `public/data/found_employers.json` and the board search looks for their own careers boards.
+
+**Tested and left out** because they refuse automated readers or gave nothing usable: WorkInStartups, Bright Network, Milkround, Erasmusintern, Welcome to the Jungle, Civil Service Jobs, The Drum, ScreenSkills, Landing.jobs, EURES (no English adverts offering visas in these fields), DevITjobs (its links mostly go to CV-Library), UN Job Net and Nature Careers.
 
 ## Customising
 
