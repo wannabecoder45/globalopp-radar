@@ -2687,7 +2687,7 @@ def normalise(item, src, registers):
     item["visa_pay"] = scoring.visa_pay(item, SET.get("visa_rules", {}))
     classifier.settle(item)
     focus.annotate(item, item.get("text") or "")
-    if src.get("rotation") and not rotation.relevant(item):
+    if src.get("rotation") and not rotation.relevant(item) and not rotation.sponsored_field(item):
         return False, "outside the employer scan's subjects or locations"
     if src.get("focus_only") and not item["topics"]:
         return False, "outside data journalism, OSINT and related research"
@@ -2953,7 +2953,8 @@ def run():
     started, budget_s = time.time(), SET.get("fetch_budget_s", 1260)
     deadline = started + budget_s
     sources = build_sources()
-    boards = rotation.Rotation(HERE / "boards.csv", DATA, sources, NOW, SET.get("boards_per_run", 0))
+    boards = rotation.Rotation(HERE / "boards.csv", DATA, sources, NOW, SET.get("boards_per_run", 0),
+                               rotation.sponsor_index(registers, norm_org), SET.get("sponsor_boards_per_run", 0))
     sources += boards.select(previous)
     counts = {}
     for item in previous.values():

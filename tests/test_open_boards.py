@@ -75,3 +75,25 @@ def test_internwise_title_from_address(pipeline, monkeypatch):
     src = {"url": "https://www.internwise.co.uk/", "link_regex": r"internwise\.co\.uk/job/\d+", "name": "x", "key": "x", "detail_limit": 0}
     _, items = pipeline.FETCHERS["open_cards"](src)
     assert items[0]["title"] == "Research intern part time"
+
+
+def test_licensed_sponsor_boards_join_the_rotation(pipeline, tmp_path):
+    from targeted_sources import rotation
+    d = tmp_path / "boards.csv"
+    d.write_text("platform,slug,employer,priority\nlever,plainco,Plain Co,0\n")
+    (tmp_path / "boards_sponsors.csv").write_text("platform,slug,employer\nteamtailor,goodpress,Good Press Ltd\n"
+                                                  "workable,nolicence,No Licence Here\npinpoint,barnard,Barnard Trust\nlever,plainco,Plain Co\n")
+    licensed = rotation.sponsor_index({"GB": {"good press", "barnard trust services", "plain"}}, pipeline.norm_org)
+    q = rotation.Rotation(d, tmp_path, [], pipeline.NOW, 5, licensed, 10)
+    assert {b["slug"] for b in q.sponsors} == {"goodpress", "barnard"}
+    batch = q.select({})
+    assert {b["slug"] for b in batch} == {"plainco", "goodpress", "barnard"} and len({b["key"] for b in batch}) == 3
+    q.record(q.sponsors[0], True, 1)
+    assert q.save()["licensed_sponsors"] == 2
+
+
+def test_licensed_uk_job_in_a_relevant_field_is_kept():
+    from targeted_sources import rotation
+    job = {"title": "Communications Manager", "category": "job", "country": "GB", "on_register": True}
+    assert rotation.sponsored_field(job)
+    assert not rotation.sponsored_field({**job, "country": "US"}) and not rotation.sponsored_field({**job, "title": "Dentist"})

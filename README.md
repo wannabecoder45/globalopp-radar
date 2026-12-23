@@ -126,6 +126,10 @@ Each job gets one of: *meets main threshold*, *meets a lower rate*, *depends on 
 
 **Changes on 23 December 2026.** Adverts left on employer boards for more than 120 days (internships) or 150 days (jobs) with no future deadline are dropped (`settings.stale_days`). jobs.ac.uk cards now give the deadline, employer, place and pay. Match scores above 60 are spread out instead of piling up at 100. US jobs without a visa offer are hidden until you choose United States or search. New sources: Internwise, Goodmoves, Environmentjob, Relocate.me, Real Work From Anywhere, all University of Cambridge vacancies, LSEG, S&P Global and Elsevier careers, Arbeitnow Netherlands, Workable searches for the Netherlands and Ireland, and more jobs.ac.uk and Times Higher Education searches. The free 4 Day Week API is read for employer names only: UK employers it shows hiring for relevant roles are saved in `public/data/found_employers.json` and the board search looks for their own careers boards.
 
+**Licensed-sponsor sweep.** `pipeline/boards_sponsors.csv` lists about 52,000 more employer boards (same MIT-licensed directory; Greenhouse, Lever, Ashby, Recruitee, Teamtailor, Pinpoint, Personio, BambooHR, Breezy, SmartRecruiters and Workable). Each run keeps only the employers whose name is on the UK or Dutch sponsor register and checks up to `settings.sponsor_boards_per_run` of them, longest-waiting first, with a cap per system. The source panel shows how many qualify. A name match is a lead: two companies can share a name.
+
+**Page.** "Start here" picks one advert of each kind. Quick views (closing this week, Cardiff & Wales, work from home and others) combine with every other filter. The cross on a listing hides it in that browser only.
+
 **Tested and left out** because they refuse automated readers or gave nothing usable: WorkInStartups, Bright Network, Milkround, Erasmusintern, Welcome to the Jungle, Civil Service Jobs, The Drum, ScreenSkills, Landing.jobs, EURES (no English adverts offering visas in these fields), DevITjobs (its links mostly go to CV-Library), UN Job Net and Nature Careers.
 
 ## Customising

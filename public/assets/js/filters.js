@@ -1,8 +1,8 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
-import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=dec23c";
+import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=dec23d";
 
-const DEFAULTS = { cat: "all", track: "", topic: "any", evidence: "any", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
+const DEFAULTS = { cat: "all", track: "", quick: "", topic: "any", evidence: "any", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
 
 // Who can apply.
@@ -87,6 +87,29 @@ export const CLOSING = { any: ["Any time", Infinity], "7d": ["Within 7 days", 7]
 export const SORTS = { best: "Best match", new: "Newest", closing: "Closing soon", conf: "Most confident", pay: "Pay listed first", org: "Organisation A–Z" };
 
 // These shortcuts replace the category switches but keep the user's narrower subject and evidence filters.
+// One-tap views on top of everything else. Each adds to the other filters.
+const inWales = (it) => /\b(?:wales|cymru|cardiff|caerdydd|swansea|newport|bridgend|wrexham|bangor|aberystwyth|llan\w+|pontypridd|barry)\b/i.test(`${it.location} ${(it.variants || []).map((v) => v.location).join(" ")}`);
+export const QUICK = {
+  today: { label: "New today", test: (it, now) => now - (Date.parse(it.first_seen_at || "") || 0) < 864e5 },
+  week: { label: "Closing this week", test: (it) => { const d = daysLeft(it.deadline); return d !== null && d >= 0 && d <= 7; } },
+  wales: { label: "Cardiff & Wales", test: inWales },
+  london: { label: "London", test: (it) => /\blondon\b/i.test(`${it.location} ${(it.variants || []).map((v) => v.location).join(" ")}`) },
+  remote: { label: "Work from home", test: (it) => remoteOk(it) },
+  newsroom: { label: "Newsroom jobs", test: (it) => isWork(it) && roleOf(it) === "Journalism" },
+  entry: { label: "Junior & trainee", test: (it) => isWork(it) && /\b(?:junior|trainee|graduate|assistant|entry[- ]level|early careers?|intern(?:ship)?)\b/i.test(it.title) },
+  visapay: { label: "Pays enough for a visa", test: (it) => ["meets", "lower-rate"].includes(it.visa_pay?.status) },
+  languages: { label: "Bangla, Hindi or Urdu", test: (it) => /\b(?:bengali|bangla|hindi|urdu|south asian?)\b/i.test(`${it.title} ${it.summary || ""}`) },
+  money: { label: "Grants & fellowships", test: (it) => it.category === "fellowship" },
+};
+// Adverts marked "Not for me" stay hidden in this browser until brought back.
+const gone = new Set(store.get("dismissed", []));
+export const dismissed = {
+  has: (id) => gone.has(id),
+  add(id) { gone.add(id); store.set("dismissed", [...gone].slice(-2000)); emit("filters:change"); },
+  undo(id) { gone.delete(id); store.set("dismissed", [...gone]); emit("filters:change"); },
+  clear() { gone.clear(); store.set("dismissed", []); emit("filters:change"); },
+  count: (items) => items.reduce((n, it) => n + gone.has(it.id), 0),
+};
 export const CATEGORY_RESET = { cat: "all", track: "", wfh: false, pt: false, spons: false, brand: false };
 const ukLead = (it) => it.country === "GB" || (remoteOk(it) && !it.country && /worldwide|anywhere|global/i.test(it.location)
   && !/\b(?:US|EU|LATAM|APAC|Canada|India|Australia)[- ]only\b/i.test(it.location));
@@ -168,6 +191,7 @@ if ((store.get("filters_v", 0) || 0) < VERSION) { saved.who = "all"; store.set("
 export const F = { ...DEFAULTS, ...(fromURL() || saved) };
 for (const k of LISTS) if (!Array.isArray(F[k])) F[k] = [];
 if (!Object.hasOwn(TRACKS, F.track)) F.track = "";
+if (!Object.hasOwn(QUICK, F.quick)) F.quick = "";
 if (!Object.hasOwn(WHO, F.who)) F.who = "all";
 if (!Object.hasOwn(SORTS, F.sort)) F.sort = "best";
 if (!Object.hasOwn(TOPICS, F.topic)) F.topic = "any";
@@ -197,7 +221,7 @@ export function toggleIn(key, value) {
   set.has(value) ? set.delete(value) : set.add(value);
   setFilter({ [key]: [...set] });
 }
-export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + Number(!!F.track) + Number(F.brand) + Number(F.pt) + Number(F.spons) + (F.wfh ? 1 : 0) + (F.posted !== "any") + (F.closing !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0) + (F.topic !== "any") + (F.evidence !== "any");
+export const activeCount = () => LISTS.reduce((n, k) => n + F[k].length, 0) + Number(!!F.track) + Number(!!F.quick) + Number(F.brand) + Number(F.pt) + Number(F.spons) + (F.wfh ? 1 : 0) + (F.posted !== "any") + (F.closing !== "any") + (F.salary ? 1 : 0) + (F.strong ? 1 : 0) + (F.topic !== "any") + (F.evidence !== "any");
 
 // ---------------------------------------------------------------- matching
 const when = (it) => Date.parse(it.posted_at || it.first_seen_at || "") || 0;
@@ -213,6 +237,8 @@ export function matches(it, skip = "", now = Date.now(), f = F) {
   if (skip !== "cat" && f.pt && !partTimeOk(it)) return false;          // the Part-time tab
   if (skip !== "cat" && f.spons && !sponsoredOk(it)) return false;      // the Visa sponsorship tab
   if (skip !== "cat" && f.brand && !it.brand) return false;             // the Big brands tab
+  if (gone.has(it.id)) return false;
+  if (skip !== "quick" && f.quick && !QUICK[f.quick].test(it, now)) return false;
   if (skip !== "loc" && hiddenLongShot(it, f)) return false;
   if (skip !== "who" && !WHO[f.who].test(it)) return false;
   if (skip !== "topic" && f.topic !== "any" && !it.topics?.includes(f.topic)) return false;
@@ -278,6 +304,27 @@ export function apply(items) {
   for (const it of out) it._rank = rank(it, now);
   return out.sort(SORT_FNS[F.sort] || SORT_FNS.best);
 }
+export const baseTotal = (items) => count(items, DEFAULTS);      // what an unfiltered visit shows
+export const nothingChosen = () => !activeCount() && F.cat === "all" && !F.wfh && F.who === "all" && !F.q;
+
+// Six places to start, one per kind of opportunity, never the same advert twice.
+export function picks(items) {
+  const now = Date.now(), used = new Set();
+  const pool = items.filter((it) => matches(it, "", now, DEFAULTS)).map((it) => [rank(it, now), it]).sort((a, b) => b[0] - a[0]).map(([, it]) => it);
+  const rows = [
+    ["You could do this now", { track: "now" }, (it) => TRACKS.now.test(it)],
+    ["Sponsored route", { track: "sponsored-uk" }, (it) => TRACKS["sponsored-uk"].test(it)],
+    ["Closing soon", { quick: "week" }, (it) => QUICK.week.test(it)],
+    ["Internship", { cat: "internship" }, (it) => it.category === "internship" && it.country === "GB" && !it.student_work_restriction],
+    ["Reporting money", { cat: "fellowship" }, (it) => it.category === "fellowship"],
+    ["PhD", { cat: "phd" }, (it) => it.category === "phd"],
+  ];
+  return rows.map(([label, patch, test]) => {
+    const it = (patch.track === "now" && pool.find((x) => !used.has(x.id) && test(x) && x.hours?.status === "fits")) || pool.find((x) => !used.has(x.id) && test(x));
+    if (it) used.add(it.id);
+    return { label, patch, it };
+  }).filter((x) => x.it);
+}
 export const count = (items, f) => { const now = Date.now(); let n = 0; for (const it of items) if (matches(it, "", now, f)) n++; return n; };
 
 // counts for each option, given every other active filter (so the numbers predict the result)
@@ -295,6 +342,7 @@ export function activeChips() {
   const chips = [];
   const label = { job: "Jobs", internship: "Internships", fellowship: "Fellowships", phd: "PhDs" };
   if (F.track) chips.push({ text: TRACKS[F.track].label, patch: { track: "" } });
+  if (F.quick) chips.push({ text: QUICK[F.quick].label, patch: { quick: "" } });
   if (F.brand) chips.push({ text: "Big brands", patch: { brand: false } });
   if (F.cat !== "all") chips.push({ text: label[F.cat] || F.cat, patch: { cat: "all", wfh: false, pt: false } });
   if (F.topic !== "any") chips.push({ text: TOPICS[F.topic], patch: { topic: "any" } });

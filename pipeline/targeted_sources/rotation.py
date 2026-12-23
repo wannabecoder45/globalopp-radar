@@ -15,6 +15,9 @@ import classifier
 import focus
 
 PLATFORMS = {"greenhouse", "lever", "ashby", "recruitee"}
+# boards_sponsors.csv adds systems whose boards sit on their own addresses. Shared ones get a cap per run, to stay polite.
+SPONSOR_PLATFORMS = PLATFORMS | {"teamtailor", "pinpoint", "personio", "bamboohr", "breezy", "smartrecruiters", "workable"}
+CAPS = {"workable": 8, "smartrecruiters": 45, "bamboohr": 60, "personio": 40, "greenhouse": 40, "ashby": 25, "lever": 25}
 SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,70}")
 EARLY = re.compile(r"\b(?:intern(?:ship)?s?|summer (?:placements?|analysts?)|placements?|working student|"
                    r"graduates?|trainee\w*|new grad|early careers?|fellow(?:ships?)?|phd|doctoral|studentship)\b", re.I)
@@ -61,15 +64,52 @@ def read_boards(path, core):
                    "name": f"{org} ({platform})", "rotation": True, "priority": row["priority"] == "1"}
 
 
+def sponsor_index(registers, norm):
+    """Licensed sponsors' names, whole and by their opening words ('barnardos' also finds 'Barnardos Trading')."""
+    exact, opening = set(), set()
+    for names in registers.values():
+        for name in names:
+            words = name.split()
+            exact.add(name)
+            opening.update(" ".join(words[:n]) for n in range(2, len(words)))
+    return lambda org: (lambda k: len(k) >= 4 and (k in exact or (" " in k and k in opening)))(norm(org))
+
+
+def read_sponsor_boards(path, taken, licensed):
+    """Boards from the wider directory whose employer is on the UK or Dutch sponsor register."""
+    if not path.exists():
+        return
+    with path.open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            platform, slug, org = row["platform"], row["slug"], row["employer"]
+            key = f"board-{platform}-{slug.lower()}"
+            if platform not in SPONSOR_PLATFORMS or not SLUG.fullmatch(slug) or key in taken or not licensed(org):
+                continue
+            taken.add(key)
+            yield {"kind": platform, "slug": slug, "org": org, "key": key, "name": f"{org} ({platform})", "rotation": True,
+                   "priority": False, "sponsor_board": True, "detail_limit": 5}
+
+
+def sponsored_field(item):
+    """A UK job in his fields at a licensed sponsor is worth keeping even without early-career or part-time wording."""
+    return bool(item["country"] == "GB" and item.get("on_register") and item["category"] == "job"
+                and not item.get("student_work_restriction") and DOMAIN.search(item["title"]))
+
+
 class Rotation:
-    def __init__(self, directory, data, core, now, limit):
+    def __init__(self, directory, data, core, now, limit, licensed=None, sponsor_limit=0):
         self.state_file = data / "board_state.json"
         self.now = int(now.timestamp())
         self.limit = min(max(0, int(limit)), 360)
         self.boards = list(read_boards(Path(directory), core)) if self.limit else []
         self.keys = {src["key"] for src in self.boards}
+        core_keys = {f"board-{s.get('ats')}-{s.get('slug', '').lower()}" for s in core}
+        self.sponsors = (list(read_sponsor_boards(Path(directory).with_name("boards_sponsors.csv"), self.keys | core_keys, licensed))
+                         if licensed and sponsor_limit else [])
+        self.sponsor_limit = int(sponsor_limit)
+        self.keys |= {src["key"] for src in self.sponsors}
         self.status = {}
-        if self.boards and self.state_file.exists():
+        if self.keys and self.state_file.exists():
             try:
                 saved = json.loads(self.state_file.read_text())
                 # Signed timestamp of last completed attempt. A negative value denotes failure.
@@ -99,7 +139,24 @@ class Rotation:
         batch = fast[:self.limit // 2]
         taken = {s["key"] for s in batch}
         batch.extend(s for s in ordered if s["key"] not in taken)
-        return batch[:self.limit]
+        return batch[:self.limit] + self.sponsor_batch(live, due_order)
+
+    def sponsor_batch(self, live, due_order):
+        """Licensed sponsors: boards with a live match twice a day, then the ones waiting longest, within each system's cap."""
+        def order(src):
+            key = src["key"]
+            stale = self.now - abs(self.status.get(key, 0)) >= 12 * 3600
+            return not (key in live and stale), *due_order(src)
+        batch, used = [], {}
+        for src in sorted(self.sponsors, key=order):
+            kind = src["kind"]
+            if used.get(kind, 0) >= CAPS.get(kind, 90):
+                continue
+            used[kind] = used.get(kind, 0) + 1
+            batch.append(src)
+            if len(batch) >= self.sponsor_limit:
+                break
+        return batch
 
     def record(self, src, ok, matches=0):
         key = src["key"]
@@ -114,10 +171,10 @@ class Rotation:
                 and (item.get("checked_open_at") or "") >= (now - timedelta(days=10)).isoformat(timespec="seconds").replace("+00:00", "Z"))
 
     def save(self):
-        if not self.boards:
+        if not self.boards and not self.sponsors:
             return {}
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
         self.state_file.write_text(json.dumps(self.status, sort_keys=True, indent=0))
-        return {"configured": len(self.boards), "attempted": len(self.done), "failed": self.failed,
+        return {"configured": len(self.boards) + len(self.sponsors), "licensed_sponsors": len(self.sponsors), "attempted": len(self.done), "failed": self.failed,
                 "responded": len(self.done) - self.failed, "matched": self.matched,
                 "visited": len(self.status), "last_ok": sum(v > 0 for v in self.status.values())}

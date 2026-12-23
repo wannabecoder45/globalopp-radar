@@ -1,9 +1,9 @@
 // Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
-import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=dec23c";
-import { state, tracker } from "./store.js?v=dec23c";
+import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=dec23d";
+import { state, tracker } from "./store.js?v=dec23d";
 import { F, WHO, TRACKS, CATEGORY_RESET, TOPICS, FOCUS_TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count, matches,
-  facetCounts, activeCount, activeChips, suggestions, hiddenLongShot } from "./filters.js?v=dec23c";
-import { openDrawer } from "./drawer.js?v=dec23c";
+  facetCounts, activeCount, activeChips, suggestions, hiddenLongShot, QUICK, dismissed, picks, nothingChosen } from "./filters.js?v=dec23d";
+import { openDrawer } from "./drawer.js?v=dec23d";
 
 const PAGE = 60;
 let rows = [], shown = 0, sel = -1, lastSeenCutoff = 0;
@@ -30,6 +30,13 @@ export function initRadar() {
     setFilter({ ...CATEGORY_RESET, track: key === F.track ? "" : key });
     $("#tracks [data-track=" + key + "]")?.focus({ preventScroll: true });
   });
+  $("#quick").addEventListener("click", (e) => { const k = e.target.closest("[data-quick]")?.dataset.quick; if (k) setFilter({ quick: k === F.quick ? "" : k }); });
+  $("#picks").addEventListener("click", (e) => {
+    const more = e.target.closest("[data-patch]");
+    if (more) { setFilter({ ...CATEGORY_RESET, ...JSON.parse(more.dataset.patch) }); return; }
+    const card = e.target.closest("[data-pick]");
+    if (card) openDrawer(state.byId.get(card.dataset.pick));
+  });
   $("#who").addEventListener("click", (e) => { const b = e.target.closest("[data-who]"); if (b) setFilter({ who: b.dataset.who }); });
   $("#filters").addEventListener("change", onFacetChange);
   $("#focusTopics").addEventListener("click", (e) => {
@@ -42,6 +49,7 @@ export function initRadar() {
   $("#evidence").addEventListener("change", (event) => setFilter({ evidence: event.target.value }));
   $("#chips").addEventListener("click", onChipClick);
   $("#whoHint").addEventListener("click", (e) => {
+    if (e.target.closest("[data-back]")) return dismissed.clear();
     if (e.target.closest("[data-us]")) return setFilter({ loc: ["United States"] }); if (e.target.closest("[data-who]")) setFilter({ who: e.target.closest("[data-who]").dataset.who }); });
   $("#list").addEventListener("click", onListClick);
   new IntersectionObserver((es) => { if (es[0].isIntersecting) more(); }, { rootMargin: "600px" }).observe($("#sentinel"));
@@ -94,6 +102,7 @@ function onListClick(e) {
   if (!row) return;
   const it = state.byId.get(row.dataset.id);
   if (save) { e.stopPropagation(); const on = tracker.toggle(it); toast(on ? "Saved to tracker" : "Removed from tracker"); return; }
+  if (e.target.closest("[data-hide]")) { dismissed.add(it.id); toast("Hidden. Bring hidden adverts back from the line above the list."); return; }
   if (e.target.closest("a")) return;
   select(rows.indexOf(it), false);
   openDrawer(it);
@@ -106,6 +115,8 @@ export function render() {
   renderFocus();
   renderFacets();
   renderChips();
+  renderQuick();
+  renderPicks();
   rows = apply(state.items);
   shown = 0; sel = -1;
   $("#list").innerHTML = "";
@@ -118,6 +129,8 @@ export function render() {
     ? `${n(hidden)} additional listings · <button class="link" data-who="all">Show everything</button>` : "";
   const usLong = F.who === "all" && !F.loc.length && !F.track ? state.items.filter((it) => hiddenLongShot(it) && matches(it, "loc")).length : 0;
   if (usLong) $("#whoHint").innerHTML = `${n(usLong)} US jobs with no visa offer hidden · <button class="link" data-us="1">Show</button>`;
+  const off = dismissed.count(state.items);
+  if (off) $("#whoHint").insertAdjacentHTML("beforeend", ` ${$("#whoHint").textContent.trim() ? "· " : ""}${n(off)} marked not for me · <button class="link" data-back="1">Bring back</button>`);
   const ac = activeCount();
   $("#filterCount").textContent = ac || "";
   $("#applyFilters").textContent = `Show ${n(rows.length)} ${label}`;
@@ -169,6 +182,7 @@ function rowHTML(it) {
     <div class="right">
       <div class="badges">${it.brand ? '<span class="b brand" title="A big name in news, media, tech or international work">★ Big name</span>' : ""}${isNew ? '<span class="b new">New</span>' : ""}<span class="b cat"><i style="background:${CAT[it.category]?.color}"></i>${esc(CAT[it.category]?.label || it.category)}</span><span class="b ${badgeClass(it)}">${esc(badgeLabel(it))}</span></div>
       <div class="sub">${it.long_shot ? '<span class="vchip muted" title="A US job whose advert doesn\'t offer a visa. Without sponsorship an H-1B is drawn by lottery, so this is a long shot.">US long shot</span>' : ""}${check ? `<span class="vchip mid" title="${esc(check)}">${check.includes("2:1") ? "Check 2:1" : "Check student status"}</span>` : ""}${visaChip(it)}${hoursChip(it)}${deadlineChip(it)}${it.fit != null ? `<span class="fitn ${it.fit >= 60 ? "hi" : ""}" title="How well this matches your profile">Match ${it.fit}</span>` : ""}<time datetime="${esc(time)}">${esc(ago(time))}</time>
+        <button class="hide-it" data-hide="1" title="Not for me" aria-label="Not for me: hide ${esc(it.title)}"><svg><use href="#i-x"/></svg></button>
         <button class="save ${saved ? "on" : ""}" aria-pressed="${saved}" aria-label="Save ${esc(it.title)}"><svg><use href="#i-bookmark"/></svg></button></div>
     </div></article>`;
 }
@@ -200,6 +214,23 @@ function renderPills() {
     : k === "sponsored" ? F.spons : k === "part-time" ? F.pt && F.cat !== "internship" : k === "brands" ? F.brand : F.cat === k && !tabbed);
   const dot = (k) => (CAT[k] ? `<i class="dot" style="background:${CAT[k].color}"></i>` : "");
   $("#pills").innerHTML = pills.filter(([k, , x]) => x || on(k) || !["remote-intern", "sponsored", "part-time", "brands"].includes(k)).map(([k, l, x]) => `<button class="pill ${k === "remote-intern" || k === "pt-intern" ? "sub" : ""} ${k === "sponsored" || k === "part-time" ? "key" : ""} ${k === "brands" ? "brand" : ""}" role="tab" data-cat="${k}" aria-selected="${on(k)}">${dot(k)}${l}<small>${n(x)}</small></button>`).join("");
+}
+
+function renderQuick() {
+  const c = Object.fromEntries(Object.keys(QUICK).map((k) => [k, count(state.items, { ...F, quick: k })]));
+  $("#quick").innerHTML = Object.entries(QUICK).filter(([k]) => c[k] || k === F.quick).map(([k, q]) =>
+    `<button type="button" class="qk" data-quick="${k}" aria-pressed="${k === F.quick}">${esc(q.label)} <b>${n(c[k])}</b></button>`).join("");
+}
+
+function renderPicks() {
+  const box = $("#picks"), show = nothingChosen() ? picks(state.items) : [];
+  box.hidden = !show.length;
+  box.innerHTML = show.length ? `<h2>Start here</h2><div class="pick-row">${show.map(({ label, patch, it }) => {
+    const left = daysLeft(it.deadline);
+    const when = left === null || left < 0 ? ago(it.posted_at || it.first_seen_at) : left === 0 ? "Closes today" : `Closes in ${left} ${left === 1 ? "day" : "days"}`;
+    return `<article class="pick pick-${esc(it.category)}"><p class="pick-k">${esc(label)}</p><button type="button" class="pick-t" data-pick="${esc(it.id)}">${esc(it.title)}</button>
+      <p class="pick-o">${esc([it.org, it.location].filter(Boolean).join(", "))}</p><p class="pick-f"><span class="${left !== null && left >= 0 && left <= 7 ? "hot" : ""}">${esc(when)}</span><button type="button" class="link" data-patch='${esc(JSON.stringify(patch))}'>See more</button></p></article>`;
+  }).join("")}</div>` : "";
 }
 
 function renderWho() {
