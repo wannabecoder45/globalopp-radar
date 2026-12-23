@@ -4621,7 +4621,8 @@
       "country": "GB",
       "category": "internship",
       "every_hours": 6,
-      "detail_limit": 40
+      "detail_limit": 40,
+      "org": "Employer named in the advert (Internwise)"
     },
     {
       "name": "Relocate.me (jobs with visa sponsorship and relocation)",
@@ -5648,7 +5649,7 @@
       "_note": "The UN Secretariat's careers API. Duty stations are mostly New York, Geneva, Vienna and Nairobi, so these are international long shots; the UN, not a visa sponsor, arranges the right to work."
     },
     {
-      "name": "4 Day Week (UK jobs and internships)",
+      "name": "4 Day Week (finds UK employers hiring for your kind of role)",
       "type": "fourday",
       "provider": "uk",
       "countries": [
@@ -5656,10 +5657,8 @@
       ],
       "days": 45,
       "pages": 1,
-      "every_hours": 6,
+      "every_hours": 24,
       "hour_offset": 1,
-      "detail_limit": 90,
-      "max_items": 400,
       "queries": [
         "intern",
         "internship",
@@ -5690,72 +5689,7 @@
         "AI policy",
         "media monitoring"
       ],
-      "_note": "Free public API, no key (4dayweek.io/developers): about 39,000 live jobs. Credit and link back to 4dayweek.io.",
-      "official_only": true
-    },
-    {
-      "name": "4 Day Week (Netherlands, Ireland and Germany, visa sponsorship)",
-      "type": "fourday",
-      "provider": "eu",
-      "countries": [
-        "Netherlands",
-        "Ireland",
-        "Germany"
-      ],
-      "days": 45,
-      "every_hours": 12,
-      "hour_offset": 7,
-      "detail_limit": 30,
-      "queries": [
-        "visa sponsorship",
-        "journalist",
-        "editor",
-        "data analyst",
-        "research analyst",
-        "communications",
-        "policy"
-      ],
-      "_note": "Same free API. Abroad, the usual rule applies: the advert or a sponsor register must support a visa.",
-      "official_only": true
-    },
-    {
-      "name": "EURES (EU job portal: English-language adverts mentioning a visa)",
-      "type": "eures",
-      "provider": "visa",
-      "countries": [
-        "nl",
-        "ie",
-        "de",
-        "be",
-        "dk",
-        "se",
-        "fi",
-        "lu",
-        "at"
-      ],
-      "also": "visa",
-      "every_hours": 12,
-      "hour_offset": 3,
-      "queries": [
-        "journalist",
-        "editor",
-        "data analyst",
-        "research",
-        "communications",
-        "policy",
-        "content",
-        "analyst",
-        "internship",
-        "intelligence"
-      ],
-      "_note": "The European Commission's own job search, no key."
-    },
-    {
-      "name": "DevITjobs UK (data roles with pay and a visa flag)",
-      "type": "devitjobs",
-      "every_hours": 12,
-      "hour_offset": 5,
-      "_note": "Free public feed, no key. Links straight to the employer's application page."
+      "_note": "Free public API, no key (4dayweek.io/developers): about 39,000 live jobs. Credit and link back to 4dayweek.io."
     },
     {
       "name": "Arbeitnow Netherlands (visa-sponsored jobs)",

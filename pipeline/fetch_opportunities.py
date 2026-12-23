@@ -2716,6 +2716,7 @@ def normalise(item, src, registers):
 # Progress is kept in public/data/discovery_state.json, so each hourly run tries a new batch.
 DISCOVERY_FILE = Path(os.getenv("GOR_DISCOVERY", HERE / "discovery.json"))
 DISC_STATE_FILE = DATA / "discovery_state.json"
+FOUND_FILE = DATA / "found_employers.json"       # employers seen hiring for relevant roles, added to the board search by themselves
 _NORDIC = ["teamtailor", "greenhouse", "lever", "recruitee", "workable", "personio", "smartrecruiters"]
 _DACH = ["personio", "greenhouse", "lever", "workable", "recruitee", "teamtailor", "smartrecruiters"]
 _UK = ["greenhouse", "lever", "workable", "teamtailor", "pinpoint", "bamboohr", "ashby", "breezy", "smartrecruiters"]
@@ -2737,6 +2738,34 @@ def slug_guesses(org):
         if len(v) >= 5 and v not in out:
             out.append(v)
     return out
+
+
+_FOUND_LOCK = threading.Lock()
+
+
+def remember_employers(names, country, limit=1500):
+    """Add employers to the board search for the next run. Agencies and names too short to look up safely are left out."""
+    _, _, _, cfg = discovery()
+    known = {re.sub(r"\W", "", e["org"].lower()) for e in cfg.get("employers", [])} | {re.sub(r"\W", "", s.get("org", "").lower()) for s in CFG.get("ats", [])}
+    with _FOUND_LOCK:
+        try:
+            rows = json.loads(FOUND_FILE.read_text()).get("employers", []) if FOUND_FILE.exists() else []
+        except ValueError:
+            rows = []
+        known |= {re.sub(r"\W", "", r["org"].lower()) for r in rows}
+        added = 0
+        for name in names:
+            name = one_line(name, 80)
+            key = re.sub(r"\W", "", name.lower())
+            if len(key) < 5 or key in known or len(rows) >= limit or re.search(r"recruit|staffing|talent|resourc|agency|consultancy", name, re.I):
+                continue
+            known.add(key)
+            rows.append({"org": name, "country": country, "added": NOW.strftime("%Y-%m-%d")})
+            added += 1
+        if added:
+            DATA.mkdir(parents=True, exist_ok=True)
+            FOUND_FILE.write_text(json.dumps({"employers": rows}, indent=0, ensure_ascii=False))
+    return added
 
 
 def _age_days(when):
@@ -2778,6 +2807,12 @@ def discovery():
         state = json.loads(DISC_STATE_FILE.read_text()).get("boards", {}) if DISC_STATE_FILE.exists() else {}
     except Exception:
         state = {}
+    try:
+        known = {e["org"].lower() for e in cfg.get("employers", [])}
+        found = json.loads(FOUND_FILE.read_text()).get("employers", []) if FOUND_FILE.exists() else []
+        cfg["employers"] = cfg.get("employers", []) + [e for e in found if e["org"].lower() not in known]
+    except (ValueError, KeyError, AttributeError):
+        pass
     working, waiting, found_orgs = [], {}, set()
     for e in cfg.get("employers", []):
         org, cc = e["org"], e.get("country", "")
@@ -2867,8 +2902,7 @@ def fetch_probe(src):
 
 
 FETCHERS["probe"] = fetch_probe
-FETCHERS.update({"fourday": targeted(open_boards.fourday), "eures": targeted(open_boards.eures), "devitjobs": targeted(open_boards.devitjobs),
-                 "environmentjob": targeted(open_boards.environmentjob), "anywhere": targeted(open_boards.anywhere), "open_cards": targeted(open_boards.cards)})
+FETCHERS.update({"fourday": targeted(open_boards.fourday), "environmentjob": targeted(open_boards.environmentjob), "anywhere": targeted(open_boards.anywhere), "open_cards": targeted(open_boards.cards)})
 FETCHERS.update({"wp_job_manager": fetch_wp_job_manager, "nhs_jobs": fetch_nhs_jobs, "amazon_jobs": fetch_amazon_jobs,
                  "google_careers": fetch_google_careers, "tiktok_careers": fetch_tiktok_careers, "un_careers": fetch_un_careers})
 

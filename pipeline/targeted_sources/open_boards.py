@@ -1,5 +1,5 @@
-"""Open job APIs and boards added in December 2026: 4 Day Week, EURES, DevITjobs, Environmentjob,
-Real Work From Anywhere, Internwise and Relocate.me. None needs a key. Each reader returns ordinary items, and the
+"""Open job APIs and boards added in December 2026: 4 Day Week, Environmentjob, Real Work From Anywhere,
+Internwise, Goodmoves and Relocate.me. None needs a key. Each reader returns ordinary items, and the
 usual gate decides what is kept. Where a board only hosts a copy, the employer's own link is read from the advert page."""
 
 import re
@@ -55,6 +55,9 @@ def _hours(row):
 
 
 def fourday(ctx, src):
+    """4 Day Week's free API covers about 39,000 live jobs but never gives the employer's own link, so its copies aren't
+    listed. Instead, employers it shows hiring for relevant UK roles go to the board search (discovery), which finds
+    their own careers board."""
     url, rows, done = "https://4dayweek.io/api/v2/jobs", {}, 0
     for country in src.get("countries", ["United Kingdom"]):
         for query in src["queries"]:
@@ -86,66 +89,10 @@ def fourday(ctx, src):
                                 posted=row.get("posted_at") or row.get("posted") or row.get("created_at"), salary=pay,
                                 **({"category_hint": "internship"} if re.search(r"intern", kind, re.I) else {})))
     out.sort(key=lambda i: not re.search(r"intern|placement|journalis|editor|data|research", i["title"], re.I))
-    employer_links(ctx, src, out)
-    return "https://4dayweek.io/", [i for i in out if i.get("apply_url")] if src.get("official_only") else out
-
-
-EURES = "https://europa.eu/eures/api/jv-searchengine/public/jv-search/search"
-
-
-def eures(ctx, src):
-    """The EU's own job portal. Adverts abroad count only when they mention a visa, so every search asks for that too."""
-    rows, done = {}, 0
-    for query in src["queries"]:
-        words = [{"keyword": query, "specificSearchCode": "TITLE"}]
-        if src.get("also"):
-            words.append({"keyword": src["also"], "specificSearchCode": "DESCRIPTION"})
-        body = {"resultsPerPage": 50, "page": 1, "sortSearch": "MOST_RECENT", "keywords": words, "publicationPeriod": None,
-                "occupationUris": [], "skillUris": [], "requiredExperienceCodes": [], "positionScheduleCodes": [], "sectorCodes": [],
-                "educationAndQualificationLevelCodes": [], "positionOfferingCodes": [], "locationCodes": src["countries"],
-                "euresFlagCodes": [], "otherBenefitsCodes": [], "requiredLanguages": [], "minNumberPost": None, "sessionId": "globalopp"}
-        try:
-            data = ctx.polite_post(EURES, json=body, tries=2).json()
-        except RequestException:
-            continue
-        done += 1
-        for row in data.get("jvs") or []:
-            if "en" in (row.get("availableLanguages") or []):
-                rows[row["id"]] = row
-    if not done:
-        raise RuntimeError("EURES refused every search")
-    out = []
-    for key, row in rows.items():
-        english = (row.get("translations") or {}).get("en") or row
-        country = next(iter(row.get("locationMap") or {}), "")
-        schedule = " ".join(row.get("positionScheduleCodes") or [])
-        text = ctx.text_of(ctx.html.unescape(ctx.html.unescape(english.get("description") or "")))
-        out.append(ctx.new_item(src, english.get("title"), f"https://europa.eu/eures/portal/jv-se/jv-details/{key}?lang=en",
-                                org=(row.get("employer") or {}).get("name") or "", location="", default_country=country,
-                                text=("Part-time.\n\n" if "part" in schedule else "") + text,
-                                posted=(row.get("creationDate") or 0) and ctx.dt.datetime.fromtimestamp(
-                                    row["creationDate"] / 1000, ctx.dt.timezone.utc).isoformat()))
-    return "https://europa.eu/eures/portal/jv-se/home", out
-
-
-def devitjobs(ctx, src):
-    """UK data and tech roles with the employer's own application link, pay, and a yes or no on visa sponsorship."""
-    out = []
-    for row in ctx.polite_get("https://devitjobs.uk/api/jobsLight").json():
-        link = clean_link(row.get("redirectJobUrl"))
-        if row.get("isPaused") or not link.startswith("http") or BAD_LINK.search(link):   # the employer's own page only
-            continue
-        low, high = row.get("annualSalaryFrom"), row.get("annualSalaryTo")
-        kind = row.get("jobType") or ""
-        visa = row.get("hasVisaSponsorship") == "Yes"
-        text = f"{kind}. {row.get('expLevel') or ''} level. Skills: {', '.join(row.get('technologies') or [])}."
-        out.append(ctx.new_item(src, row.get("name"), link, org=row.get("company"),
-                                location=", ".join(x for x in (row.get("actualCity"), "United Kingdom") if x)
-                                + (" (Remote)" if row.get("workplace") == "remote" else ""),
-                                text=text, posted=row.get("activeFrom"), visa_feed=visa,
-                                salary=ctx.money("GBP", low, high, "a year") if low else "",
-                                **({"category_hint": "internship"} if kind == "Internship" else {})))
-    return "https://devitjobs.uk/", out
+    names = [i["org"] for i in out if i["org"] and ctx.worth_reading(i["title"])]
+    added = ctx.remember_employers(names, src.get("employer_country", "GB"))
+    src["_diag"] = f"read {len(out)} adverts; {added} new employers passed to the board search"
+    return "https://4dayweek.io/", []
 
 
 def _feed(ctx, url):
