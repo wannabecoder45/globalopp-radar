@@ -1712,66 +1712,8 @@
       "every_hours": 6
     },
     {
-      "name": "The Economist jobs board",
-      "url": "https://jobs.economist.com/jobsrss/",
-      "title_org_prefix": true,
-      "field": "Policy & Think Tanks",
-      "category": "job",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: phd media",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=phd+media",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "phd",
-      "field": "Academia & PhDs",
-      "title_must": "ph\\.?d|doctora|studentship|scholarship",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: phd communication",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=phd+communication",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "phd",
-      "field": "Academia & PhDs",
-      "title_must": "ph\\.?d|doctora|studentship|scholarship",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: phd politics",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=phd+politics",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "phd",
-      "field": "Academia & PhDs",
-      "title_must": "ph\\.?d|doctora|studentship|scholarship",
-      "every_hours": 12
-    },
-    {
       "name": "Times Higher Education unijobs: phd sociology",
       "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=phd+sociology",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "phd",
-      "field": "Academia & PhDs",
-      "title_must": "ph\\.?d|doctora|studentship|scholarship",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: phd journalism",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=phd+journalism",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "phd",
-      "field": "Academia & PhDs",
-      "title_must": "ph\\.?d|doctora|studentship|scholarship",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: phd digital",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=phd+digital",
       "title_org_prefix": true,
       "location_last_line": true,
       "category": "phd",
@@ -1797,81 +1739,6 @@
       "category": "phd",
       "field": "Academia & PhDs",
       "title_must": "ph\\.?d|doctora|studentship|scholarship",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: communications officer",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=communications+officer",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "job",
-      "field": "Academia & PhDs",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: research officer",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=research+officer",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "job",
-      "field": "Academia & PhDs",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: policy",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=policy",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "job",
-      "field": "Academia & PhDs",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: internship",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=internship",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "job",
-      "field": "Academia & PhDs",
-      "every_hours": 12
-    },
-    {
-      "name": "Times Higher Education unijobs: part time research",
-      "url": "https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=part+time+research",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "job",
-      "field": "Academia & PhDs",
-      "every_hours": 12
-    },
-    {
-      "name": "Nature Careers: phd communication",
-      "url": "https://www.nature.com/naturecareers/jobsrss/?keywords=phd+communication",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "phd",
-      "field": "Academia & PhDs",
-      "title_must": "ph\\.?d|doctora|studentship",
-      "every_hours": 12
-    },
-    {
-      "name": "Nature Careers: phd media",
-      "url": "https://www.nature.com/naturecareers/jobsrss/?keywords=phd+media",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "phd",
-      "field": "Academia & PhDs",
-      "title_must": "ph\\.?d|doctora|studentship",
-      "every_hours": 12
-    },
-    {
-      "name": "Nature Careers: phd society AI",
-      "url": "https://www.nature.com/naturecareers/jobsrss/?keywords=phd+society+AI",
-      "title_org_prefix": true,
-      "location_last_line": true,
-      "category": "phd",
-      "field": "Academia & PhDs",
-      "title_must": "ph\\.?d|doctora|studentship",
       "every_hours": 12
     }
   ],
@@ -4766,12 +4633,12 @@
       ],
       "link_regex": "relocate\\.me/[a-z-]+/[a-z-]+/[a-z0-9-]+/[a-z0-9-]+-\\d+$",
       "title_strip": "\\s+in\\s+[A-Z][\\w .-]+$",
-      "org_line": -3,
       "field": "Software & AI",
       "category": "job",
       "visa_feed": true,
       "every_hours": 12,
-      "detail_limit": 15
+      "detail_limit": 15,
+      "path_fields": true
     },
     {
       "name": "Goodmoves (Scottish charities: communications, research and policy)",
@@ -4793,23 +4660,9 @@
       "location": "Scotland, UK",
       "category": "job",
       "every_hours": 12,
-      "detail_limit": 30
-    },
-    {
-      "name": "UN Job Net (media, information and research posts and internships)",
-      "parser": "open_cards",
-      "url": "https://unjobnet.org/jobs",
-      "more_urls": [
-        "https://unjobnet.org/jobs?page=2",
-        "https://unjobnet.org/jobs?page=3",
-        "https://unjobnet.org/jobs?page=4",
-        "https://unjobnet.org/jobs?page=5"
-      ],
-      "link_regex": "/jobs/detail/",
-      "field": "Policy & Think Tanks",
-      "category": "job",
-      "every_hours": 12,
-      "detail_limit": 20
+      "detail_limit": 30,
+      "org_after_title": true,
+      "place_rx": "(?:On site|Hybrid|Remote|Home)[^\\n:]*:\\s*([^\\n]+)"
     },
     {
       "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
@@ -4818,15 +4671,6 @@
       "may_be_empty": true,
       "name": "jobs.ac.uk jobs: research communications",
       "url": "https://www.jobs.ac.uk/search/?keywords=research+communications",
-      "category": "job"
-    },
-    {
-      "link_regex": "jobs\\.ac\\.uk/job/[A-Z0-9]+/",
-      "every_hours": 6,
-      "country": "GB",
-      "may_be_empty": true,
-      "name": "jobs.ac.uk jobs: data journalism",
-      "url": "https://www.jobs.ac.uk/search/?keywords=data+journalism",
       "category": "job"
     },
     {
@@ -5814,7 +5658,7 @@
       "pages": 1,
       "every_hours": 6,
       "hour_offset": 1,
-      "detail_limit": 60,
+      "detail_limit": 90,
       "max_items": 400,
       "queries": [
         "intern",
@@ -5846,7 +5690,8 @@
         "AI policy",
         "media monitoring"
       ],
-      "_note": "Free public API, no key (4dayweek.io/developers): about 39,000 live jobs. Credit and link back to 4dayweek.io."
+      "_note": "Free public API, no key (4dayweek.io/developers): about 39,000 live jobs. Credit and link back to 4dayweek.io.",
+      "official_only": true
     },
     {
       "name": "4 Day Week (Netherlands, Ireland and Germany, visa sponsorship)",
@@ -5870,7 +5715,8 @@
         "communications",
         "policy"
       ],
-      "_note": "Same free API. Abroad, the usual rule applies: the advert or a sponsor register must support a visa."
+      "_note": "Same free API. Abroad, the usual rule applies: the advert or a sponsor register must support a visa.",
+      "official_only": true
     },
     {
       "name": "EURES (EU job portal: English-language adverts mentioning a visa)",
@@ -5903,28 +5749,6 @@
         "intelligence"
       ],
       "_note": "The European Commission's own job search, no key."
-    },
-    {
-      "name": "EURES (English-language media, data and research jobs in the Netherlands and Ireland)",
-      "type": "eures",
-      "provider": "nl-ie",
-      "countries": [
-        "nl",
-        "ie"
-      ],
-      "every_hours": 12,
-      "hour_offset": 9,
-      "queries": [
-        "journalist",
-        "editor",
-        "data analyst",
-        "researcher",
-        "research assistant",
-        "communications",
-        "policy officer",
-        "content"
-      ],
-      "_note": "Checked against the Dutch sponsor register; anything without evidence of sponsorship is dropped."
     },
     {
       "name": "DevITjobs UK (data roles with pay and a visa flag)",

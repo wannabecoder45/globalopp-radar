@@ -20,3 +20,8 @@ for o,h,site in json.load(open('probe/wd.json')):
         r=requests.post(f'https://{h}.myworkdayjobs.com/wday/cxs/{t}/{site}/jobs',json={"appliedFacets":{},"limit":5,"offset":0,"searchText":"research analyst London"},headers={'Accept':'application/json'},timeout=20)
         print('PROBE WD',o,h,site,r.status_code,(r.json().get('total'),[p.get('title') for p in r.json().get('jobPostings',[])][:3]) if r.ok else '')
     except Exception as e: print('PROBE WD',o,h,site,type(e).__name__)
+r=requests.get('https://4dayweek.io/api/v2/jobs?q=intern&country=United%20Kingdom&limit=3',timeout=30).json()
+for j in r['data']:
+    print('PROBE 4DJ',{k:(str(v)[:90]) for k,v in j.items()})
+    d=requests.get('https://4dayweek.io/api/v2/jobs/'+j['slug'],timeout=30).json(); print('PROBE 4DD',[k for k in (d.get('data') or d)], [v for v in re.findall(r'https?://[^"\\ )]+',json.dumps(d)) if '4dayweek' not in v][:8]) if (re:=__import__('re')) else 0
+    h=requests.get(j['url'],timeout=30).text; print('PROBE 4DH',sorted({x for x in re.findall(r'https?://[^"\\ <)]+',h) if not re.search('4dayweek|google|w3.org|schema|sentry|cloudfront|facebook|twitter|linkedin',x)})[:14])

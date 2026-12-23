@@ -12,6 +12,9 @@ import classifier
 TRACKING = re.compile(r"[?&](?:utm_[a-z]+|ref|source|from_rss)=[^&#]*", re.I)
 
 
+BAD_LINK = re.compile(r"aiapply\.co|storage\.googleapis|cv-library|totaljobs|indeed\.|linkedin\.|/pages/|benefits|privacy|cookie|/about", re.I)
+
+
 def clean_link(url):
     url = TRACKING.sub("", url or "")
     return url if "?" in url else url.replace("&", "?", 1)
@@ -30,7 +33,11 @@ def employer_links(ctx, src, items):
             raw = ctx.polite_get(item["url"], tries=1).text
         except RequestException:
             continue
-        link = ctx.official_link(raw, item["url"])
+        soup = BeautifulSoup(raw, "html.parser")
+        for a in soup.find_all("a", href=True):
+            if BAD_LINK.search(a["href"]):
+                a.decompose()
+        link = ctx.official_link(str(soup), item["url"])
         if link:
             item["apply_url"] = ctx.canonical(link)
         if len(item.get("text") or "") < 300:
@@ -80,7 +87,7 @@ def fourday(ctx, src):
                                 **({"category_hint": "internship"} if re.search(r"intern", kind, re.I) else {})))
     out.sort(key=lambda i: not re.search(r"intern|placement|journalis|editor|data|research", i["title"], re.I))
     employer_links(ctx, src, out)
-    return "https://4dayweek.io/", out
+    return "https://4dayweek.io/", [i for i in out if i.get("apply_url")] if src.get("official_only") else out
 
 
 EURES = "https://europa.eu/eures/api/jv-searchengine/public/jv-search/search"
@@ -126,7 +133,7 @@ def devitjobs(ctx, src):
     out = []
     for row in ctx.polite_get("https://devitjobs.uk/api/jobsLight").json():
         link = clean_link(row.get("redirectJobUrl"))
-        if row.get("isPaused") or not link.startswith("http"):
+        if row.get("isPaused") or not link.startswith("http") or BAD_LINK.search(link):   # the employer's own page only
             continue
         low, high = row.get("annualSalaryFrom"), row.get("annualSalaryTo")
         kind = row.get("jobType") or ""
@@ -199,14 +206,23 @@ def cards(ctx, src):
         raise RuntimeError("page loaded but no listings matched: the layout may have changed")
     out = []
     for link, (title, card) in found.items():
+        parts = [x for x in ctx.urlparse(link).path.split("/") if x]
         title = re.sub(src.get("title_strip", r"(?!)"), "", title).strip()
-        lines = [x for x in card.split("\n") if x.strip()]
-        org = lines[src["org_line"]] if src.get("org_line") is not None and len(lines) > abs(src["org_line"]) else ""
-        place = src.get("location", "")
+        if len(title) < 8 or re.match(r"(?:view|read|see|apply|details|more)\b", title, re.I):     # 'View Details': use the address
+            title = parts[-1].replace("-", " ").strip().capitalize()
+        lines = [x.strip() for x in card.split("\n") if x.strip()]
+        org, place = "", src.get("location", "")
+        if src.get("org_after_title") and title in lines[:-1]:
+            org = lines[lines.index(title) + 1]
+        if src.get("path_fields"):           # /country/city/company/title-123
+            country, city, org = (x.replace("-", " ").title() for x in parts[:3])
+            place = f"{city}, {country}"
         if src.get("place_rx") and (m := re.search(src["place_rx"], card)):
             place = m.group(1).strip()
+        closing = re.search(r"Closing\s+(\d{1,2})(?:st|nd|rd|th)?\s+([A-Z][a-z]+ \d{4})", card)
         if len(title) >= 8:
             out.append(ctx.new_item(src, title, link, org=org, location=place, text=card, visa_feed=bool(src.get("visa_feed")),
-                                    default_country=src.get("country", "")))
+                                    default_country=src.get("country", ""),
+                                    **({"deadline": ctx.deadline_in(f"Deadline: {closing[1]} {closing[2]}")} if closing else {})))
     employer_links(ctx, src, out)
     return src["url"], [i for i in out if classifier.category_of(i["title"])]
