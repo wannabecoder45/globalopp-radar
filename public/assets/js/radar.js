@@ -1,9 +1,9 @@
 // Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
-import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=dec23b";
-import { state, tracker } from "./store.js?v=dec23b";
+import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=dec23c";
+import { state, tracker } from "./store.js?v=dec23c";
 import { F, WHO, TRACKS, CATEGORY_RESET, TOPICS, FOCUS_TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count, matches,
-  facetCounts, activeCount, activeChips, suggestions, hiddenLongShot } from "./filters.js?v=dec23b";
-import { openDrawer } from "./drawer.js?v=dec23b";
+  facetCounts, activeCount, activeChips, suggestions, hiddenLongShot } from "./filters.js?v=dec23c";
+import { openDrawer } from "./drawer.js?v=dec23c";
 
 const PAGE = 60;
 let rows = [], shown = 0, sel = -1, lastSeenCutoff = 0;

@@ -1,7 +1,7 @@
 // Slide-over detail drawer: facts, why the badge, the advert text with sponsorship/funding
 // phrases highlighted, and the "Who to Approach" playbook for this exact role.
-import { $, esc, safeUrl, ago, fmtDate, flag, CAT, highlight, copy, fill, store, daysLeft, toast, badgeLabel, badgeHelp, evidenceNotes, badgeClass } from "./util.js?v=dec23b";
-import { state, loadDetail, tracker, STAGES } from "./store.js?v=dec23b";
+import { $, esc, safeUrl, ago, fmtDate, flag, CAT, highlight, copy, fill, store, daysLeft, toast, badgeLabel, badgeHelp, evidenceNotes, badgeClass } from "./util.js?v=dec23c";
+import { state, loadDetail, tracker, STAGES } from "./store.js?v=dec23c";
 
 let lastFocus = null, openId = null;
 

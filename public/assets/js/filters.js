@@ -1,6 +1,6 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
-import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=dec23b";
+import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=dec23c";
 
 const DEFAULTS = { cat: "all", track: "", topic: "any", evidence: "any", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
@@ -12,7 +12,7 @@ const LISTS = ["loc", "roles", "visa", "hours"];
 //  Part-time UK work (20 hours a week or less) counts too: the Student visa allows it now.
 const isWork = (it) => (it.category === "job" || it.category === "internship") && !it.fellowship;
 export const TOPICS = {
-  any: "Everything",
+  any: "All subjects",
   "data-journalism": "Data journalism",
   osint: "OSINT & investigations",
   "data-analyst": "Data analyst",
@@ -42,7 +42,7 @@ export const intlOk = (it) => !it.grad_only && !it.targeted_lead && !it.long_sho
 export const WHO = {
   intl: { label: "International leads", test: intlOk },
   confirmed: { label: "Multiple signals", test: (it) => it.badge === "Verified" },
-  all: { label: "Everything", test: () => true },
+  all: { label: "Anyone", test: () => true },
 };
 
 // Location: the countries that actually have listings, by name, plus Remote and Not specified. The old region groups

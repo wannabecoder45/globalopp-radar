@@ -1,12 +1,12 @@
 // Boot: theme, routing, live "updated" indicator, periodic refresh and global keyboard shortcuts.
-import { $, $$, ago, toast, esc, on } from "./util.js?v=dec23b";
-import { state, loadData } from "./store.js?v=dec23b";
-import { initRadar, render, move, openCurrent, saveCurrent } from "./radar.js?v=dec23b";
-import { initDrawer, closeAll, drawerOpen } from "./drawer.js?v=dec23b";
-import { initApproach, renderApproach } from "./approach.js?v=dec23b";
-import { initTracker, renderTracker } from "./tracker.js?v=dec23b";
-import { renderUpcoming } from "./upcoming.js?v=dec23b";
-import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js?v=dec23b";
+import { $, $$, ago, toast, esc, on } from "./util.js?v=dec23c";
+import { state, loadData } from "./store.js?v=dec23c";
+import { initRadar, render, move, openCurrent, saveCurrent } from "./radar.js?v=dec23c";
+import { initDrawer, closeAll, drawerOpen } from "./drawer.js?v=dec23c";
+import { initApproach, renderApproach } from "./approach.js?v=dec23c";
+import { initTracker, renderTracker } from "./tracker.js?v=dec23c";
+import { renderUpcoming } from "./upcoming.js?v=dec23c";
+import { initPalette, openPalette, closePalette, paletteOpen } from "./palette.js?v=dec23c";
 
 const VIEWS = ["radar", "upcoming", "approach", "tracker"];
 
@@ -37,7 +37,7 @@ function route() {
 function live() {
   if (!state.generatedAt) return;
   const mins = (Date.now() - Date.parse(state.generatedAt)) / 60000;
-  $("#liveText").innerHTML = `<span class="lv-a">Updated </span>${ago(state.generatedAt)}<span class="lv-b"> · ${state.items.length.toLocaleString("en-GB")} live</span>`;
+  $("#liveText").innerHTML = `<span class="lv-a">Updated </span>${ago(state.generatedAt)}<span class="lv-b"> · ${state.items.filter((it) => !it.long_shot).length.toLocaleString("en-GB")} live</span>`;   // the same total as the unfiltered list
   $("#live").classList.toggle("stale", mins > 150);
   $("#live").title = mins > 150 ? "The hourly update hasn't run for a while. Check the Actions tab on GitHub." : `Data generated ${new Date(state.generatedAt).toLocaleString("en-GB")}`;
   const s = state.stats;
@@ -61,7 +61,7 @@ function openHealth() {
   if (!s) return;
   const src = (s.sources || []).map((x) => ({ ...x, st: x.status || (x.ok ? "ok" : "failed") }))
     .sort((a, b) => (H_ORDER[a.st] ?? 9) - (H_ORDER[b.st] ?? 9) || a.name.localeCompare(b.name));
-  $("#healthSum").textContent = `Last run ${ago(s.generated_at)}, took ${s.run_seconds}s: ${s.total.toLocaleString("en-GB")} listings, ${s.new_this_run} new. Failed sources keep their earlier listings until they recover.`;
+  $("#healthSum").textContent = `Last run ${ago(s.generated_at)}, took ${s.run_seconds}s: ${s.total.toLocaleString("en-GB")} listings, including ${state.items.filter((it) => it.long_shot).length.toLocaleString("en-GB")} US jobs with no visa offer that stay hidden, ${s.new_this_run} new. Failed sources keep their earlier listings until they recover.`;
   const b = s.board_scan;
   $("#boardSummary").textContent = b?.configured
     ? `Employer boards · ${b.visited.toLocaleString("en-GB")} of ${b.configured.toLocaleString("en-GB")} checked so far. ${b.last_ok.toLocaleString("en-GB")} responded on their latest check. This run checked ${b.attempted}, with ${b.failed} failures and ${b.matched} matches before duplicate removal.`

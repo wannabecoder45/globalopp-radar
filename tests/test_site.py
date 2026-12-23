@@ -442,7 +442,7 @@ def test_big_brands_tab_and_highlight(page):
 
 def test_focus_bar_for_data_journalism_osint_and_data_analyst(page):
     bar = page.inner_text("#focusTopics")
-    for label in ("Everything", "Data journalism", "OSINT & investigations", "Data analyst"):
+    for label in ("All subjects", "Data journalism", "OSINT & investigations", "Data analyst"):
         assert label in bar
     assert page.locator("#focusTopics .fb.key").count() == 3 and "in the UK" in bar
     page.click('[data-topic="data-analyst"]')
