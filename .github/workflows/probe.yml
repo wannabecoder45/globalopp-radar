@@ -1,0 +1,9 @@
+name: Probe sources
+on: {push: {branches: [probe-sources]}}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests && python probe/p.py
