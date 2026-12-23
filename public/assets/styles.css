@@ -519,7 +519,7 @@ html{scroll-padding-top:136px}
 }
 
 /* Keep all four priority searches in view, including on a phone. */
-.tracks{display:grid;grid-template-columns:1.24fr 1fr 1fr .84fr;border-radius:10px;border:1px solid var(--line2);background:var(--panel);margin-bottom:10px;overflow:hidden}
+.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));border-radius:10px;border:1px solid var(--line2);background:var(--panel);margin-bottom:10px;overflow:hidden}
 .track{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;background:none;border:0;text-align:left;line-height:1.22;padding:8px 12px;font-weight:600;font-size:13px;cursor:pointer}
 .track+.track{border-left:1px solid var(--line)}
 .track b{font-variant-numeric:tabular-nums;font-weight:650;min-width:24px;padding:3px 6px;text-align:center;border-radius:6px;background:var(--panel2);color:var(--muted)}

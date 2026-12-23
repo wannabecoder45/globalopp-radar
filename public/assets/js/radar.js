@@ -1,9 +1,9 @@
 // Opportunity Radar: category pills, "who can apply", facet filters, active-filter chips, the listing feed and keyboard selection.
-import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=dec23";
-import { state, tracker } from "./store.js?v=dec23";
+import { $, $$, esc, ago, flag, initials, CAT, on, toast, daysLeft, fmtShort, badgeLabel, badgeClass, copy } from "./util.js?v=dec23b";
+import { state, tracker } from "./store.js?v=dec23b";
 import { F, WHO, TRACKS, CATEGORY_RESET, TOPICS, FOCUS_TOPICS, EVIDENCE, LOC, LOC_TAIL, LEGACY_LOC, ROLES, VISA, HOURS, POSTED, CLOSING, SORTS, locs, roleOf, setFilter, resetFilters, toggleIn, apply, count, matches,
-  facetCounts, activeCount, activeChips, suggestions, hiddenLongShot } from "./filters.js?v=dec23";
-import { openDrawer } from "./drawer.js?v=dec23";
+  facetCounts, activeCount, activeChips, suggestions, hiddenLongShot } from "./filters.js?v=dec23b";
+import { openDrawer } from "./drawer.js?v=dec23b";
 
 const PAGE = 60;
 let rows = [], shown = 0, sel = -1, lastSeenCutoff = 0;
@@ -189,7 +189,7 @@ function renderPills() {
   const remote = totals({ cat: "internship", wfh: true });
   const ptIntern = totals({ cat: "internship", pt: true });
   const spons = totals({ spons: true }), pt = totals({ pt: true }), brands = totals({ brand: true });
-  $("#tracks").innerHTML = Object.entries(TRACKS).map(([key, entry]) =>
+  $("#tracks").innerHTML = Object.entries(TRACKS).filter(([key]) => key === F.track || totals({ track: key })).map(([key, entry]) =>
     `<button class="track" data-track="${key}" aria-pressed="${key === F.track}" title="${esc(entry.hint)}"><span>${esc(entry.label)}</span><b>${n(totals({ track: key }))}</b></button>`).join("");
   $("#trackHint").textContent = TRACKS[F.track]?.hint || "";
   const pills = [["all", "All", total], ["brands", "★ Big brands", brands], ["job", CAT.job.plural, c.job], ["sponsored", "Sponsorship leads", spons], ["part-time", "UK part-time leads", pt],

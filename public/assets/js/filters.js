@@ -1,6 +1,6 @@
 // Filter state, matching, sorting and facet counts. Everything runs client-side on the loaded feed.
 // The state lives in the page address (so a search can be bookmarked or shared) and in localStorage.
-import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=dec23";
+import { store, emit, BADGE_ORDER, daysLeft } from "./util.js?v=dec23b";
 
 const DEFAULTS = { cat: "all", track: "", topic: "any", evidence: "any", wfh: false, pt: false, spons: false, brand: false, who: "all", loc: [], roles: [], visa: [], hours: [], posted: "any", closing: "any", salary: false, strong: false, q: "", sort: "best" };
 const LISTS = ["loc", "roles", "visa", "hours"];
@@ -92,14 +92,18 @@ const ukLead = (it) => it.country === "GB" || (remoteOk(it) && !it.country && /w
   && !/\b(?:US|EU|LATAM|APAC|Canada|India|Australia)[- ]only\b/i.test(it.location));
 // Placements that take a whole year or a full summer can't be done alongside a full-time master's.
 const LONG_PLACEMENT = /year in industry|placement year|industrial placement|(?:9|1[0-8])[- ]months?|summer|off-cycle|degree apprentice/i;
+// A Student visa doesn't allow self-employment, so freelance and contractor adverts never count as work to take now.
+const SELF_EMPLOYED = /freelanc|contractor|outside ir35|self[- ]employed/i;
+const SHORT_PLACEMENT = /work experience|part[- ]time|insight (?:day|week)|spring week/i;
 const cleared = (it) => ["meets", "lower-rate", "depends"].includes(it.visa_pay?.status);
 const licensed = (it) => it.on_register || (it.checks || []).some((c) => /sponsor register/i.test(c));
 export const TRACKS = {
   now: {
     label: "Fits me now",
     hint: "UK or worldwide remote work you could fit around the course: 20 hours a week or less, part-time, or short work experience. Confirm the hours before accepting.",
-    test: (it) => isWork(it) && ukLead(it) && !it.student_work_restriction && (["fits", "check"].includes(it.hours?.status)
-      || (it.category === "internship" && it.hours?.status === "unknown" && it.pathway !== "summer" && !LONG_PLACEMENT.test(it.title))),
+    test: (it) => isWork(it) && ukLead(it) && !it.student_work_restriction && !SELF_EMPLOYED.test(it.title) && !LONG_PLACEMENT.test(it.title)
+      && (["fits", "check"].includes(it.hours?.status)
+        || (it.category === "internship" && it.hours?.status === "unknown" && (SHORT_PLACEMENT.test(it.title) || remoteOk(it)))),
   },
   "sponsored-uk": {
     label: "Sponsored UK jobs",
