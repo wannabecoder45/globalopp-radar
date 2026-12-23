@@ -3109,13 +3109,23 @@ def run():
     carry_days = {src["key"]: (NOW - dt.timedelta(days=int(src["carry_days"]))).isoformat(timespec="seconds").replace("+00:00", "Z")
                   for src in sources if src.get("carry_days")}
     off_keys = {src["key"] for src in sources if src.get("enabled") is False}
+    seen_first = {}                              # by address too: a better-read employer name changes the id, not the advert
+    for p in previous.values():
+        if p.get("url") and p.get("first_seen_at"):
+            seen_first[p["url"]] = min(p["first_seen_at"], seen_first.get(p["url"], "9999"))
     for it in items:
-        it["first_seen_at"] = previous.get(it["id"], {}).get("first_seen_at") or NOW_ISO
+        it["first_seen_at"] = previous.get(it["id"], {}).get("first_seen_at") or seen_first.get(it["url"]) or NOW_ISO
     for pid, p in previous.items():
         if pid in by_id or p.get("source_key", "").startswith("preview-"):
             continue
         if (p.get("url") or "").startswith("https://www.google.com/search"):
             dropped["no official link (Google Jobs search)"] = dropped.get("no official link (Google Jobs search)", 0) + 1
+            continue
+        if p.get("url") in seen_url:                 # read again this run, under a corrected title or employer
+            continue
+        if "jobs.ac.uk/" in (p.get("url") or "") and not p.get("deadline"):
+            # every live jobs.ac.uk card gives a closing date, so an old copy without one can't be shown to be open
+            dropped["jobs.ac.uk advert no longer listed"] = dropped.get("jobs.ac.uk advert no longer listed", 0) + 1
             continue
         if p.get("source_key") in off_keys:          # a source switched off takes its listings with it
             dropped["source switched off"] = dropped.get("source switched off", 0) + 1
